@@ -3,10 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      Emran is fully offline. There is deliberately no INTERNET permission: prayer
-      times are computed on-device, and the Quran, Adhkar and location data are
-      bundled as assets. If you are auditing this app, note that the absence of
-      INTERNET makes it impossible for Emran to transmit your data anywhere.
+      Hafizh Hub (fork Emran): salat, mushaf, dzikir, dan data pribadi dihitung dan
+      disimpan di HP, tanpa akun dan tanpa pelacakan. Izin INTERNET di bawah hanya
+      dipakai untuk hal yang diminta pengguna sendiri: streaming dan unduhan murotal
+      dari katalog MP3Quran (api.mp3quran.net), unduhan audio qari bawaan, dan model
+      cek bacaan opsional. Suara alam dibundel di aplikasi, tidak butuh internet.
     -->
 
     <!-- Deliver the adhan at the exact prayer instant rather than in a batched window. -->
@@ -34,12 +35,11 @@
          to install it (Android shows its own confirm screen). Nothing is downloaded by the app. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
-    <!-- Used for exactly one thing: fetching the optional recitation model when
-         the user explicitly asks for it. Nothing else in Emran touches the
-         network - prayer times, the Quran text, Adhkar and all personal data
-         remain local, and recitation audio is never transmitted. Adding this
-         was a deliberate decision to make the model obtainable in-app; before
-         it, the model could only be side-loaded through the file picker. -->
+    <!-- Internet hanya untuk yang diminta pengguna: katalog, streaming, dan unduhan
+         murotal MP3Quran; unduhan audio qari bawaan (EveryAyah); dan model cek
+         bacaan opsional. Tanpa akun, tanpa pelacakan, tanpa iklan: jadwal salat,
+         teks Al-Qur'an, dzikir, lokasi, dan data pribadi tetap lokal dan tidak
+         pernah dikirim ke mana pun. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Quran audio: the player runs as a media service, downloads as a data-sync job. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

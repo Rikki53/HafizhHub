@@ -380,6 +380,44 @@ object IndonesianUi {
             "Geser waktu salat beberapa menit bila jadwal setempat berbeda.",
         "No change" to "Tidak berubah",
         "A daily notification at this time." to "Notifikasi harian pada jam ini.",
+
+        // Reciters and player (Hafizh Hub stages 4–5)
+        "Hear Al-Fatiha in each voice, then pick yours" to "Dengarkan Al-Fatihah dari tiap qari, lalu pilih qari Anda",
+        "Your reciter" to "Qari Anda",
+        "Preview" to "Dengarkan contoh",
+        "Plays whole surahs, no ayah marking" to "Memutar surah utuh, tanpa penanda ayat",
+        "The whole Qur'an is on your phone" to "Al-Qur'an lengkap sudah di HP Anda",
+        "1 surah on your phone" to "1 surah di HP Anda",
+        "Qur'an player" to "Pemutar Al-Qur'an",
+        "Pick a surah to listen to" to "Pilih surah untuk didengarkan",
+        "The whole surah" to "Surah utuh",
+        "Bismillah" to "Basmalah",
+        "Sleep timer" to "Timer tidur",
+        "Stop the recitation" to "Hentikan murotal",
+        "The recitation fades out gently, then pauses" to "Murotal perlahan mengecil suaranya, lalu berhenti",
+        "Stops when the surah ends" to "Berhenti saat surah selesai",
+        "When the surah ends" to "Saat surah selesai",
+        "In 15 minutes" to "15 menit lagi",
+        "In 30 minutes" to "30 menit lagi",
+        "In 45 minutes" to "45 menit lagi",
+        "In 1 hour" to "1 jam lagi",
+        "Repeat" to "Ulangi",
+        "Repeat the ayah" to "Ulangi ayat ini",
+        "Repeat the surah" to "Ulangi surah ini",
+        "The same ayah again and again, for memorising" to "Ayat yang sama berulang-ulang, untuk menghafal",
+        "The surah starts over when it ends" to "Surah dimulai lagi dari awal setelah selesai",
+        "Plays straight through" to "Diputar terus sampai selesai",
+        "The whole surah repeats" to "Surah utuh diulang",
+        "The Bismillah repeats" to "Basmalah diulang",
+        "Queue" to "Antrean",
+        "Add from your downloads" to "Tambah dari unduhan Anda",
+        "Add a surah" to "Tambah surah",
+        "To add more surahs, download them first from Listen in the reader." to
+            "Untuk menambah surah lain, unduh dulu lewat tombol Dengarkan di mushaf.",
+        "Remove" to "Hapus dari antrean",
+        "Play/pause" to "Putar/jeda",
+        "Previous ayah" to "Ayat sebelumnya",
+        "Next ayah" to "Ayat berikutnya",
     )
 
     private val prayerNames = mapOf(
@@ -448,6 +486,34 @@ object IndonesianUi {
             duration(it.groupValues[3])?.let { d -> return "Ramadan ${it.groupValues[1]}, sahur sampai ${it.groupValues[2]}, dalam $d" }
         }
         Regex("""^(\d+) of Ramadan$""").matchEntire(text)?.let { return "Ramadan ke-${it.groupValues[1]}" }
+        Regex("""^(\d+) surahs · plays whole surahs, no ayah marking$""").matchEntire(text)
+            ?.let { return "${it.groupValues[1]} surah · memutar surah utuh, tanpa penanda ayat" }
+        Regex("""^Downloading… (\d+)%$""").matchEntire(text)
+            ?.let { return "Mengunduh… ${it.groupValues[1]}%" }
+        Regex("""^(\d+) surahs on your phone$""").matchEntire(text)
+            ?.let { return "${it.groupValues[1]} surah di HP Anda" }
+        Regex("""^Download the whole Qur'an · about (.+)$""").matchEntire(text)
+            ?.let { return "Unduh Al-Qur'an lengkap · sekitar ${it.groupValues[1].replace(" MB", " MB").replace(" GB", " GB")}" }
+        Regex("""^The whole Qur'an by (.+)$""").matchEntire(text)
+            ?.let { return "Al-Qur'an lengkap oleh ${it.groupValues[1]}" }
+        Regex("""^About (.+)\. Wi-Fi is best\. It carries on if you close the app, and you can stop it here\.$""").matchEntire(text)
+            ?.let { return "Sekitar ${it.groupValues[1]}. Sebaiknya pakai Wi-Fi. Unduhan tetap jalan walau aplikasi ditutup, dan bisa dihentikan dari sini." }
+        Regex("""^Delete (.+)'s audio\?$""").matchEntire(text)
+            ?.let { return "Hapus murotal ${it.groupValues[1]}?" }
+        Regex("""^Every surah downloaded in this voice leaves your phone \((.+)\)\. You can download them again any time\.$""").matchEntire(text)
+            ?.let { return "Semua surah yang diunduh dengan suara ini dihapus dari HP Anda (${it.groupValues[1]}). Bisa diunduh lagi kapan saja." }
+        Regex("""^No surahs downloaded in (.+)'s voice yet\. Download from Listen in the reader, or from Reciters\.$""").matchEntire(text)
+            ?.let { return "Belum ada surah yang diunduh dengan suara ${it.groupValues[1]}. Unduh lewat tombol Dengarkan di mushaf, atau dari halaman Qari." }
+        Regex("""^Recited by (.+) · streaming or downloaded$""").matchEntire(text)
+            ?.let { return "Dibacakan oleh ${it.groupValues[1]} · streaming atau dari unduhan" }
+        Regex("""^Recited by (.+)$""").matchEntire(text)
+            ?.let { return "Dibacakan oleh ${it.groupValues[1]}" }
+        Regex("""^Ayah (\d+) of (\d+)$""").matchEntire(text)
+            ?.let { return "Ayat ${it.groupValues[1]} dari ${it.groupValues[2]}" }
+        Regex("""^Stops in (\d+) min$""").matchEntire(text)
+            ?.let { return "Berhenti dalam ${it.groupValues[1]} menit" }
+        Regex("""^Ayah (\d+) repeats$""").matchEntire(text)
+            ?.let { return "Ayat ${it.groupValues[1]} diulang" }
         Regex("""^Eid in (\d+) days$""").matchEntire(text)?.let { return "Lebaran dalam ${it.groupValues[1]} hari" }
 
         // Dates built with an English locale: "27 December", "Sunday 27 December 2026", "December 2026", "11 Rajab".

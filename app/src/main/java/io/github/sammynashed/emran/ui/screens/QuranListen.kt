@@ -63,6 +63,7 @@ fun QuranListenRow(
     onChangeReciter: () -> Unit,
 ) {
     val ar = lang == "ar"
+    val id = lang == "id"
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val changes by AudioStore.changes.collectAsState()
@@ -83,15 +84,18 @@ fun QuranListenRow(
                 modifier = Modifier.weight(1f), maxLines = 1,
             )
             TextButton(onClick = onChangeReciter) {
-                Text(if (ar) "تغيير القارئ" else "Change voice", color = ink.copy(alpha = 0.75f), fontSize = 13.sp)
+                Text(when { ar -> "تغيير القارئ"; id -> "Ganti qari"; else -> "Change voice" }, color = ink.copy(alpha = 0.75f), fontSize = 13.sp)
             }
         }
 
         val playingHere = now?.let { it.surah == surah && it.reciter == reciter.id } == true
         when {
             !reciter.has(surah) -> Text(
-                if (ar) "هذه السورة غير مسجّلة بصوت ${reciter.ar}. اختر قارئًا آخر لها."
-                else "${reciter.en} has no recording of this surah. Pick another voice for it.",
+                when {
+                    ar -> "هذه السورة غير مسجّلة بصوت ${reciter.ar}. اختر قارئًا آخر لها."
+                    id -> "Surah ini tidak ada rekamannya oleh ${reciter.en}. Pilih qari lain untuk surah ini."
+                    else -> "${reciter.en} has no recording of this surah. Pick another voice for it."
+                },
                 color = ink.copy(alpha = 0.8f), fontSize = 13.sp, lineHeight = 19.sp,
             )
             playingHere -> {
@@ -134,15 +138,24 @@ fun QuranListenRow(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     // A whole-surah recording has no ayah timings: it can only start at the top.
-                    if (startAyah > 1 && !reciter.wholeSurah) (if (ar) "استمع من الآية $startAyah" else "Listen from ayah $startAyah")
-                    else (if (ar) "استمع إلى السورة" else "Listen to the surah"),
+                    when {
+                        startAyah > 1 && !reciter.wholeSurah ->
+                            when { ar -> "استمع من الآية $startAyah"; id -> "Dengarkan dari ayat $startAyah"; else -> "Listen from ayah $startAyah" }
+                        id -> "Dengarkan surah ini"
+                        ar -> "استمع إلى السورة"
+                        else -> "Listen to the surah"
+                    },
                     fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 )
             }
             progress != null -> {
                 val (done, total) = progress!!
                 Text(
-                    if (ar) "جارٍ التنزيل… ${if (total > 0) done * 100 / total else 0}%" else "Downloading… ${if (total > 0) done * 100 / total else 0}%",
+                    when {
+                        ar -> "جارٍ التنزيل… ${if (total > 0) done * 100 / total else 0}%"
+                        id -> "Mengunduh… ${if (total > 0) done * 100 / total else 0}%"
+                        else -> "Downloading… ${if (total > 0) done * 100 / total else 0}%"
+                    },
                     color = ink.copy(alpha = 0.8f), fontSize = 13.sp,
                 )
                 LinearProgressIndicator(
@@ -153,6 +166,31 @@ fun QuranListenRow(
             }
             else -> {
                 val mb = (AudioStore.surahBytes(reciter, surahWords) / 1_000_000.0).let { if (it < 1) 1 else Math.round(it).toInt() }
+                if (reciter.wholeSurah) {
+                    // Qari katalog MP3Quran: dengar langsung tanpa menunggu unduhan,
+                    // atau unduh surah ini untuk didengar tanpa internet.
+                    Button(
+                        onClick = { scope.launch { runCatching { QuranAudio.play(context, reciter, surah, surahName) } } },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = theme.backgroundColor),
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            when { ar -> "استمع الآن (بثّ)"; id -> "Dengarkan sekarang (streaming)"; else -> "Listen now (streaming)" },
+                            fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Text(
+                        when {
+                            ar -> "البثّ يستخدم الإنترنت. نزّل السورة لتسمعها بلا إنترنت."
+                            id -> "Streaming memakai internet. Unduh surahnya agar bisa didengar tanpa internet."
+                            else -> "Streaming uses the internet. Download the surah to listen offline."
+                        },
+                        color = ink.copy(alpha = 0.75f), fontSize = 12.5.sp, lineHeight = 17.sp,
+                    )
+                }
                 Button(
                     onClick = { AudioDownloadWorker.enqueue(context, reciter, listOf(surah)) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -162,7 +200,11 @@ fun QuranListenRow(
                     Icon(Icons.Filled.Download, null)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (ar) "نزّل السورة · $mb م.ب" else "Download · $mb MB",
+                        when {
+                            ar -> "نزّل السورة · $mb م.ب"
+                            id -> "Unduh surah ini · sekitar $mb MB"
+                            else -> "Download · $mb MB"
+                        },
                         fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     )
                 }

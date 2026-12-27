@@ -9,7 +9,7 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 1. Fork Emran (selesai)
 2. Rebrand Hafizh Hub (tahap ini)
 3. Bahasa Indonesia: antarmuka, terjemahan ayat, tafsir ringkas (selesai)
-4. MP3Quran: 246 qari, unduh offline
+4. MP3Quran: katalog qari, streaming, unduh offline (selesai)
 5. Fitur Quranify: suara alam CC0, volume terpisah, mode tidur, timer
 6. Kisah nabi bahasa Indonesia: teks dan audio
 7. Mode sederhana ibu-ibu: huruf besar, tombol besar, menu sedikit
@@ -40,6 +40,26 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
   dibuat ulang dengan `tools/build_indonesian_texts.py`.
 - Notifikasi azan berbahasa Indonesia. Catatan: metode perhitungan bawaan onboarding masih
   MWL (metode Kemenag sudah tersedia di pengaturan perhitungan) — belum diubah di tahap ini.
+
+## Murotal MP3Quran (tahap 4)
+
+- Katalog qari dari [MP3Quran](https://mp3quran.net) lewat API gratis tanpa kunci
+  `api.mp3quran.net/v4` (247 qari saat dicek 27 Des 2026; jumlahnya mengikuti katalog
+  mereka), tampil di halaman Qari di bawah 11 qari bawaan Emran. Bisa dicari namanya
+  (Latin/Arab), didengar contoh Al-Fatihahnya, dan dipilih — qari dengan beberapa
+  riwayat/gaya (mis. murattal/mujawwad) ditanyakan dulu riwayatnya.
+- Surah qari katalog diputar streaming langsung, atau diunduh per surah (juga bisa
+  unduh Al-Qur'an lengkap dari halaman Qari) untuk didengar tanpa internet; berkas
+  yang sudah diunduh selalu diputar dari HP. Player, antrean, ulangi, dan timer tidur
+  yang sudah ada dipakai bersama. Karena berkasnya per surah utuh, tidak ada penanda
+  ayat berjalan untuk qari katalog.
+- Daftar qari dan riwayatnya di-cache lokal selama seminggu, jadi tidak diambil ulang
+  tiap membuka halaman; bila jaringan gagal, cache lama tetap dipakai.
+- **Internet:** izin INTERNET hanya dipakai untuk katalog, streaming, dan unduhan
+  murotal yang diminta pengguna (plus unduhan qari bawaan dan model cek bacaan
+  opsional dari Emran). Tanpa akun, tanpa pelacakan, tanpa iklan; jadwal salat,
+  mushaf, dzikir, lokasi, dan data pribadi tetap di HP dan tidak dikirim ke mana pun.
+  Suara alam (tahap 5) dibundel di aplikasi, jadi tidak butuh internet.
 
 ## Aturan animasi
 

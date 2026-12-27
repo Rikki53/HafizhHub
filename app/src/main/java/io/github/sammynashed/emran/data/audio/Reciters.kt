@@ -60,13 +60,55 @@ object Reciters {
 
     private const val PREFS = "emran_settings"
     private const val KEY = "quran_reciter"
+    // Qari katalog MP3Quran tidak ada di [ALL]; yang pernah dipilih/diunduh diingat di sini
+    // (JSON per id) supaya player dan pengunduh latar tetap mengenalnya.
+    private const val KEY_KNOWN = "quran_reciters_known"
 
     fun chosen(context: Context): Reciter {
         val id = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-        return ALL.firstOrNull { it.id == id } ?: ALL.first()
+        return ALL.firstOrNull { it.id == id } ?: id?.let { byId(context, it) } ?: ALL.first()
+    }
+
+    /** Qari bawaan, atau qari katalog MP3Quran yang pernah diingat; null bila tidak dikenal. */
+    fun byId(context: Context, id: String): Reciter? {
+        ALL.firstOrNull { it.id == id }?.let { return it }
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_KNOWN, null) ?: return null
+        return runCatching {
+            val o = org.json.JSONObject(raw).optJSONObject(id) ?: return@runCatching null
+            Reciter(
+                id = id,
+                ar = o.optString("ar"),
+                en = o.optString("en"),
+                folder = "",
+                bytesPerWord = o.optInt("bytesPerWord", 18_000),
+                surahUrl = o.optString("surahUrl").takeIf { it.isNotBlank() },
+                missing = o.optJSONArray("missing")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { arr.optInt(it).takeIf { s -> s in 1..114 } }.toSet()
+                } ?: emptySet(),
+            )
+        }.getOrNull()
+    }
+
+    /** Ingat qari katalog (bukan bawaan) supaya [byId] menemukannya lagi nanti. */
+    fun remember(context: Context, reciter: Reciter) {
+        if (ALL.any { it.id == reciter.id }) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val known = runCatching { org.json.JSONObject(prefs.getString(KEY_KNOWN, null) ?: "{}") }
+            .getOrDefault(org.json.JSONObject())
+        known.put(
+            reciter.id,
+            org.json.JSONObject()
+                .put("ar", reciter.ar)
+                .put("en", reciter.en)
+                .put("bytesPerWord", reciter.bytesPerWord)
+                .put("surahUrl", reciter.surahUrl ?: "")
+                .put("missing", org.json.JSONArray(reciter.missing.sorted())),
+        )
+        prefs.edit().putString(KEY_KNOWN, known.toString()).apply()
     }
 
     fun choose(context: Context, reciter: Reciter) {
+        remember(context, reciter)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, reciter.id).apply()
     }
 }

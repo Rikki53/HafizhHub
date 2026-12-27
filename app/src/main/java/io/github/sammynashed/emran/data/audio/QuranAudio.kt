@@ -75,7 +75,11 @@ object QuranAudio {
     /** The playlist items for one surah, from [fromAyah] to its end (Bismillah first when starting at the top). */
     private fun itemsFor(context: Context, r: Reciter, surah: Int, surahName: String, fromAyah: Int = 1) = buildList {
         if (r.wholeSurah) { // one file, played from its start whatever ayah was asked for
-            add(item(r, surah, WHOLE, AudioStore.surahFile(context, r.id, surah), surahName))
+            // Sudah diunduh: putar dari berkas lokal. Belum: streaming langsung dari
+            // MP3Quran (ExoPlayer memutar URL-nya), tanpa menunggu unduhan selesai.
+            val file = AudioStore.surahFile(context, r.id, surah)
+            val uri = if (file.exists()) Uri.fromFile(file) else Uri.parse(r.surahFileUrl(surah))
+            add(item(r, surah, WHOLE, uri, surahName))
             return@buildList
         }
         if (fromAyah <= 1 && surah != 1 && surah != 9) {
@@ -87,7 +91,11 @@ object QuranAudio {
         }
     }
 
-    /** Plays [surah] by [r] from [fromAyah]; it replaces the queue. The surah must be downloaded. */
+    /**
+     * Plays [surah] by [r] from [fromAyah]; it replaces the queue. Per-ayah voices must be
+     * downloaded first; a whole-surah voice (MP3Quran catalogue) streams when its file is
+     * not on the phone yet, and plays from the local file once downloaded.
+     */
     suspend fun play(context: Context, r: Reciter, surah: Int, surahName: String, fromAyah: Int = 1) {
         val c = connect(context)
         val items = itemsFor(context, r, surah, surahName, fromAyah)
@@ -166,9 +174,12 @@ object QuranAudio {
         controllerOrNull()?.repeatMode = if (mode == Repeat.AYAH) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
-    private fun item(r: Reciter, surah: Int, ayah: Int, file: File, surahName: String, endUs: Long? = null) = MediaItem.Builder()
+    private fun item(r: Reciter, surah: Int, ayah: Int, file: File, surahName: String, endUs: Long? = null) =
+        item(r, surah, ayah, Uri.fromFile(file), surahName, endUs)
+
+    private fun item(r: Reciter, surah: Int, ayah: Int, uri: Uri, surahName: String, endUs: Long? = null) = MediaItem.Builder()
         .setMediaId("${r.id}:$surah:$ayah")
-        .setUri(Uri.fromFile(file))
+        .setUri(uri)
         .apply { if (endUs != null) setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionUs(endUs).build()) }
         .setMediaMetadata(
             MediaMetadata.Builder()
@@ -250,6 +261,13 @@ object QuranAudio {
                 }
             }
         }
-        return withContext(Dispatchers.IO) { files.map { f -> f?.let(::lengthOf) ?: 0L } }
+        val measured = withContext(Dispatchers.IO) { files.map { f -> if (f != null && f.exists()) lengthOf(f) else 0L } }
+        // Streaming (belum diunduh): panjangnya hanya diketahui player untuk item yang
+        // sedang diputar; item lain 0 sampai gilirannya tiba.
+        if (measured.all { it == 0L } && c.currentMediaItemIndex in range) {
+            val d = c.duration
+            if (d > 0) return measured.mapIndexed { i, v -> if (range.first + i == c.currentMediaItemIndex) d else v }
+        }
+        return measured
     }
 }

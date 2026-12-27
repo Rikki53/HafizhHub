@@ -28,14 +28,15 @@ import java.util.concurrent.atomic.AtomicInteger
 class AudioDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val r = Reciters.ALL.firstOrNull { it.id == inputData.getString(KEY_RECITER) } ?: return Result.failure()
+        val r = inputData.getString(KEY_RECITER)?.let { Reciters.byId(applicationContext, it) } ?: return Result.failure()
         val surahs = (inputData.getIntArray(KEY_SURAHS) ?: return Result.failure())
             .filter { r.has(it) && !AudioStore.isInstalled(applicationContext, r.id, it) }
         if (surahs.isEmpty()) return Result.success()
         val total = surahs.sumOf { AudioStore.AYAH_COUNT[it - 1] }
         val done = AtomicInteger(0)
-        val ar = applicationContext.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
-            .getString("current_language", "id") == "ar"
+        val lang = applicationContext.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
+            .getString("current_language", "id")
+        val ar = lang == "ar"
         runCatching { setForeground(foreground(r, ar, 0, total)) }
         return try {
             for (s in surahs) {
@@ -55,11 +56,11 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         }
     }
 
-    private fun notification(r: Reciter, ar: Boolean, done: Int, total: Int) =
+    private fun notification(r: Reciter, ar: Boolean, done: Int, total: Int, lang: String? = null) =
         NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(io.github.sammynashed.emran.R.drawable.ic_stat_emran)
             .setColor(io.github.sammynashed.emran.service.NOTIF_ACCENT)
-            .setContentTitle(if (ar) "تنزيل تلاوة ${r.ar}" else "Downloading ${r.en}")
+            .setContentTitle(when { ar -> "تنزيل تلاوة ${r.ar}"; (lang ?: applicationContext.getSharedPreferences("emran_settings", Context.MODE_PRIVATE).getString("current_language", "id")) == "id" -> "Mengunduh murotal ${r.en}"; else -> "Downloading ${r.en}" })
             .setContentText(if (total > 0) "${done * 100 / total}%" else "")
             .setProgress(total, done, total == 0)
             .setOnlyAlertOnce(true)
@@ -93,12 +94,13 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         private fun ensureChannel(context: Context, ar: Boolean) {
             if (Build.VERSION.SDK_INT < 26) return
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, if (ar) "تنزيل التلاوات" else "Recitation downloads", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL, if (ar) "تنزيل التلاوات" else if (context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE).getString("current_language", "id") == "id") "Unduhan murotal" else "Recitation downloads", NotificationManager.IMPORTANCE_LOW),
             )
         }
 
         /** Queues [surahs] for [r]; asking again while one runs adds to the queue. */
         fun enqueue(context: Context, r: Reciter, surahs: List<Int>) {
+            Reciters.remember(context, r) // qari katalog MP3Quran harus dikenal worker
             val req = OneTimeWorkRequestBuilder<AudioDownloadWorker>()
                 .setInputData(workDataOf(KEY_RECITER to r.id, KEY_SURAHS to surahs.toIntArray()))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

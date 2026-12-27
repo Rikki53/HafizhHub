@@ -160,6 +160,13 @@ fun RecitersScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     }
                 }
             }
+            // Katalog MP3Quran: ratusan qari tambahan, streaming atau unduh per surah.
+            Mp3QuranCatalog(
+                chosenId = chosen,
+                onChoose = { chosen = it.id },
+                onWhole = { confirmWhole = it },
+                onDelete = { confirmDelete = it },
+            )
         }
     }
 
@@ -213,7 +220,7 @@ private fun sizeLabel(bytes: Long, ar: Boolean): String {
 
 /** A reciter's audio on this phone: what is here, what is downloading, and what you can do. */
 @Composable
-private fun ReciterStorage(
+internal fun ReciterStorage(
     r: Reciter,
     ar: Boolean,
     surahsHere: Int,

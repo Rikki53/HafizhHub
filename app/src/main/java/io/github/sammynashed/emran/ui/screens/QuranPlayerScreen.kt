@@ -126,7 +126,7 @@ private fun QuranPlayerContent(onBack: () -> Unit, modifier: Modifier) {
         value = runCatching { io.github.sammynashed.emran.data.repository.QuranRepository(context.applicationContext).getChapters() }.getOrDefault(emptyList())
     }
     fun name(s: Int) = chapters.firstOrNull { it.id == s }?.let { if (ar) it.name else it.transliteration } ?: "$s"
-    val reciter = remember(now?.reciter) { Reciters.ALL.firstOrNull { it.id == now?.reciter } ?: Reciters.chosen(context) }
+    val reciter = remember(now?.reciter) { now?.reciter?.let { Reciters.byId(context, it) } ?: Reciters.chosen(context) }
     val audioChanges by AudioStore.changes.collectAsState()
     val downloaded = remember(audioChanges, reciter) { AudioStore.installedSurahs(context, reciter.id) }
 
@@ -191,14 +191,20 @@ private fun QuranPlayerContent(onBack: () -> Unit, modifier: Modifier) {
             // Nothing playing: just the surahs you have, to pick from.
             Spacer(Modifier.height(8.dp))
             Text(if (ar) "اختر سورة للاستماع" else "Pick a surah to listen to", color = sky.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            // Qari katalog MP3Quran: semua surah bisa langsung didengar (streaming);
+            // yang sudah diunduh diputar dari berkas lokal. Qari per-ayat: unduhan saja.
+            val pickable = if (reciter.wholeSurah) (1..114).filter { reciter.has(it) } else downloaded
             Text(
-                if (downloaded.isEmpty()) (if (ar) "لا سور منزّلة بصوت ${reciter.ar} بعد. نزّلها من زر «استماع» في المصحف، أو من صفحة القرّاء." else "No surahs downloaded in ${reciter.en}'s voice yet. Download from Listen in the reader, or from Reciters.")
-                else (if (ar) "بصوت ${reciter.ar}" else "Recited by ${reciter.en}"),
+                when {
+                    reciter.wholeSurah -> if (ar) "بصوت ${reciter.ar} · بثّ أو من التنزيلات" else "Recited by ${reciter.en} · streaming or downloaded"
+                    downloaded.isEmpty() -> if (ar) "لا سور منزّلة بصوت ${reciter.ar} بعد. نزّلها من زر «استماع» في المصحف، أو من صفحة القرّاء." else "No surahs downloaded in ${reciter.en}'s voice yet. Download from Listen in the reader, or from Reciters."
+                    else -> if (ar) "بصوت ${reciter.ar}" else "Recited by ${reciter.en}"
+                },
                 color = sky.inkSoft, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             )
             androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(downloaded.size) { i ->
-                    val s = downloaded[i]
+                items(pickable.size) { i ->
+                    val s = pickable[i]
                     SurahRow(name(s), s, current = false, onClick = { scope.launch { runCatching { QuranAudio.play(context, reciter, s, name(s)) } } }, onRemove = null)
                 }
             }
@@ -351,7 +357,7 @@ private fun QuranPlayerContent(onBack: () -> Unit, modifier: Modifier) {
     }
 
     if (showQueue) {
-        val choices = downloaded.filterNot { it in queue }
+        val choices = (if (reciter.wholeSurah) (1..114).filter { reciter.has(it) } else downloaded).filterNot { it in queue }
         GlassDialog(onDismiss = { showQueue = false }, title = if (ar) "قائمة التلاوة" else "Queue", dismissLabel = if (ar) "إغلاق" else "Close") {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 queue.forEach { s ->
@@ -373,7 +379,7 @@ private fun QuranPlayerContent(onBack: () -> Unit, modifier: Modifier) {
                     }
                 }
                 if (choices.isNotEmpty()) {
-                    Text(if (ar) "أضف من سورك المنزّلة" else "Add from your downloads", color = sky.inkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp, start = 4.dp))
+                    Text(if (ar) "أضف سورة" else if (reciter.wholeSurah) "Add a surah" else "Add from your downloads", color = sky.inkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp, start = 4.dp))
                     choices.forEach { s ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
