@@ -362,6 +362,7 @@ class MainActivity : ComponentActivity() {
                                                     onBackToToday = { activeTabRoute = "home" },
                                                     onOpenHadith = { navController.navigate("hadith") { launchSingleTop = true } },
                                                     onOpenAdhkar = { navController.navigate("adhkar") { launchSingleTop = true } },
+                                                    onOpenKisahNabi = { navController.navigate("kisah_nabi") { launchSingleTop = true } },
                                                     onOpenCalendar = { navController.navigate("calendar") { launchSingleTop = true } },
                                                     onOpenAcknowledgements = { navController.navigate("testers") },
                                                     onOpenAdhanBehavior = { navController.navigate("adhan_behavior") { launchSingleTop = true } },
@@ -409,6 +410,9 @@ class MainActivity : ComponentActivity() {
                                      }
                                      composable("testers") {
                                          TestersScreen(onBack = { navController.popBackStack() })
+                                     }
+                                     composable("kisah_nabi") {
+                                         KisahNabiScreen(onBack = { navController.popBackStack() })
                                      }
                                      composable("hadith") {
                                          io.github.sammynashed.emran.ui.screens.HadithLibraryScreen(

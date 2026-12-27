@@ -101,6 +101,7 @@ fun FineTuneScreen(
     onOpenHadith: () -> Unit = {},
     onOpenAdhkar: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    onOpenKisahNabi: () -> Unit = {},
 ) {
     val lang = LocalAppLanguage.current
     val context = LocalContext.current
@@ -270,6 +271,8 @@ fun FineTuneScreen(
                             listOf(
                                 (if (ar) "الأحاديث" else "Hadith") to onOpenHadith,
                                 (if (ar) "الأذكار" else "Adhkar") to onOpenAdhkar,
+                                // Kisah Nabi (stage 6): the 25 prophets in simple Indonesian, read aloud on request.
+                                (if (ar) "قصص الأنبياء" else "Prophet stories") to onOpenKisahNabi,
                                 (if (ar) "التقويم" else "Calendar") to onOpenCalendar,
                             ).forEach { (name, go) ->
                                 Text(

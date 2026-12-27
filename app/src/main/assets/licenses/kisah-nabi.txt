@@ -1,0 +1,9 @@
+Kisah Nabi (assets/kisah/kisah-nabi.json), stage 6:
+
+Original summaries of the well-known stories of the 25 prophets, written for
+Hafizh Hub in simple Indonesian. Not copied from any book, website, or paid
+service. Each story carries Qur'an references (surah and ayah) so the reader
+can read the source directly in the app.
+
+Read-aloud uses the phone's own Android TextToSpeech voice (id-ID); no audio
+is bundled or downloaded.

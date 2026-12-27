@@ -271,6 +271,7 @@ object IndonesianUi {
 
         // Settings (More tab)
         "Hadith" to "Hadis",
+        "Prophet stories" to "Kisah Nabi",
         "Adhan and reminders" to "Azan dan pengingat",
         "Needs attention" to "Perlu perhatian",
         "App" to "Aplikasi",
