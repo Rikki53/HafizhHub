@@ -1,15 +1,22 @@
 package io.github.sammynashed.emran.ui.screens
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,9 +24,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,25 +43,39 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Forest
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Thunderstorm
+import androidx.compose.material.icons.filled.Water
+import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,11 +83,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -78,47 +101,54 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import io.github.sammynashed.emran.data.LocationPreset
 import io.github.sammynashed.emran.data.LocationPresets
-import io.github.sammynashed.emran.ui.design.ChoiceDialog
+import io.github.sammynashed.emran.data.audio.Mp3Catalog
+import io.github.sammynashed.emran.data.audio.Mp3Quran
+import io.github.sammynashed.emran.data.audio.NatureSounds
+import io.github.sammynashed.emran.service.AdhanPolicy
 import io.github.sammynashed.emran.ui.design.GlassDivider
 import io.github.sammynashed.emran.ui.design.GlassSegmented
-import io.github.sammynashed.emran.service.AdhanPolicy
+import io.github.sammynashed.emran.ui.design.LocalOpenSky
 import io.github.sammynashed.emran.ui.design.LocalSky
-import io.github.sammynashed.emran.ui.design.pressRow
 import io.github.sammynashed.emran.ui.design.SkyHost
 import io.github.sammynashed.emran.ui.design.Space
 import io.github.sammynashed.emran.ui.design.dialogPanelColor
+import io.github.sammynashed.emran.ui.design.glassEntrance
+import io.github.sammynashed.emran.ui.design.pressRow
 import io.github.sammynashed.emran.ui.localization.Text
-import io.github.sammynashed.emran.ui.theme.InterFontFamily
 import io.github.sammynashed.emran.ui.viewmodel.PrayerViewModel
 
-private const val STEPS = 4
+private const val STEPS = 8
 
-private val METHODS = listOf(
-    Triple("KEMENAG", "Kemenag (Indonesia)", "إندونيسيا (وزارة الشؤون الدينية)"),
-    Triple("EGYPTIAN", "Egyptian General Authority", "الهيئة العامة المصرية للمساحة"),
-    Triple("UMM_AL_QURA", "Umm Al-Qura (Mecca)", "جامعة أم القرى (مكة)"),
-    Triple("MWL", "Muslim World League", "رابطة العالم الإسلامي"),
-    Triple("ISNA", "Islamic Society of North America", "الجمعية الإسلامية لأمريكا الشمالية"),
-    Triple("KARACHI", "University of Islamic Sciences, Karachi", "جامعة العلوم الإسلامية، كراتشي"),
-)
-private val SCHOOLS = listOf(
-    Triple("SHAFII", "Standard (Shafi'i, Maliki, Hanbali)", "القياسي (الشافعي، المالكي، الحنبلي)"),
-    Triple("HANAFI", "Hanafi", "الحنفي"),
-)
-private class AdhanChoice(val key: String, val en: String, val ar: String)
+/** Deselerasi lembut yang sama dengan dorongan layar aplikasi (NavEase di MainActivity). */
+private val OnboardingNavEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+private class AdhanChoice(val key: String, val label: String)
 private val ADHAN_CHOICES = listOf(
-    AdhanChoice("default", "Phone's default sound", "صوت الهاتف الافتراضي"),
-    AdhanChoice("ahmad_alnafees", "Ahmad Alnafys", "أحمد النفيس"),
-    AdhanChoice("mishary_alafasy", "Mishary Alafasy", "مشاري العفاسي"),
-    AdhanChoice("saad_alghamdi", "Saad Alghamdy", "سعد الغامدي"),
+    AdhanChoice("default", "Suara bawaan HP"),
+    AdhanChoice("ahmad_alnafees", "Ahmad Alnafys"),
+    AdhanChoice("mishary_alafasy", "Mishary Alafasy"),
+    AdhanChoice("saad_alghamdi", "Saad Alghamdy"),
 )
+
+private fun onboardingPrefs(context: Context) =
+    context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
 
 /**
- * First run: four calm steps on the same sky and glass as the rest of the app.
- *   1. Welcome, and the language.
- *   2. Where you are (your location or a city), which is all the prayer times need.
- *   3. Reminders: allow notifications, choose the adhan.
- *   4. A short review (the two calculation choices live here, with sensible defaults), then in.
+ * Pemakaian pertama: delapan langkah tenang di langit dan kaca yang sama dengan
+ * seluruh aplikasi, semua bahasa Indonesia untuk ibu-ibu.
+ *   1. Bahasa Indonesia dan Mode Sederhana.
+ *   2. Izin lokasi untuk jadwal salat dan kiblat, metode Kemenag; boleh dilewati
+ *      (sementara Jakarta) atau pilih kota sendiri.
+ *   3. Gaya azan: izin notifikasi, suara azan, dan cara azan sampai.
+ *   4. Qari favorit dari katalog MP3Quran (avatar inisial, bukan foto).
+ *   5. Suara latar alam, dengan contoh bunyi dan latar yang berubah warna.
+ *   6. Target dengar harian.
+ *   7. Pengingat konsistensi, boleh dilewati.
+ *   8. Izin baterai, terakhir, supaya azan tidak dimatikan HP.
+ *
+ * Pilihan langkah 4–7 disimpan langsung ke SharedPreferences "emran_settings"
+ * (fav_qari_codes, nature_selected, daily_goal_minutes, reminder_consistency)
+ * supaya tetap tersimpan walau aplikasi ditutup di tengah jalan.
  */
 @Composable
 fun OnboardingScreen(
@@ -128,24 +158,14 @@ fun OnboardingScreen(
     onFinished: (themePreset: String, location: LocationPreset, notificationsEnabled: Boolean, calculationMethod: String, asrSchool: String, defaultAdhanSound: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val ar = currentLanguage == "ar"
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val prefs = remember(context) { onboardingPrefs(context) }
 
-    var step by remember { mutableStateOf(0) }
+    var step by remember { mutableIntStateOf(0) }
     var location by remember { mutableStateOf<LocationPreset?>(null) }
-    // Kemenag for an Indonesian reader or a place in Indonesia, MWL elsewhere — until the
-    // person picks a method themselves on the review step, which then sticks.
-    var method by remember { mutableStateOf("MWL") }
-    var methodPicked by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(currentLanguage, location) {
-        if (!methodPicked) method = io.github.sammynashed.emran.data.PrayerTimeCalculator.defaultMethodName(
-            currentLanguage, location?.zoneId, location?.name,
-        )
-    }
-    var school by remember { mutableStateOf("SHAFII") }
     var sound by remember { mutableStateOf("default") }
-    // How the adhan should behave: follow the phone (default), a quiet day, or wake me for Fajr.
+    // Cara azan sampai: ikuti HP (bawaan), siang tenang, atau bangunkan untuk Subuh.
     var behavior by remember { mutableStateOf("phone") }
     var notifications by remember {
         mutableStateOf(
@@ -159,46 +179,89 @@ fun OnboardingScreen(
         asked = true
     }
 
+    var favQari by remember {
+        mutableStateOf(
+            prefs.getString("fav_qari_codes", "").orEmpty()
+                .split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+        )
+    }
+    var qariCatalog by remember { mutableStateOf<Mp3Catalog?>(null) }
+    var qariLoading by remember { mutableStateOf(false) }
+    var natureId by remember { mutableStateOf(prefs.getString("nature_selected", null)?.takeIf { it.isNotBlank() }) }
+    var goalMinutes by remember { mutableIntStateOf(prefs.getInt("daily_goal_minutes", 5).coerceIn(1, 120)) }
+    var reminder by remember { mutableStateOf(prefs.getBoolean("reminder_consistency", false)) }
+
+    fun saveFav(codes: Set<String>) {
+        favQari = codes
+        prefs.edit().putString("fav_qari_codes", codes.joinToString(",")).apply()
+    }
+    fun saveNature(id: String?) {
+        natureId = id
+        prefs.edit().putString("nature_selected", id ?: "").apply()
+    }
+    fun saveGoal(minutes: Int) {
+        goalMinutes = minutes.coerceIn(1, 120)
+        prefs.edit().putInt("daily_goal_minutes", goalMinutes).apply()
+    }
+    fun saveReminder(on: Boolean) {
+        reminder = on
+        prefs.edit().putBoolean("reminder_consistency", on).apply()
+    }
+
+    // Katalog qari baru diambil saat langkahnya tiba, sekali saja.
+    LaunchedEffect(step) {
+        if (step == 3 && qariCatalog == null && !qariLoading) {
+            qariLoading = true
+            qariCatalog = runCatching { Mp3Quran.reciters(context) }.getOrNull()
+            qariLoading = false
+        }
+    }
+
     BackHandler(enabled = step > 0) { step -= 1 }
 
-    // Setup is one day in the valley: it begins at sunrise and each answer moves the sun on, until it is night and done.
-    val minute = floatArrayOf(405f, 570f, 1035f, 1210f)[step]
-    val Scenes = io.github.sammynashed.emran.ui.design.ValleyScene.Companion
-    SkyHost(viewModel = viewModel, modifier = modifier, scene = if (step == 0 || step == STEPS - 1) Scenes.Today else Scenes.Setup, minute = minute) {
-        val sky = LocalSky.current
+    // Penyiapan adalah satu hari di lembah: mulai saat matahari terbit, tiap jawaban
+    // menggerakkan matahari, sampai malam dan selesai.
+    val minute = floatArrayOf(405f, 480f, 570f, 660f, 790f, 905f, 1035f, 1210f)[step]
+    val scenes = io.github.sammynashed.emran.ui.design.ValleyScene.Companion
+    SkyHost(viewModel = viewModel, modifier = modifier, scene = if (step == 0 || step == STEPS - 1) scenes.Today else scenes.Setup, minute = minute) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = Space.screen),
         ) {
+            OnboardingTopBar(step = step, onBack = if (step > 0) ({ step -= 1 }) else null)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(
                     targetState = step,
                     transitionSpec = {
                         val fwd = targetState > initialState
-                        (slideInHorizontally(tween(320)) { if (fwd) it / 4 else -it / 4 } + fadeIn(tween(320))) togetherWith
-                            (slideOutHorizontally(tween(220)) { if (fwd) -it / 4 else it / 4 } + fadeOut(tween(160)))
+                        (slideInHorizontally(tween(320, easing = OnboardingNavEase)) { if (fwd) it / 4 else -it / 4 } + fadeIn(tween(320))) togetherWith
+                            (slideOutHorizontally(tween(220, easing = OnboardingNavEase)) { if (fwd) -it / 4 else it / 4 } + fadeOut(tween(160)))
                     },
                     label = "onboarding",
                 ) { s ->
                     when (s) {
-                        0 -> WelcomeStep(ar, currentLanguage, onLanguageSelect)
-                        1 -> PlaceStep(ar, currentLanguage, location) { location = it }
-                        2 -> ReminderStep(ar, notifications, asked, sound, { sound = it }, behavior, { behavior = it })
-                        else -> ReviewStep(ar, currentLanguage, location, method, school, if (notifications) sound else null, { method = it; methodPicked = true }, { school = it })
+                        0 -> WelcomeStep(onLanguageSelect)
+                        1 -> PlaceStep(location) { location = it }
+                        2 -> ReminderStep(notifications, asked, sound, { sound = it }, behavior, { behavior = it })
+                        3 -> QariStep(qariCatalog, qariLoading, favQari) { code ->
+                            saveFav(if (code in favQari) favQari - code else favQari + code)
+                        }
+                        4 -> NatureStep(natureId, ::saveNature)
+                        5 -> GoalStep(goalMinutes, ::saveGoal)
+                        6 -> ConsistencyStep(reminder, goalMinutes, ::saveReminder)
+                        else -> BatteryStep(location, favQari.size, goalMinutes)
                     }
                 }
             }
 
-            // Back, and the one big button.
-            Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
                 val last = step == STEPS - 1
                 val needsPlace = step == 1 && location == null
                 val toAllow = step == 2 && !notifications && !asked
                 BigButton(
-                    label = when (step) {
-                        0 -> if (ar) "ابدأ" else "Get started"
-                        2 -> if (toAllow) (if (ar) "السماح بالإشعارات" else "Allow notifications") else if (ar) "متابعة" else "Continue"
-                        STEPS - 1 -> if (ar) "ابدأ باستخدام Hafizh Hub" else "Start using Hafizh Hub"
-                        else -> if (ar) "متابعة" else "Continue"
+                    label = when {
+                        toAllow -> "Izinkan notifikasi"
+                        last -> "Mulai pakai Hafizh Hub"
+                        else -> "Lanjutkan"
                     },
                     enabled = !needsPlace,
                 ) {
@@ -206,84 +269,144 @@ fun OnboardingScreen(
                     if (toAllow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else if (last) {
-                        val loc = location ?: (LocationPresets.list.firstOrNull { it.name.contains("Mecca") } ?: LocationPresets.list[0])
-                        // The behaviour preset is plain preferences, read by the alarm receiver.
-                        io.github.sammynashed.emran.service.AdhanPolicy.apply {
+                        NatureSounds.stop()
+                        // Simpan sekali lagi, termasuk bawaan yang tidak pernah disentuh.
+                        prefs.edit()
+                            .putString("fav_qari_codes", favQari.joinToString(","))
+                            .putString("nature_selected", natureId ?: "")
+                            .putInt("daily_goal_minutes", goalMinutes)
+                            .putBoolean("reminder_consistency", reminder)
+                            .apply()
+                        val loc = location
+                            ?: LocationPresets.list.firstOrNull { it.name.startsWith("Jakarta") }
+                            ?: LocationPresets.list[0]
+                        AdhanPolicy.apply {
                             setWakeForFajr(context, behavior == "wake")
                             val quiet = behavior == "quiet"
                             listOf("Dhuhr", "Asr").forEach { setMode(context, it, if (quiet) AdhanPolicy.Mode.VIBRATE else AdhanPolicy.Mode.ADHAN) }
                         }
-                        onFinished("EXPRESSIVE", loc, notifications, method, school, sound)
+                        // Metode Kemenag dan mazhab Syafi'i: bawaan Indonesia.
+                        onFinished("EXPRESSIVE", loc, notifications, "KEMENAG", "SHAFII", sound)
                     } else step += 1
                 }
-                if (step > 0) {
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        QuietAction(if (ar) "رجوع" else "Back") { step -= 1 }
-                        if (toAllow) QuietAction(if (ar) "ليس الآن" else "Not now") { step += 1 }
+                // Jalan pintas yang tenang: lewati langkah yang boleh dilewati.
+                Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) {
+                    when {
+                        needsPlace -> QuietAction("Lewati dulu") {
+                            location = LocationPresets.list.firstOrNull { it.name.startsWith("Jakarta") }
+                            step += 1
+                        }
+                        toAllow -> QuietAction("Nanti saja") { step += 1 }
+                        step == 3 || step == 4 -> QuietAction("Lewati dulu") { step += 1 }
+                        step == 6 -> QuietAction("Lewati dulu") { saveReminder(false); step += 1 }
                     }
-                } else Spacer(Modifier.height(44.dp))
+                }
             }
         }
     }
 }
 
-// ---- 1. Welcome -------------------------------------------------------------------------------
+/** Bilah atas: tombol kembali lingkaran kaca, progress bar, dan "Langkah X dari 8". */
+@Composable
+private fun OnboardingTopBar(step: Int, onBack: (() -> Unit)?) {
+    val sky = LocalSky.current
+    val fraction by animateFloatAsState((step + 1).toFloat() / STEPS, tween(320, easing = OnboardingNavEase), label = "progress")
+    Row(
+        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape)
+                    .background(sky.ink.copy(alpha = 0.12f))
+                    .border(1.dp, sky.ink.copy(alpha = 0.20f), CircleShape)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Kembali", tint = sky.ink, modifier = Modifier.size(26.dp))
+            }
+        } else {
+            Spacer(Modifier.size(48.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Box(
+                Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                    .background(sky.ink.copy(alpha = 0.20f)),
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp)
+                        .clip(RoundedCornerShape(3.dp)).background(sky.ink),
+                )
+            }
+            Text(
+                "Langkah ${step + 1} dari $STEPS",
+                color = sky.inkSoft, fontSize = 12.5.sp, maxLines = 1,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+// ---- 1. Bahasa Indonesia + Mode Sederhana ------------------------------------------------------
 
 @Composable
-private fun WelcomeStep(ar: Boolean, currentLanguage: String, onLanguage: (String) -> Unit) {
+private fun WelcomeStep(onLanguage: (String) -> Unit) {
     val sky = LocalSky.current
-    val haptic = LocalHapticFeedback.current
+    val open = LocalOpenSky.current
     val context = LocalContext.current
-    val open = io.github.sammynashed.emran.ui.design.LocalOpenSky.current
+    // Aplikasi ini berbahasa Indonesia; tetapkan sejak langkah pertama.
+    LaunchedEffect(Unit) { onLanguage("id") }
     Column(Modifier.fillMaxSize()) {
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(18.dp))
         Text(
-            if (ar) "عِمران" else "Hafizh Hub", color = open.ink, fontSize = cappedSp(if (ar) 64f else 54f, 1.1f), lineHeight = cappedSp(if (ar) 92f else 64f, 1.1f),
-            fontWeight = FontWeight.Light, letterSpacing = if (ar) 0.sp else (-1.5).sp, maxLines = 1, softWrap = false,
+            "Hafizh Hub", color = open.ink, fontSize = cappedSp(54f, 1.1f), lineHeight = cappedSp(64f, 1.1f),
+            fontWeight = FontWeight.Light, letterSpacing = (-1.5).sp, maxLines = 1, softWrap = false,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp),
         )
         Text(
-            if (ar) "الصلاة والقرآن والأذكار\nبهدوء، ودون إنترنت" else "Prayer, Quran and dhikr,\nquietly and offline.",
-            color = open.ink, fontSize = 20.sp, lineHeight = 29.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            "Salat, Al-Qur'an, dan dzikir,\ndengan tenang dan mudah.",
+            color = open.ink, fontSize = 20.sp, lineHeight = 29.sp, fontWeight = FontWeight.Light,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
         )
         Spacer(Modifier.weight(1f))
-        listOf("id" to "Bahasa Indonesia", "en" to "English", "ar" to "العربية").forEachIndexed { i, (code, name) ->
-            val on = code == currentLanguage
-            if (i > 0) GlassDivider()
-            Row(
-                Modifier.fillMaxWidth().pressRow({
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onLanguage(code)
-                }).heightIn(min = 64.dp).padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(name, color = if (on) sky.ink else sky.inkSoft, fontSize = 22.sp, fontWeight = FontWeight.Light, modifier = Modifier.weight(1f))
-                if (on) Icon(Icons.Default.Check, null, tint = sky.ink, modifier = Modifier.size(24.dp))
+        Text(
+            "Bahasa", color = sky.inkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 6.dp, bottom = 4.dp),
+        )
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text("Bahasa Indonesia", color = sky.ink, fontSize = 22.sp, fontWeight = FontWeight.Light, maxLines = 1)
+                Text(
+                    "Semua tulisan memakai Bahasa Indonesia",
+                    color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 2,
+                )
             }
+            Icon(Icons.Default.Check, null, tint = sky.ink, modifier = Modifier.size(24.dp))
         }
-        // Mode Sederhana, offered right away: bigger words and only the essentials. The same
-        // preference as Settings, and the type grows the moment it is switched on.
         GlassDivider()
+        // Mode Sederhana ditawarkan sejak awal: tulisan lebih besar, menu seperlunya saja.
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
-                    if (ar) "الوضع البسيط" else "Simple mode",
-                    color = sky.ink, fontSize = 19.sp, fontWeight = FontWeight.Medium,
+                    "Mode Sederhana", color = sky.ink, fontSize = 19.sp, fontWeight = FontWeight.Medium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (ar) "كلمات أكبر، والأساسيات فقط" else "Bigger words and only the essentials",
+                    "Tulisan lebih besar, menu seperlunya saja",
                     color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
             val simple = io.github.sammynashed.emran.data.SimpleMode.on
             GlassSegmented(
-                options = listOf("off" to (if (ar) "متوقف" else "Off"), "on" to (if (ar) "مفعّل" else "On"))
-                    .let { if (ar) it.reversed() else it },
+                options = listOf("off" to "Mati", "on" to "Nyala"),
                 selectedKey = if (simple) "on" else "off",
                 onSelect = { io.github.sammynashed.emran.data.SimpleMode.set(context, it == "on") },
                 modifier = Modifier.width(150.dp),
@@ -293,58 +416,62 @@ private fun WelcomeStep(ar: Boolean, currentLanguage: String, onLanguage: (Strin
     }
 }
 
-// ---- 2. Place ---------------------------------------------------------------------------------
+// ---- 2. Lokasi salat/kiblat, metode Kemenag -----------------------------------------------------
 
 @Composable
-private fun PlaceStep(ar: Boolean, lang: String, selected: LocationPreset?, onPick: (LocationPreset) -> Unit) {
+private fun PlaceStep(selected: LocationPreset?, onPick: (LocationPreset) -> Unit) {
     val sky = LocalSky.current
     var query by remember { mutableStateOf("") }
-    val shown = remember(query, lang) {
+    val shown = remember(query) {
         if (query.isBlank()) LocationPresets.list
-        else LocationPresets.list.filter { LocationPresets.getLocalizedName(it.name, lang).contains(query, ignoreCase = true) }
+        else LocationPresets.list.filter { it.name.contains(query, ignoreCase = true) }
     }
     Column(Modifier.fillMaxSize()) {
         Header(
-            // The answer takes the question's place.
-            selected?.let { LocationPresets.getLocalizedName(it.name, lang) } ?: if (ar) "أين أنت؟" else "Where are you?",
-            if (ar) "لحساب مواقيت الصلاة في مدينتك." else "To work out the prayer times for your city.",
+            selected?.name ?: "Di mana Anda tinggal?",
+            "Untuk jadwal salat dan arah kiblat. Hitungan waktunya memakai metode Kemenag (Indonesia).",
+            compact = true,
         )
-        CurrentLocationButton(lang = lang, onLocationResolved = onPick)
-        Spacer(Modifier.height(12.dp))
-
+        CurrentLocationButton(lang = "id", onLocationResolved = onPick)
+        Spacer(Modifier.height(10.dp))
         Text(
-            if (ar) "أو اختر مدينتك" else "Or choose your city",
+            "Atau pilih kota sendiri",
             color = sky.inkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
         )
-        Column(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Search, null, tint = sky.inkSoft, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text(if (ar) "ابحث عن مدينة أو دولة" else "Search a city or country", color = sky.inkSoft, fontSize = 16.sp)
-                    BasicTextField(
-                        value = query, onValueChange = { query = it }, singleLine = true,
-                        textStyle = TextStyle(color = sky.ink, fontSize = 16.sp),
-                        cursorBrush = SolidColor(sky.ink), modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+        Text(
+            "Belum mau memilih sekarang? Ketuk Lewati dulu di bawah — sementara memakai Jakarta, bisa diubah nanti di Pengaturan.",
+            color = sky.inkSoft, fontSize = 13.sp, lineHeight = 18.sp,
+            modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 6.dp),
+        )
+        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Search, null, tint = sky.inkSoft, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f)) {
+                if (query.isEmpty()) Text("Cari kota atau negara", color = sky.inkSoft, fontSize = 16.sp)
+                BasicTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true,
+                    textStyle = TextStyle(color = sky.ink, fontSize = 16.sp),
+                    cursorBrush = SolidColor(sky.ink), modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
         GlassDivider()
-        // The list sinks into the ground instead of being cut off above the button.
         Box(
             Modifier.fillMaxWidth().weight(1f).drawWithContent {
                 drawContent()
                 val edge = 44.dp.toPx()
                 drawRect(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(sky.ground.copy(alpha = 0f), sky.ground), size.height - edge, size.height),
+                    Brush.verticalGradient(listOf(sky.ground.copy(alpha = 0f), sky.ground), size.height - edge, size.height),
                     Offset(0f, size.height - edge), Size(size.width, edge),
                 )
             },
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 44.dp)) {
-                items(shown) { p ->
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp, bottom = 44.dp),
+            ) {
+                items(shown, key = { it.name }) { p ->
                     val on = selected?.name == p.name
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 50.dp)
@@ -353,7 +480,7 @@ private fun PlaceStep(ar: Boolean, lang: String, selected: LocationPreset?, onPi
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            LocationPresets.getLocalizedName(p.name, lang),
+                            p.name,
                             color = if (on) sky.ink else sky.inkSoft, fontSize = 16.sp,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -366,11 +493,10 @@ private fun PlaceStep(ar: Boolean, lang: String, selected: LocationPreset?, onPi
     }
 }
 
-// ---- 3. Reminders -----------------------------------------------------------------------------
+// ---- 3. Gaya azan --------------------------------------------------------------------------------
 
 @Composable
 private fun ReminderStep(
-    ar: Boolean,
     granted: Boolean,
     asked: Boolean,
     sound: String,
@@ -412,155 +538,639 @@ private fun ReminderStep(
 
     Column(Modifier.fillMaxSize()) {
         Header(
-            if (ar) "التذكيرات" else "Reminders",
-            if (ar) "ينبّهك Hafizh Hub عند كل صلاة، دون أن يرسل شيئًا إلى أي مكان." else "Hafizh Hub tells you at each prayer, and sends nothing anywhere.",
+            "Gaya azan",
+            "Hafizh Hub mengingatkan tiap waktu salat, dan tidak mengirim apa-apa ke mana pun.",
+            compact = true,
         )
         if (!granted) {
-            if (asked) Text(
-                if (ar) "لم يُسمح بها. يمكنك تفعيلها لاحقًا من إعدادات الهاتف." else "Not allowed. You can turn them on later in the phone's settings.",
-                color = sky.ink, fontSize = 17.sp, lineHeight = 26.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
-            )
-        } else {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             Text(
-                if (ar) "اختر صوت الأذان" else "Choose the adhan",
+                if (asked) "Notifikasi belum diizinkan. Bisa dihidupkan nanti di pengaturan HP."
+                else "Ketuk Izinkan notifikasi di bawah supaya azan bisa berbunyi.",
+                color = sky.ink, fontSize = 16.sp, lineHeight = 24.sp,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Text(
+                "Pilih suara azan",
                 color = sky.inkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
             )
-            Column(Modifier.fillMaxWidth()) {
-                ADHAN_CHOICES.forEach { v ->
-                    val on = sound == v.key
-                    Column(Modifier.fillMaxWidth().pressRow({ onSound(v.key) })) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                if (ar) v.ar else v.en, color = if (on) sky.ink else sky.inkSoft, fontSize = 17.sp,
-                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f),
-                            )
-                            if (on) Icon(Icons.Default.Check, null, tint = sky.ink, modifier = Modifier.size(20.dp))
-                            Box(
-                                Modifier.size(48.dp).clip(CircleShape)
-                                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { preview(v.key) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    if (playing == v.key) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                    if (ar) "استماع" else "Listen", tint = sky.ink, modifier = Modifier.size(26.dp),
-                                )
-                            }
-                        }
+            ADHAN_CHOICES.forEach { v ->
+                val on = sound == v.key
+                Row(
+                    Modifier.fillMaxWidth().pressRow({ onSound(v.key) }).heightIn(min = 60.dp).padding(start = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        v.label, color = if (on) sky.ink else sky.inkSoft, fontSize = 17.sp,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f), maxLines = 2,
+                    )
+                    if (on) Icon(Icons.Default.Check, null, tint = sky.ink, modifier = Modifier.size(20.dp))
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape)
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { preview(v.key) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (playing == v.key) Icons.Default.Stop else Icons.Default.PlayArrow,
+                            "Dengarkan contoh", tint = sky.ink, modifier = Modifier.size(26.dp),
+                        )
                     }
                 }
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                if (ar) "كيف يصلك الأذان؟" else "How should the adhan reach you?",
+                "Bagaimana azan sampai ke Anda?",
                 color = sky.inkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
             )
-            val opts = listOf(
-                "phone" to (if (ar) "حسب هاتفي" else "My phone"),
-                "quiet" to (if (ar) "نهار هادئ" else "Quiet day"),
-                "wake" to (if (ar) "أيقظني" else "Wake me"),
-            )
             GlassSegmented(
-                options = if (ar) opts.reversed() else opts,
+                options = listOf("phone" to "Ikuti HP", "quiet" to "Siang tenang", "wake" to "Bangunkan saya"),
                 selectedKey = behavior,
                 onSelect = onBehavior,
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
                 when (behavior) {
-                    "quiet" -> if (ar) "الظهر والعصر اهتزاز فقط، والباقي أذان. يحترم الصامت دائمًا." else "Dhuhr and Asr only vibrate; the rest play the adhan. Silent is always respected."
-                    "wake" -> if (ar) "أذان الفجر كاملًا بصوت المنبّه حتى لو كان الهاتف صامتًا. غيّره لاحقًا من الإعدادات." else "Fajr plays in full at alarm volume, even on silent. Change it any time in Settings."
-                    else -> if (ar) "يتبع الأذان صوت إشعارات هاتفك ووضع الصامت وعدم الإزعاج." else "The adhan follows your phone's notification volume, silent mode and Do Not Disturb."
+                    "quiet" -> "Zuhur dan Asar hanya bergetar; yang lain tetap azan. Mode senyap selalu dihormati."
+                    "wake" -> "Azan Subuh berbunyi penuh sekeras alarm, walau HP senyap. Bisa diubah kapan saja di Pengaturan."
+                    else -> "Azan mengikuti volume notifikasi HP, mode senyap, dan Jangan Ganggu."
                 },
-                color = sky.inkSoft, fontSize = 14.sp,
-                modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp),
+                color = sky.inkSoft, fontSize = 14.sp, lineHeight = 20.sp,
+                modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 12.dp),
             )
-            }
         }
     }
 }
 
-// ---- 4. Review --------------------------------------------------------------------------------
+// ---- 4. Qari favorit MP3Quran ---------------------------------------------------------------------
+
+private val AVATAR_COLORS = listOf(
+    Color(0xFF14532D) to Color(0xFF0E3A3A),
+    Color(0xFF1D2A5E) to Color(0xFF3B215E),
+    Color(0xFF5E1F2E) to Color(0xFF5C3A14),
+    Color(0xFF0F3D5C) to Color(0xFF14532D),
+    Color(0xFF3B215E) to Color(0xFF5E1F2E),
+    Color(0xFF5C3A14) to Color(0xFF14532D),
+)
+
+private fun qariInitials(name: String): String {
+    val words = name.split(Regex("[^A-Za-z]+")).filter { it.isNotBlank() }
+    return words.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "Q" }
+}
 
 @Composable
-private fun ReviewStep(
-    ar: Boolean,
-    lang: String,
-    location: LocationPreset?,
-    method: String,
-    school: String,
-    sound: String?,
-    onMethod: (String) -> Unit,
-    onSchool: (String) -> Unit,
+private fun QariAvatar(name: String, size: androidx.compose.ui.unit.Dp) {
+    val colors = AVATAR_COLORS[(name.hashCode() and Int.MAX_VALUE) % AVATAR_COLORS.size]
+    Box(
+        Modifier.size(size).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(colors.first, colors.second))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            qariInitials(name), color = Color.White,
+            fontSize = if (size > 40.dp) 16.sp else 12.sp,
+            fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+        )
+    }
+}
+
+@Composable
+private fun QariStep(
+    catalog: Mp3Catalog?,
+    loading: Boolean,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
 ) {
     val sky = LocalSky.current
-    var dialog by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    val all = catalog?.reciters.orEmpty()
+    val shown = remember(query, all) {
+        if (query.isBlank()) all
+        else all.filter {
+            it.nameLatin.contains(query, ignoreCase = true) ||
+                it.nameAr.contains(query) || it.code.contains(query, ignoreCase = true)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        Header(if (ar) "كل شيء جاهز" else "You're all set", if (ar) "يمكنك تغيير أي شيء لاحقًا من الإعدادات." else "You can change any of this later in Settings.")
-        Spacer(Modifier.weight(1f))
-        Column(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                ReviewRow(if (ar) "المدينة" else "City", location?.let { LocationPresets.getLocalizedName(it.name, lang) } ?: "—", false) {}
-                ReviewRow(if (ar) "طريقة الحساب" else "Calculation", METHODS.first { it.first == method }.let { if (ar) it.third else it.second }, true) { dialog = "method" }
-                ReviewRow(if (ar) "العصر" else "Asr", SCHOOLS.first { it.first == school }.let { if (ar) it.third else it.second }, true) { dialog = "school" }
-                ReviewRow(
-                    if (ar) "الأذان" else "Adhan",
-                    sound?.let { k -> ADHAN_CHOICES.first { it.key == k }.let { if (ar) it.ar else it.en } } ?: (if (ar) "بدون إشعارات" else "No reminders"),
-                    false,
-                ) {}
+        Header(
+            "Qari favorit Anda",
+            "Pilih satu atau beberapa. Nanti mudah ditemukan saat dengar murotal.",
+            compact = true,
+        )
+        Row(
+            Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(27.dp))
+                .background(sky.ink.copy(alpha = 0.08f))
+                .border(1.dp, sky.ink.copy(alpha = 0.14f), RoundedCornerShape(27.dp))
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.Search, null, tint = sky.inkSoft, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f)) {
+                if (query.isEmpty()) Text("Cari nama qari", color = sky.inkSoft, fontSize = 16.sp)
+                BasicTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true,
+                    textStyle = TextStyle(color = sky.ink, fontSize = 16.sp),
+                    cursorBrush = SolidColor(sky.ink), modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (query.isNotEmpty()) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { query = "" },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Default.Close, "Bersihkan pencarian", tint = sky.inkSoft, modifier = Modifier.size(19.dp)) }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        if (selected.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                selected.forEach { code ->
+                    val name = all.firstOrNull { it.code == code }?.nameLatin ?: code
+                    Row(
+                        Modifier.clip(RoundedCornerShape(50))
+                            .background(sky.ink.copy(alpha = 0.14f))
+                            .border(1.dp, sky.ink.copy(alpha = 0.22f), RoundedCornerShape(50))
+                            .padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        QariAvatar(name, 30.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            name, color = sky.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 150.dp),
+                        )
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape)
+                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggle(code) },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Default.Close, "Hapus $name dari favorit", tint = sky.ink, modifier = Modifier.size(17.dp)) }
+                    }
+                }
+            }
+        } else {
+            Spacer(Modifier.height(12.dp))
+        }
+        when {
+            loading && all.isEmpty() -> Row(
+                Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(color = sky.ink, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("Memuat daftar qari…", color = sky.inkSoft, fontSize = 15.sp)
+            }
+            catalog?.fromFallback == true -> Text(
+                "Internet belum terjangkau, jadi ini qari populer yang sudah ada di aplikasi. Daftar lengkap muncul saat internet tersambung.",
+                color = sky.inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
+                modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 8.dp),
+            )
+        }
+        if (shown.isEmpty() && !loading) {
+            Text(
+                if (all.isEmpty()) "Daftar qari belum bisa dimuat. Boleh dilewati dulu, bisa dipilih nanti."
+                else "Tidak ada qari dengan nama itu.",
+                color = sky.inkSoft, fontSize = 15.sp, lineHeight = 22.sp,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 12.dp),
+            )
+        }
+        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+            items(shown, key = { it.code }) { reciter ->
+                val on = reciter.code in selected
+                Row(
+                    Modifier.fillMaxWidth().pressRow({ onToggle(reciter.code) })
+                        .heightIn(min = 66.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QariAvatar(reciter.nameLatin, 46.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            reciter.nameLatin,
+                            color = if (on) sky.ink else sky.ink.copy(alpha = 0.88f),
+                            fontSize = 16.5.sp, lineHeight = 21.sp,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                        if (reciter.nameAr.isNotBlank()) {
+                            Text(
+                                reciter.nameAr, color = sky.inkSoft, fontSize = 13.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                            .background(if (on) Color.White else Color.Transparent)
+                            .border(1.5.dp, if (on) Color.White else sky.ink.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (on) Icon(Icons.Default.Check, "Terpilih", tint = sky.onWhite, modifier = Modifier.size(18.dp))
+                    }
+                }
+                GlassDivider()
+            }
+        }
     }
-    when (dialog) {
-        "method" -> ChoiceDialog(
-            title = if (ar) "طريقة الحساب" else "Calculation method",
-            options = METHODS.map { it.first to (if (ar) it.third else it.second) },
-            selectedKey = method, onPick = { onMethod(it); dialog = null }, onDismiss = { dialog = null },
+}
+
+// ---- 5. Suara latar --------------------------------------------------------------------------------
+
+private fun natureIcon(id: String): ImageVector = when (id) {
+    "rain" -> Icons.Default.Cloud
+    "forest" -> Icons.Default.Forest
+    "waves" -> Icons.Default.Waves
+    "thunder" -> Icons.Default.Thunderstorm
+    "fire" -> Icons.Default.Whatshot
+    "river" -> Icons.Default.Water
+    "wind" -> Icons.Default.Air
+    else -> Icons.Default.NightsStay
+}
+
+/** Warna latar tiap suara: hujan kelabu-biru, api jingga, malam nila, dan seterusnya. */
+private fun natureColors(id: String?): Pair<Color, Color> = when (id) {
+    "rain" -> Color(0xFF33566E) to Color(0xFF16283A)
+    "forest" -> Color(0xFF2E6B3E) to Color(0xFF12301D)
+    "waves" -> Color(0xFF16697A) to Color(0xFF0A3542)
+    "thunder" -> Color(0xFF3D3A5E) to Color(0xFF1B1930)
+    "fire" -> Color(0xFF8A3B12) to Color(0xFF3D1A08)
+    "river" -> Color(0xFF1F7A6D) to Color(0xFF0D3A34)
+    "wind" -> Color(0xFF7A8B6F) to Color(0xFF3E4A38)
+    "night" -> Color(0xFF23255E) to Color(0xFF0D0E2E)
+    else -> Color(0xFF33566E) to Color(0xFF16283A)
+}
+
+@Composable
+private fun NatureStep(selectedId: String?, onPick: (String?) -> Unit) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val (topTarget, bottomTarget) = natureColors(selectedId)
+    val top by animateColorAsState(topTarget, tween(420), label = "natureTop")
+    val bottom by animateColorAsState(bottomTarget, tween(420), label = "natureBottom")
+    // Contoh bunyi berhenti saat meninggalkan langkah ini; pilihannya tetap tersimpan.
+    DisposableEffect(Unit) { onDispose { NatureSounds.stop() } }
+
+    Column(
+        Modifier.fillMaxSize().glassEntrance(0).clip(RoundedCornerShape(24.dp))
+            .background(Brush.verticalGradient(listOf(top.copy(alpha = 0.88f), bottom.copy(alpha = 0.94f))))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+    ) {
+        Text("Suara latar", color = Color.White, fontSize = 34.sp, lineHeight = 42.sp, fontWeight = FontWeight.Light, maxLines = 2)
+        Text(
+            "Teman murotal: hujan, ombak, dan suara alam lain. Ketuk ikon untuk mendengar contohnya, latarnya ikut berubah.",
+            color = Color.White.copy(alpha = 0.90f), fontSize = 15.5.sp, lineHeight = 22.sp,
+            modifier = Modifier.padding(top = 6.dp),
         )
-        "school" -> ChoiceDialog(
-            title = if (ar) "حساب العصر" else "Asr calculation",
-            options = SCHOOLS.map { it.first to (if (ar) it.third else it.second) },
-            selectedKey = school, onPick = { onSchool(it); dialog = null }, onDismiss = { dialog = null },
+        Spacer(Modifier.weight(1f))
+        NatureSounds.ALL.chunked(4).forEach { rowSounds ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                rowSounds.forEach { sound ->
+                    val on = sound.id == selectedId
+                    Column(
+                        Modifier.weight(1f).pressRow({
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (on) {
+                                NatureSounds.stop()
+                                onPick(null)
+                            } else {
+                                NatureSounds.play(context, sound)
+                                onPick(sound.id)
+                            }
+                        }, corner = 20.dp).padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier.size(62.dp).clip(CircleShape)
+                                .background(if (on) Color.White else Color.White.copy(alpha = 0.16f))
+                                .border(1.dp, Color.White.copy(alpha = if (on) 0.9f else 0.35f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                natureIcon(sound.id), sound.nameId,
+                                tint = if (on) bottom else Color.White,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            sound.nameId, color = Color.White, fontSize = 12.sp, lineHeight = 15.sp,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                            textAlign = TextAlign.Center, maxLines = 2,
+                            modifier = Modifier.heightIn(min = 30.dp).padding(horizontal = 2.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        val chosen = NatureSounds.ALL.firstOrNull { it.id == selectedId }
+        Text(
+            if (chosen != null) "Pilihan Anda: ${chosen.nameId}. Akan berbunyi bersama murotal."
+            else "Belum ada suara latar yang dipilih.",
+            color = Color.White.copy(alpha = 0.92f), fontSize = 14.5.sp, lineHeight = 20.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
+        if (chosen != null) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    "Tanpa suara latar",
+                    color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            NatureSounds.stop()
+                            onPick(null)
+                        }
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                )
+            }
+        } else {
+            Spacer(Modifier.height(44.dp))
+        }
+    }
+}
+
+// ---- 6. Target dengar harian ------------------------------------------------------------------------
+
+@Composable
+private fun GoalStep(minutes: Int, onChange: (Int) -> Unit) {
+    val sky = LocalSky.current
+    Column(Modifier.fillMaxSize()) {
+        Header(
+            "Target dengar harian",
+            "Sedikit tapi setiap hari lebih baik daripada banyak tapi jarang.",
+            compact = true,
+        )
+        Column(
+            Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StepperButton(Icons.Default.Remove, "Kurangi target", enabled = minutes > 1) {
+                    onChange(minutes - 1)
+                }
+                Column(
+                    Modifier.width(168.dp).padding(horizontal = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        "%02d:00".format(minutes),
+                        color = sky.ink, fontSize = 56.sp, lineHeight = 64.sp,
+                        fontWeight = FontWeight.Light, maxLines = 1, softWrap = false,
+                    )
+                    Text("menit setiap hari", color = sky.inkSoft, fontSize = 15.sp, maxLines = 1)
+                }
+                StepperButton(Icons.Default.Add, "Tambah target", enabled = minutes < 120) {
+                    onChange(minutes + 1)
+                }
+            }
+            Spacer(Modifier.height(30.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10, 15, 30).forEach { preset ->
+                    val on = minutes == preset
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(50))
+                            .background(if (on) Color.White else sky.ink.copy(alpha = 0.10f))
+                            .border(1.dp, if (on) Color.White else sky.ink.copy(alpha = 0.22f), RoundedCornerShape(50))
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(preset) }
+                            .padding(horizontal = 6.dp, vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "$preset menit",
+                            color = if (on) sky.onWhite else sky.ink,
+                            fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(26.dp))
+            Text(
+                "Target ini yang tampil di kartu Wawasan Beranda. Bisa diubah kapan saja di Pengaturan.",
+                color = sky.inkSoft, fontSize = 14.5.sp, lineHeight = 21.sp,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
     }
 }
 
 @Composable
-private fun ReviewRow(label: String, value: String, editable: Boolean, onClick: () -> Unit) {
+private fun StepperButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    val sky = LocalSky.current
+    Box(
+        Modifier.size(60.dp).clip(CircleShape)
+            .background(sky.ink.copy(alpha = if (enabled) 0.12f else 0.05f))
+            .border(1.dp, sky.ink.copy(alpha = if (enabled) 0.22f else 0.10f), CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() }, indication = null,
+                enabled = enabled, onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = sky.ink.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(28.dp))
+    }
+}
+
+// ---- 7. Pengingat konsistensi ------------------------------------------------------------------------
+
+@Composable
+private fun ConsistencyStep(on: Boolean, goalMinutes: Int, onChange: (Boolean) -> Unit) {
+    val sky = LocalSky.current
+    Column(Modifier.fillMaxSize()) {
+        Header(
+            "Pengingat konsistensi",
+            "Pengingat lembut supaya target dengar $goalMinutes menit tidak terlewat.",
+            compact = true,
+        )
+        Column(
+            Modifier.fillMaxWidth().glassEntrance(0).clip(RoundedCornerShape(24.dp))
+                .background(sky.ink.copy(alpha = 0.07f))
+                .border(1.dp, sky.ink.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
+                .padding(20.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(52.dp).clip(CircleShape).background(sky.ink.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Notifications, null, tint = sky.ink, modifier = Modifier.size(26.dp))
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Ingatkan saya setiap hari", color = sky.ink, fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold, lineHeight = 24.sp, maxLines = 2,
+                    )
+                    Text(
+                        "Satu pengingat saja, tidak berisik.",
+                        color = sky.inkSoft, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2,
+                    )
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            GlassSegmented(
+                options = listOf("off" to "Mati", "on" to "Nyala"),
+                selectedKey = if (on) "on" else "off",
+                onSelect = { onChange(it == "on") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(
+            "Pilihan Anda disimpan sekarang. Pengingat dengar harian belum aktif di versi ini, " +
+                "jadi belum ada notifikasi baru yang dijadwalkan. Pengingat Al-Kahf hari Jumat " +
+                "sudah ada tersendiri, dan pilihan ini nanti bisa diubah di Pengaturan.",
+            color = sky.inkSoft, fontSize = 14.5.sp, lineHeight = 21.sp,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            "Boleh dilewati — ketuk Lewati dulu di bawah.",
+            color = sky.inkSoft, fontSize = 14.sp,
+            modifier = Modifier.padding(horizontal = 6.dp, bottom = 12.dp),
+        )
+    }
+}
+
+// ---- 8. Izin baterai (terakhir) -----------------------------------------------------------------------
+
+@Composable
+private fun BatteryStep(location: LocationPreset?, favCount: Int, goalMinutes: Int) {
+    val sky = LocalSky.current
+    val context = LocalContext.current
+    fun unrestricted(): Boolean {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        return pm?.isIgnoringBatteryOptimizations(context.packageName) == true
+    }
+    var done by remember { mutableStateOf(unrestricted()) }
+    val askBattery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        done = unrestricted()
+    }
+    Column(Modifier.fillMaxSize()) {
+        Header(
+            "Satu langkah terakhir",
+            "HP Anda menghemat baterai dengan mematikan aplikasi yang lama tidak dibuka. " +
+                "Kalau Hafizh Hub ikut dimatikan, azan bisa tidak berbunyi. Ini hanya semenit, dan cukup sekali saja.",
+            compact = true,
+        )
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier.fillMaxWidth().glassEntrance(0).clip(RoundedCornerShape(24.dp))
+                    .background(sky.ink.copy(alpha = 0.07f))
+                    .border(1.dp, sky.ink.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
+                    .padding(20.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Jangan batasi baterai Hafizh Hub",
+                        color = sky.ink, fontSize = 18.sp, lineHeight = 24.sp,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2,
+                    )
+                    if (done) Icon(Icons.Default.Check, "Sudah diizinkan", tint = sky.ink, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (done) "Sudah diizinkan. Azan dan murotal aman."
+                    else "HP akan bertanya. Pilih Izinkan.",
+                    color = sky.inkSoft, fontSize = 15.sp, lineHeight = 21.sp,
+                )
+                if (!done) {
+                    Spacer(Modifier.height(16.dp))
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(27.dp))
+                            .background(Color.White)
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                runCatching {
+                                    askBattery.launch(
+                                        Intent(
+                                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                            Uri.parse("package:${context.packageName}"),
+                                        ),
+                                    )
+                                }.onFailure {
+                                    runCatching {
+                                        askBattery.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                    }
+                                }
+                            }
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "Izinkan sekarang", color = sky.onWhite, fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "Boleh dilewati: ketuk Mulai pakai Hafizh Hub di bawah. Bisa diatur nanti di Pengaturan.",
+                color = sky.inkSoft, fontSize = 14.5.sp, lineHeight = 21.sp,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+            Spacer(Modifier.height(22.dp))
+            GlassDivider()
+            SummaryRow("Kota", location?.name ?: "Jakarta, Indonesia")
+            SummaryRow("Qari favorit", if (favCount == 0) "Belum dipilih" else "$favCount qari")
+            SummaryRow("Target dengar", "$goalMinutes menit setiap hari")
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SummaryRow(label: String, value: String) {
     val sky = LocalSky.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 54.dp)
-            .then(if (editable) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick) else Modifier)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = sky.inkSoft, fontSize = 14.sp, modifier = Modifier.width(96.dp))
-        Text(value, color = sky.ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (editable) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = sky.inkSoft, modifier = Modifier.size(20.dp))
+        Text(label, color = sky.inkSoft, fontSize = 14.sp, modifier = Modifier.width(118.dp), maxLines = 1)
+        Text(
+            value, color = sky.ink, fontSize = 16.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
-// ---- shared -----------------------------------------------------------------------------------
+// ---- bersama -------------------------------------------------------------------------------------------
 
 @Composable
-private fun Header(title: String, sub: String) {
-    val open = io.github.sammynashed.emran.ui.design.LocalOpenSky.current
-    // Tall enough for the question to stay in the sky and whatever follows to start on the ground.
-    Column(Modifier.fillMaxWidth().heightIn(min = 216.dp).padding(horizontal = 4.dp).padding(top = 22.dp, bottom = 20.dp)) {
-        Text(title, color = open.ink, fontSize = cappedSp(40f, 1.1f), lineHeight = cappedSp(52f, 1.1f), fontWeight = FontWeight.Light, maxLines = 2)
-        Text(sub, color = open.ink, fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(top = 4.dp))
+private fun Header(title: String, sub: String, compact: Boolean = false) {
+    val open = LocalOpenSky.current
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = if (compact) 138.dp else 196.dp)
+            .padding(horizontal = 4.dp).padding(top = 14.dp, bottom = 16.dp),
+    ) {
+        Text(
+            title, color = open.ink, fontSize = cappedSp(38f, 1.1f), lineHeight = cappedSp(48f, 1.1f),
+            fontWeight = FontWeight.Light, maxLines = 2,
+        )
+        Text(
+            sub, color = open.ink, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Light,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
 @Composable
 private fun QuietAction(label: String, onClick: () -> Unit) {
     Box(
-        Modifier.heightIn(min = 48.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick).padding(horizontal = 12.dp),
+        Modifier.heightIn(min = 46.dp)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = LocalSky.current.ink, fontSize = 16.sp) }
+    ) { Text(label, color = LocalSky.current.ink, fontSize = 16.sp, maxLines = 1) }
 }
 
 @Composable

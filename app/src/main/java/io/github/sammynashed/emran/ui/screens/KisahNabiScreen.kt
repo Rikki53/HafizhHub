@@ -11,6 +11,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,12 +29,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,12 +49,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sammynashed.emran.ui.design.GlassButton
-import io.github.sammynashed.emran.ui.design.GlassDivider
 import io.github.sammynashed.emran.ui.design.GlassPanel
 import io.github.sammynashed.emran.ui.design.LocalSky
 import io.github.sammynashed.emran.ui.design.ScreenHeader
@@ -57,7 +76,12 @@ import io.github.sammynashed.emran.ui.localization.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
 
 /** One prophet's story, from assets/kisah/kisah-nabi.json (written for Hafizh Hub, simple Indonesian). */
 private class KisahNabi(
@@ -94,9 +118,13 @@ private suspend fun loadKisah(context: android.content.Context): List<KisahNabi>
 private val KisahNavEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 /**
- * Kisah Nabi (stage 6): the 25 prophets in simple Indonesian, big readable type, with a
- * "Dengarkan" button that reads the story aloud with the phone's own Indonesian voice
- * (Android TextToSpeech, id-ID). No account, no network: the text ships in assets.
+ * Kisah Nabi: 25 nabi dalam bahasa Indonesia sederhana, tulisan besar yang enak
+ * dibaca ibu-ibu. Di atas ada kartu "Populer hari ini" (berganti tiap hari) dengan
+ * sampul yang digambar sendiri — gradasi dan ornamen, tanpa wajah nabi dan tanpa
+ * gambar dari aplikasi lain — lalu grid Para Nabi bersampul mini berbeda warna.
+ * Detailnya punya tombol "Dengarkan" yang membacakan kisah dengan suara bahasa
+ * Indonesia HP sendiri (Android TextToSpeech, id-ID). Tanpa akun, tanpa internet:
+ * teksnya sudah ada di dalam aplikasi.
  */
 @Composable
 fun KisahNabiScreen(onBack: () -> Unit) {
@@ -106,6 +134,21 @@ fun KisahNabiScreen(onBack: () -> Unit) {
     val kisah by produceState<List<KisahNabi>>(emptyList()) { value = loadKisah(context.applicationContext) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = kisah.firstOrNull { it.id == selectedId }
+    // Kisah yang pernah dibuka: tombol kartu populer jadi "Lanjutkan", bukan "Mulai".
+    var opened by remember {
+        mutableStateOf(
+            context.getSharedPreferences("emran_settings", android.content.Context.MODE_PRIVATE)
+                .getStringSet("kisah_dibuka", emptySet())?.toSet() ?: emptySet(),
+        )
+    }
+    fun open(k: KisahNabi) {
+        if (k.id !in opened) {
+            opened = opened + k.id
+            context.getSharedPreferences("emran_settings", android.content.Context.MODE_PRIVATE)
+                .edit().putStringSet("kisah_dibuka", opened).apply()
+        }
+        selectedId = k.id
+    }
 
     BackHandler(enabled = selected != null) { selectedId = null }
 
@@ -132,39 +175,40 @@ fun KisahNabiScreen(onBack: () -> Unit) {
                         Text("Memuat kisah…", color = sky.inkSoft, fontSize = 16.sp)
                     }
                 } else {
-                    LazyColumn(
-                        Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = 120.dp),
+                    val popularIndex = remember(kisah.size) {
+                        LocalDate.now().dayOfYear % kisah.size
+                    }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = Space.screen, end = Space.screen, top = 6.dp, bottom = 120.dp,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        itemsIndexed(kisah, key = { _, k -> k.id }) { index, k ->
-                            Row(
-                                Modifier
-                                    .glassEntrance(minOf(index, 12))
-                                    .fillMaxWidth()
-                                    .pressRow({ selectedId = k.id })
-                                    .heightIn(min = 68.dp)
-                                    .padding(horizontal = 4.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                        item(span = { GridItemSpan(2) }) {
+                            PopularKisahCard(
+                                kisah = kisah[popularIndex],
+                                index = popularIndex,
+                                started = kisah[popularIndex].id in opened,
+                                onOpen = { open(kisah[popularIndex]) },
+                            )
+                        }
+                        item(span = { GridItemSpan(2) }) {
+                            Column(Modifier.padding(top = 4.dp)) {
                                 Text(
-                                    "${index + 1}",
-                                    color = sky.ink.copy(alpha = 0.58f),
-                                    fontSize = 15.sp,
-                                    maxLines = 1,
-                                    modifier = Modifier.width(38.dp),
+                                    "Para Nabi", color = sky.ink, fontSize = 21.sp,
+                                    fontWeight = FontWeight.SemiBold, maxLines = 1,
                                 )
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(k.nama, color = sky.ink, fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                    Text(k.judul, color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 2)
-                                }
-                                Icon(
-                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = sky.inkSoft,
-                                    modifier = Modifier.size(22.dp),
+                                Text(
+                                    "Ketuk sampul untuk membaca atau mendengarkan kisahnya",
+                                    color = sky.inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp, maxLines = 2,
                                 )
                             }
-                            GlassDivider()
+                        }
+                        itemsIndexed(kisah, key = { _, k -> k.id }) { index, k ->
+                            KisahGridCard(kisah = k, index = index, onOpen = { open(k) })
                         }
                     }
                 }
@@ -173,6 +217,256 @@ fun KisahNabiScreen(onBack: () -> Unit) {
             KisahNabiDetail(nabi) { selectedId = null }
         }
     }
+}
+
+/** Kartu besar "Populer hari ini": sampul buatan sendiri, sinopsis, tombol Mulai/Lanjutkan. */
+@Composable
+private fun PopularKisahCard(kisah: KisahNabi, index: Int, started: Boolean, onOpen: () -> Unit) {
+    val sky = LocalSky.current
+    val haptic = LocalHapticFeedback.current
+    Column(
+        Modifier
+            .glassEntrance(0)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(sky.ink.copy(alpha = 0.06f))
+            .border(1.dp, sky.ink.copy(alpha = 0.10f), RoundedCornerShape(24.dp)),
+    ) {
+        Box(Modifier.fillMaxWidth().height(208.dp)) {
+            Canvas(Modifier.fillMaxSize()) { drawKisahCover(index, big = true) }
+            Column(
+                Modifier.fillMaxSize().padding(20.dp),
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        "Populer hari ini", color = Color.White, fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    kisah.nama, color = Color.White, fontSize = 29.sp, lineHeight = 36.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 2,
+                )
+                Text(
+                    kisah.judul, color = Color.White.copy(alpha = 0.88f), fontSize = 15.sp,
+                    lineHeight = 21.sp, maxLines = 2,
+                )
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Text(
+                kisah.paragraf.firstOrNull().orEmpty(),
+                color = sky.ink, fontSize = 15.5.sp, lineHeight = 23.sp,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Baca di Al-Qur'an: ${kisah.rujukan}",
+                color = sky.inkSoft, fontSize = 12.5.sp, lineHeight = 18.sp, maxLines = 2,
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .clip(RoundedCornerShape(27.dp))
+                    .background(Color.White)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpen()
+                    }
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = sky.onWhite, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (started) "Lanjutkan" else "Mulai",
+                    color = sky.onWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Satu sampul mini di grid Para Nabi. */
+@Composable
+private fun KisahGridCard(kisah: KisahNabi, index: Int, onOpen: () -> Unit) {
+    val sky = LocalSky.current
+    Column(
+        Modifier
+            .glassEntrance(minOf(index + 1, 10))
+            .fillMaxWidth()
+            .pressRow(onOpen, corner = 18.dp)
+            .padding(4.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(126.dp)
+                .clip(RoundedCornerShape(16.dp)),
+        ) {
+            Canvas(Modifier.fillMaxSize()) { drawKisahCover(index, big = false) }
+            Text(
+                "${index + 1}",
+                color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 10.dp),
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            kisah.nama, color = sky.ink, fontSize = 16.sp, lineHeight = 21.sp,
+            fontWeight = FontWeight.SemiBold, maxLines = 2,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        Text(
+            kisah.judul, color = sky.inkSoft, fontSize = 12.5.sp, lineHeight = 17.sp,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
+
+// ---- Sampul buatan sendiri: gradasi + ornamen, tanpa wajah, tanpa gambar orang lain. ----
+
+private class KisahPalette(val top: Color, val bottom: Color, val ornament: Color)
+
+private val KISAH_PALETTES = listOf(
+    KisahPalette(Color(0xFF0E3A3A), Color(0xFF06201F), Color(0xFFE8C877)),
+    KisahPalette(Color(0xFF1D2A5E), Color(0xFF0B1230), Color(0xFFF0D9A0)),
+    KisahPalette(Color(0xFF5E1F2E), Color(0xFF2A0D16), Color(0xFFF2C894)),
+    KisahPalette(Color(0xFF14532D), Color(0xFF07271A), Color(0xFFEAD9A4)),
+    KisahPalette(Color(0xFF3B215E), Color(0xFF1B0F30), Color(0xFFE6CFF2)),
+    KisahPalette(Color(0xFF0F3D5C), Color(0xFF072236), Color(0xFFBFE3F2)),
+    KisahPalette(Color(0xFF5C3A14), Color(0xFF2E1C08), Color(0xFFF5D9A8)),
+    KisahPalette(Color(0xFF334155), Color(0xFF141E2E), Color(0xFFD8E2F0)),
+)
+
+/**
+ * Sampul satu kisah. Motifnya berganti-ganti (bulan sabit, ombak, lengkung pintu,
+ * matahari terbit) dan warnanya berbeda per nabi, tetapi selalu ornamen dan alam —
+ * tidak pernah wajah atau sosok nabi.
+ */
+private fun DrawScope.drawKisahCover(index: Int, big: Boolean) {
+    val palette = KISAH_PALETTES[index % KISAH_PALETTES.size]
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(palette.top, palette.bottom)))
+    // Cahaya lembut dari atas.
+    drawCircle(
+        Brush.radialGradient(
+            listOf(palette.ornament.copy(alpha = 0.28f), Color.Transparent),
+            center = Offset(w * 0.78f, h * 0.10f), radius = w * 0.55f,
+        ),
+        radius = w * 0.55f, center = Offset(w * 0.78f, h * 0.10f),
+    )
+    // Bintang/titik ornamen, tetap sama untuk nabi yang sama.
+    val random = Random(index * 7919 + 13)
+    repeat(if (big) 42 else 24) {
+        val x = random.nextFloat() * w
+        val y = random.nextFloat() * h * 0.72f
+        val r = (if (big) 2.6f else 2f) * (0.5f + random.nextFloat())
+        drawCircle(Color.White.copy(alpha = 0.25f + random.nextFloat() * 0.5f), r, Offset(x, y))
+    }
+
+    val gold = palette.ornament
+    when (index % 4) {
+        0 -> { // Bulan sabit.
+            val c = Offset(w * 0.76f, h * 0.30f)
+            val r = h * 0.17f
+            drawCircle(gold.copy(alpha = 0.92f), r, c)
+            drawCircle(palette.top.copy(alpha = 0.92f), r * 0.86f, Offset(c.x + r * 0.45f, c.y - r * 0.28f))
+        }
+        1 -> { // Ombak berlapis.
+            for (row in 0..2) {
+                val baseY = h * (0.52f + row * 0.13f)
+                val path = Path().apply {
+                    moveTo(-w * 0.05f, baseY)
+                    var x = -w * 0.05f
+                    var up = row % 2 == 0
+                    while (x < w * 1.05f) {
+                        val step = w * 0.18f
+                        quadraticBezierTo(x + step / 2f, baseY + if (up) -h * 0.07f else h * 0.07f, x + step, baseY)
+                        x += step
+                        up = !up
+                    }
+                }
+                drawPath(path, gold.copy(alpha = 0.55f - row * 0.14f), style = Stroke(width = if (big) 3.4f else 2.6f))
+            }
+        }
+        2 -> { // Lengkung pintu berlapis.
+            for (layer in 0..2) {
+                val inset = w * (0.30f + layer * 0.055f)
+                val top = h * (0.16f + layer * 0.07f)
+                val path = Path().apply {
+                    moveTo(inset, h * 0.94f)
+                    lineTo(inset, top + (w - inset * 2f) / 2f)
+                    arcTo(
+                        rect = androidx.compose.ui.geometry.Rect(inset, top, w - inset, top + (w - inset * 2f)),
+                        startAngleDegrees = 180f, sweepAngleDegrees = 180f, forceMoveTo = false,
+                    )
+                    lineTo(w - inset, h * 0.94f)
+                }
+                drawPath(path, gold.copy(alpha = 0.75f - layer * 0.2f), style = Stroke(width = if (big) 3.2f else 2.4f))
+            }
+        }
+        else -> { // Matahari terbit dengan sinar pendek.
+            val c = Offset(w * 0.74f, h * 0.34f)
+            val r = h * 0.13f
+            drawCircle(gold.copy(alpha = 0.95f), r, c)
+            for (i in 0 until 12) {
+                val angle = i * PI / 6.0
+                val inner = r * 1.45f
+                val outer = r * 1.95f
+                drawLine(
+                    gold.copy(alpha = 0.75f),
+                    Offset(c.x + (cos(angle) * inner).toFloat(), c.y + (sin(angle) * inner).toFloat()),
+                    Offset(c.x + (cos(angle) * outer).toFloat(), c.y + (sin(angle) * outer).toFloat()),
+                    strokeWidth = if (big) 3.4f else 2.6f,
+                )
+            }
+        }
+    }
+
+    // Bukit gelap di bawah, seperti sampul buku.
+    val hill = Path().apply {
+        moveTo(0f, h)
+        lineTo(0f, h * 0.84f)
+        quadraticBezierTo(w * 0.30f, h * 0.68f, w * 0.58f, h * 0.84f)
+        quadraticBezierTo(w * 0.82f, h * 0.96f, w, h * 0.86f)
+        lineTo(w, h)
+        close()
+    }
+    drawPath(hill, Color.Black.copy(alpha = 0.30f))
+    // Garis tepi ganda ala sampul buku.
+    val edge = if (big) 12f else 9f
+    drawRoundRect(
+        gold.copy(alpha = 0.55f),
+        topLeft = Offset(edge, edge), size = Size(w - edge * 2f, h - edge * 2f),
+        cornerRadius = CornerRadius(14f, 14f), style = Stroke(width = 2f),
+    )
+    drawRoundRect(
+        gold.copy(alpha = 0.28f),
+        topLeft = Offset(edge + 6f, edge + 6f), size = Size(w - (edge + 6f) * 2f, h - (edge + 6f) * 2f),
+        cornerRadius = CornerRadius(10f, 10f), style = Stroke(width = 1.4f),
+    )
+    // Gelapkan bawah supaya tulisan di atas sampul terbaca.
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color.Transparent, Color.Black.copy(alpha = 0.42f)),
+            startY = h * 0.45f, endY = h,
+        ),
+    )
 }
 
 @Composable

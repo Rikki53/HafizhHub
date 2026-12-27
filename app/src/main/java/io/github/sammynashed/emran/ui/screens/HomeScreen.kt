@@ -117,6 +117,8 @@ fun HomeScreen(
     onOpenCalendar: () -> Unit,
     onOpenAyah: (surah: Int, ayah: Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Tombol "Lanjut dengar" pada kartu Wawasan; pemanggil membuka pemutar. */
+    onContinueListening: () -> Unit = {},
 ) {
     val lang = LocalAppLanguage.current
     val ar = lang == "ar"
@@ -173,6 +175,11 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(if (window < 820.dp) 0.dp else 6.dp))
             AyahOfTheDay(ayah, ar, onOpenAyah, Modifier.padding(horizontal = Space.screen - 8.dp))
+            // Wawasan dengar di bawah ayat hari ini; hero salat di atas tidak digeser.
+            WawasanCard(
+                onContinueListening = onContinueListening,
+                modifier = Modifier.padding(horizontal = Space.screen).padding(top = 22.dp),
+            )
             Spacer(Modifier.height(78.dp))
         }
     }
