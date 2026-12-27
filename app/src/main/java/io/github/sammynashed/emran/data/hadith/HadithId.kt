@@ -1,34 +1,46 @@
 package io.github.sammynashed.emran.data.hadith
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.EOFException
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 /**
  * Hadis terjemahan Bahasa Indonesia untuk bahasa aplikasi "id".
  *
- * Sumber: Hadith API oleh gadingnst (MIT, https://api.hadith.gading.dev), teks Arab +
- * terjemahan Indonesia dari tafsirq.com. Sembilan kitab. Polanya sama seperti kitab
- * Inggris/Arab yang sudah ada: unduh per kitab saat diketuk, lalu disimpan di HP dan
- * dibaca tanpa internet. API membatasi satu permintaan range maks 300 hadis, jadi
- * unduhan berjalan dalam potongan 300 (`/books/{id}?range=1-300`, dst).
+ * Sumber data: Hadith API oleh gadingnst (MIT), teks Arab + terjemahan Indonesia dari
+ * tafsirq.com. Sembilan kitab, diunduh per kitab saat diketuk, lalu disimpan di HP dan
+ * dibaca tanpa internet.
  *
- * Jumlah hadis per kitab tidak ditulis di sini (tidak mengarang): diambil dari
- * `GET /books` (`available`) saat unduhan dimulai; bila itu gagal, potongan diambil
- * terus sampai API mengembalikan potongan kosong/pendek.
+ * Jalur unduh (diperbaiki 27 Des 2026 setelah unduhan di HP Riki gagal padahal internet
+ * ada): server API https://api.hadith.gading.dev MATI — terverifikasi dari VM dan jalur
+ * fetch lain: HTTPS putus tanpa balasan (curl "Empty reply from server", TLS berhenti
+ * di tengah), HTTP membalas 404. Di HP itu muncul sebagai IOException umum sehingga
+ * pesan lama menyesatkan ("Periksa internet"). Karena itu jalur utama sekarang berkas
+ * data repo yang sama persis (MIT): `books/{id}.json` di GitHub gadingnst/hadith-api,
+ * terverifikasi terjangkau dari VM (HTTP 200/206, bentuk array {number, arab, id} —
+ * sama dengan format simpanan lama). Unduhan di-stream ke berkas .part dengan progres
+ * byte dan bisa dilanjutkan (HTTP Range) bila putus. API range lama tetap jadi
+ * cadangan kedua bila GitHub tidak terjangkau, dengan progres parsial tersimpan.
  *
- * Catatan verifikasi 27 Des 2026: API tidak terjangkau dari VM pengembangan
- * (curl: empty reply / TLS berhenti), jadi bentuk respons di-parse defensif
- * (data objek/array, kunci hadiths, field number/arab/id) sesuai dokumentasi
- * gadingnst/hadith-api. Kredit sumber ditampilkan di layar Hadis dan Tentang.
+ * Jumlah hadis per kitab tidak ditulis di sini (tidak mengarang).
+ * Kredit sumber ditampilkan di layar Hadis dan Tentang.
  */
 data class HadithIdBook(val id: String, val title: String, val titleAr: String)
 
@@ -36,7 +48,7 @@ data class HadithIdItem(val number: Int, val arab: String, val indonesia: String
 
 sealed class HadithIdState {
     object Idle : HadithIdState()
-    /** [fraction] 0..1 bila total diketahui, -1 bila belum. */
+    /** [fraction] 0..1 bila total diketahui, -1 bila belum; [done] hadis terkumpul (0 saat stream berkas). */
     data class Downloading(val fraction: Float, val done: Int) : HadithIdState()
     data class Failed(val note: String) : HadithIdState()
 }
@@ -44,7 +56,10 @@ sealed class HadithIdState {
 object HadithId {
     const val CREDIT = "Terjemahan Indonesia: Hadith API (gadingnst, MIT) dari tafsirq.com"
     private const val API = "https://api.hadith.gading.dev"
+    private const val RAW = "https://raw.githubusercontent.com/gadingnst/hadith-api/master/books"
     private const val CHUNK = 300
+    private const val MAX_ATTEMPTS = 4 // 1 percobaan + 3 retry, backoff di bawah
+    private val BACKOFF_MS = longArrayOf(700, 1_800, 4_000)
 
     val books = listOf(
         HadithIdBook("bukhari", "Sahih Bukhari", "صحيح البخاري"),
@@ -65,6 +80,8 @@ object HadithId {
 
     private fun dir(context: Context) = File(context.filesDir, "hadith-id").apply { mkdirs() }
     private fun file(context: Context, id: String) = File(dir(context), "$id.json")
+    private fun partFile(context: Context, id: String) = File(dir(context), "$id.json.part")
+    private fun apiPartialFile(context: Context, id: String) = File(dir(context), "$id.api-partial.json")
 
     fun isDownloaded(context: Context, id: String): Boolean =
         file(context, id).let { it.isFile && it.length() > 2 }
@@ -74,6 +91,8 @@ object HadithId {
 
     fun delete(context: Context, id: String) {
         file(context, id).delete()
+        partFile(context, id).delete()
+        apiPartialFile(context, id).delete()
         cache.remove(id)
         setState(id, HadithIdState.Idle)
     }
@@ -112,41 +131,32 @@ object HadithId {
         }
 
     /**
-     * Unduh satu kitab dalam potongan range maks 300, simpan lokal.
-     * Berjalan di IO; keadaan dilaporkan lewat [states].
+     * Unduh satu kitab: berkas data GitHub dulu (stream + lanjutkan bila putus),
+     * API range sebagai cadangan. Berjalan di IO; keadaan dilaporkan lewat [states].
      */
     suspend fun download(context: Context, book: HadithIdBook) = withContext(Dispatchers.IO) {
         if (_states.value[book.id] is HadithIdState.Downloading) return@withContext
         setState(book.id, HadithIdState.Downloading(-1f, 0))
         try {
-            val total = runCatching { fetchTotal(book.id) }.getOrNull()
-            val all = JSONArray()
-            var start = 1
-            var guard = 0
-            while (guard++ < 60) {
-                if (total != null && start > total) break
-                val end = if (total != null) minOf(start + CHUNK - 1, total) else start + CHUNK - 1
-                val items = fetchRange(book.id, start, end)
-                if (items.length() == 0) break
-                for (i in 0 until items.length()) all.put(items.getJSONObject(i))
-                setState(
-                    book.id,
-                    HadithIdState.Downloading(
-                        if (total != null && total > 0) all.length().toFloat() / total else -1f,
-                        all.length(),
-                    ),
-                )
-                if (items.length() < end - start + 1) break
-                start = end + 1
+            try {
+                downloadRawFile(context, book)
+            } catch (rawFailure: Exception) {
+                if (rawFailure is CancellationException) throw rawFailure
+                // Tidak ada internet sama sekali: sumber cadangan pun pasti gagal, jangan buang waktu.
+                if (rawFailure is UnknownHostException) throw rawFailure
+                try {
+                    downloadViaApi(context, book)
+                } catch (apiFailure: Exception) {
+                    if (apiFailure is CancellationException) throw apiFailure
+                    throw pickFailure(rawFailure, apiFailure)
+                }
             }
-            if (all.length() == 0) throw IOException("empty")
-            val tmp = File(dir(context), "${book.id}.json.tmp")
-            tmp.writeText(all.toString())
-            val dest = file(context, book.id)
-            dest.delete()
-            check(tmp.renameTo(dest)) { "rename" }
+            apiPartialFile(context, book.id).delete()
             cache.remove(book.id)
             setState(book.id, HadithIdState.Idle)
+        } catch (e: CancellationException) {
+            setState(book.id, HadithIdState.Idle)
+            throw e
         } catch (e: Exception) {
             setState(book.id, HadithIdState.Failed(errorNote(e)))
         }
@@ -156,13 +166,171 @@ object HadithId {
         _states.value = _states.value + (id to state)
     }
 
+    /** HTTP bukan 200/206; [code] dipakai untuk pesan jujur dan keputusan retry. */
+    private class HttpFailure(val code: Int) : IOException("HTTP $code")
+
+    /** Data selesai diunduh tapi isinya bukan kitab yang terbaca. */
+    private class BadDataFailure : IOException("bad-data")
+
+    private fun pickFailure(raw: Exception, api: Exception): Exception = when {
+        raw is UnknownHostException && api is UnknownHostException -> raw
+        // Berkas utama yang menentukan; kegagalan API mati tidak menutupi sebab aslinya.
+        else -> raw
+    }
+
+    /** Pesan jujur: bedakan tidak ada internet / server diam / data rusak. */
     private fun errorNote(e: Exception): String = when (e) {
-        is java.net.UnknownHostException -> "Server hadis tidak terjangkau. Periksa internet, lalu coba lagi."
-        is java.net.SocketTimeoutException -> "Server hadis terlalu lambat. Coba lagi sebentar lagi."
-        is IOException -> e.message?.takeIf { it.startsWith("HTTP ") }
-            ?.let { "Server hadis membalas error ($it). Coba lagi sebentar lagi." }
-            ?: "Unduhan gagal. Periksa internet, lalu coba lagi."
-        else -> "Unduhan gagal. Coba lagi."
+        is UnknownHostException ->
+            "Tidak ada koneksi internet (server hadis tidak terjangkau). Periksa koneksi Anda, lalu coba lagi."
+        is SocketTimeoutException ->
+            "Server hadis terlalu lambat menjawab. Coba lagi sebentar lagi."
+        is SSLException, is EOFException, is ConnectException, is SocketException ->
+            "Server hadis tidak menjawab (koneksi terputus dari sisi server). " +
+                "Ini bukan masalah internet Anda; coba lagi sebentar lagi."
+        is BadDataFailure, is JSONException ->
+            "Data kitab dari server tidak terbaca. Coba unduh lagi; bila tetap gagal, beri tahu kami."
+        is HttpFailure ->
+            "Server hadis membalas error (HTTP ${e.code}). Coba lagi sebentar lagi."
+        is IOException ->
+            "Unduhan terputus di tengah jalan. Ketuk lagi untuk melanjutkannya."
+        else -> "Unduhan gagal (${e.javaClass.simpleName}). Coba lagi."
+    }
+
+    private fun isRetryable(e: Exception): Boolean = when (e) {
+        is HttpFailure -> e.code == 408 || e.code == 429 || e.code >= 500
+        is UnknownHostException -> false
+        else -> true
+    }
+
+    private fun open(url: String): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12_000
+            readTimeout = 30_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "HafizhHub (Android)")
+        }
+
+    // ---- jalur utama: berkas books/{id}.json dari repo gadingnst (MIT) ----
+
+    /**
+     * Stream satu berkas kitab ke `.part` (2–13 MB, tidak ditahan di memori),
+     * lanjutkan dari byte terakhir bila putus, validasi JSON, baru jadikan kitab.
+     */
+    private fun downloadRawFile(context: Context, book: HadithIdBook) {
+        val part = partFile(context, book.id)
+        var last: Exception? = null
+        for (attempt in 0 until MAX_ATTEMPTS) {
+            try {
+                streamRawOnce(book, part)
+                validateAndInstall(context, book, part)
+                return
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                last = e
+                if (!isRetryable(e) || attempt == MAX_ATTEMPTS - 1) throw e
+                Thread.sleep(BACKOFF_MS[attempt])
+            }
+        }
+        throw last ?: IOException("network")
+    }
+
+    private fun streamRawOnce(book: HadithIdBook, part: File) {
+        val have = if (part.isFile) part.length() else 0L
+        val c = open("$RAW/${book.id}.json")
+        if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
+        try {
+            when (c.responseCode) {
+                200 -> Unit // server mengabaikan Range: mulai dari awal
+                206 -> Unit // lanjutkan dari byte [have]
+                416 -> { // .part sudah sepanjang/lebih dari berkas asli: buang, ulangi bersih
+                    part.delete()
+                    throw IOException("range-not-satisfiable")
+                }
+                else -> throw HttpFailure(c.responseCode)
+            }
+            val append = c.responseCode == 206 && have > 0
+            val base = if (append) have else 0L
+            val total = c.contentLengthLong.takeIf { it > 0 }?.plus(base) ?: -1L
+            var written = base
+            var lastReport = 0L
+            c.inputStream.use { input ->
+                FileOutputStream(part, append).use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        written += n
+                        if (written - lastReport >= 256 * 1024) {
+                            lastReport = written
+                            setState(
+                                book.id,
+                                HadithIdState.Downloading(
+                                    if (total > 0) (written.toFloat() / total).coerceIn(0f, 1f) else -1f,
+                                    0,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+            if (total > 0 && written < total) throw EOFException("short-body")
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun validateAndInstall(context: Context, book: HadithIdBook, part: File) {
+        val items = try {
+            parseItems(JSONArray(part.readText()))
+        } catch (e: JSONException) {
+            part.delete() // isi rusak/truncated tanpa total diketahui: jangan dilanjutkan
+            throw BadDataFailure()
+        }
+        if (items.isEmpty()) {
+            part.delete()
+            throw BadDataFailure()
+        }
+        val dest = file(context, book.id)
+        dest.delete()
+        check(part.renameTo(dest)) { "rename" }
+    }
+
+    // ---- cadangan: API range lama (api.hadith.gading.dev), potongan 300 ----
+
+    private fun downloadViaApi(context: Context, book: HadithIdBook) {
+        val partial = apiPartialFile(context, book.id)
+        val all = runCatching { JSONArray(partial.readText()) }.getOrDefault(JSONArray())
+        var start = 1
+        for (i in 0 until all.length()) {
+            start = maxOf(start, all.optJSONObject(i)?.optInt("number", 0)?.plus(1) ?: 1)
+        }
+        val total = runCatching { fetchTotal(book.id) }.getOrNull()
+        var guard = 0
+        while (guard++ < 60) {
+            if (total != null && start > total) break
+            val end = if (total != null) minOf(start + CHUNK - 1, total) else start + CHUNK - 1
+            val items = fetchRange(book.id, start, end)
+            if (items.length() == 0) break
+            for (i in 0 until items.length()) all.put(items.getJSONObject(i))
+            partial.writeText(all.toString()) // progres parsial: putus di tengah tidak mengulang dari nol
+            setState(
+                book.id,
+                HadithIdState.Downloading(
+                    if (total != null && total > 0) all.length().toFloat() / total else -1f,
+                    all.length(),
+                ),
+            )
+            if (items.length() < end - start + 1) break
+            start = end + 1
+        }
+        if (all.length() == 0 || parseItems(all).isEmpty()) throw BadDataFailure()
+        val tmp = File(dir(context), "${book.id}.json.tmp")
+        tmp.writeText(all.toString())
+        val dest = file(context, book.id)
+        dest.delete()
+        check(tmp.renameTo(dest)) { "rename" }
+        partial.delete()
     }
 
     /** `GET /books` -> available untuk kitab ini. */
@@ -200,23 +368,20 @@ object HadithId {
 
     private fun fetch(url: String): String {
         var last: Exception? = null
-        for (attempt in 0 until 3) {
+        for (attempt in 0 until MAX_ATTEMPTS) {
             try {
-                val c = URL(url).openConnection() as HttpURLConnection
-                c.connectTimeout = 12_000
-                c.readTimeout = 30_000
-                c.setRequestProperty("Accept", "application/json")
-                c.setRequestProperty("User-Agent", "HafizhHub (Android)")
+                val c = open(url)
                 try {
-                    if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
+                    if (c.responseCode != 200) throw HttpFailure(c.responseCode)
                     return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 } finally {
                     c.disconnect()
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 last = e
-                if (e is IOException && e.message?.startsWith("HTTP 4") == true) throw e
-                if (attempt < 2) Thread.sleep(if (attempt == 0) 700 else 1800)
+                if (!isRetryable(e) || attempt == MAX_ATTEMPTS - 1) throw e
+                Thread.sleep(BACKOFF_MS[attempt])
             }
         }
         throw last ?: IOException("network")

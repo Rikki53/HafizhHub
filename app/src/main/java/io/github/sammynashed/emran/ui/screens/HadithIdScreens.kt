@@ -113,7 +113,8 @@ fun HadithIdLibraryScreen(
         )
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = 120.dp),
+            // Padding bawah lega: daftar tidak tertutup mini player/pemutar yang melayang di bawah.
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = 168.dp),
         ) {
             item {
                 Row(
@@ -223,8 +224,10 @@ private fun HadithIdBookRow(
                 Text(book.title, color = sky.ink, fontSize = 19.sp, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 when (state) {
                     is HadithIdState.Downloading -> Text(
-                        if (state.fraction >= 0) "Mengunduh… ${(state.fraction * 100).toInt()}% (${state.done} hadis)"
-                        else "Mengunduh… ${state.done} hadis",
+                        if (state.fraction >= 0 && state.done > 0) "Mengunduh… ${(state.fraction * 100).toInt()}% (${state.done} hadis)"
+                        else if (state.fraction >= 0) "Mengunduh… ${(state.fraction * 100).toInt()}%"
+                        else if (state.done > 0) "Mengunduh… ${state.done} hadis"
+                        else "Mengunduh…",
                         color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp,
                     )
                     is HadithIdState.Failed -> Text(state.note, color = Color(0xFFFF8A80), fontSize = 14.sp, lineHeight = 19.sp)
@@ -284,7 +287,7 @@ fun HadithIdReaderScreen(bookId: String, focusNumber: Int?, onBack: () -> Unit) 
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = 140.dp),
+                contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = 168.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 items(list, key = { it.number }) { item ->
@@ -413,7 +416,7 @@ fun HadithIdSearchScreen(onBack: () -> Unit, onOpen: (String, Int) -> Unit) {
         Text(status, color = sky.inkSoft, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = Space.screen))
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = 8.dp, bottom = 140.dp),
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = 8.dp, bottom = 168.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(hits, key = { "${it.first.id}:${it.second.number}" }) { (book, item) ->
