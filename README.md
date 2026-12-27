@@ -13,7 +13,7 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 5. Fitur Quranify: suara alam CC0, volume terpisah, mode tidur, timer (selesai)
 6. Kisah nabi bahasa Indonesia: teks dan audio (selesai)
 7. Mode sederhana ibu-ibu: huruf besar, tombol besar, menu sedikit (selesai)
-8. Cari ayat bahasa Indonesia, terakhir baca, favorit
+8. Cari ayat bahasa Indonesia, terakhir baca, favorit (selesai)
 9. Bagikan ayat jadi gambar dan video latar alam
 10. Uji di HP, perbaiki, rilis APK
 
@@ -107,6 +107,25 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 - Batasan jujur: yang diperbesar adalah tulisan dan target sentuh utama (tab, baris
   menu pokok). Sebagian layar dalam (mis. pemutar, pembaca mushaf) mengikuti skala huruf
   yang lebih besar, tetapi tombol-tombol kecil di dalamnya tidak diubah satu per satu.
+
+## Cari ayat, terakhir baca, favorit (tahap 8)
+
+Yang sudah ada dari Emran dan tidak diduplikasi: pencarian nama surah, ayat berbahasa
+Arab, dan rujukan seperti `2:255` di kolom cari tab Al-Qur'an; penanda "berhenti di
+sini" (bookmark ayat) yang tampil sebagai cip di tab Al-Qur'an dan daftar lengkapnya di
+layar Tersimpan; serta hero "Lanjut membaca" yang membuka surah/halaman terakhir.
+
+Yang ditambah tahap ini:
+
+- **Cari kata bahasa Indonesia** di kolom cari yang sama: kata yang diketik dicari di
+  terjemahan Kemenag yang dibundel (`assets/translation-id/`, offline). Hasilnya daftar
+  cuplikan terjemahan + nama surah dan nomor ayat; ketuk untuk membuka ayat itu di
+  pembaca. Kata majemuk dicari dengan logika "semua kata harus ada". Hanya aktif saat
+  bahasa aplikasi Indonesia dan ketikan huruf Latin; pencarian Arab tetap seperti semula.
+- **Terakhir baca** kini disebut terang-terangan di hero tab Al-Qur'an:
+  "Terakhir dibaca · halaman X dari 604" di atas tombol Lanjut membaca.
+- **Favorit ayat** adalah bookmark yang sudah ada itu (satu sistem untuk penanda berhenti
+  dan ayat tersimpan), jadi tidak dibuat sistem kedua yang membingungkan.
 
 ## Aturan animasi
 

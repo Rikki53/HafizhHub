@@ -113,6 +113,15 @@ private class Hit(val surah: Int, val ayah: Int, val text: String, val plain: St
 
 private var searchIndex: List<Hit> = emptyList()
 
+/** Indonesian translation search (stage 8): the bundled Kemenag text, lowered for matching. */
+private class HitId(val surah: Int, val ayah: Int, val text: String, val plain: String)
+
+private var searchIndexId: List<HitId> = emptyList()
+
+/** Lowercase, punctuation to spaces, so "sabar," and "sabar" match the same way. */
+private fun normalizeId(s: String): String =
+    s.lowercase().map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").replace(Regex("\\s+"), " ").trim()
+
 /**
  * The Quran tab: the surah you stopped in stands over the valley with the way back into it, then the ways in besides
  * reading, then every surah (or juz) straight on the ground. One search field finds surahs by name and ayat by their
@@ -170,6 +179,37 @@ fun QuranHomePage(
             else -> emptyList()
         }
     }
+    // The Kemenag translation, built once in the background when an Indonesian reader searches
+    // with Latin letters (Arabic queries keep using the mushaf index above).
+    val idIndex by produceState(searchIndexId, searching, lang) {
+        if (searching && lang == "id" && searchIndexId.isEmpty()) searchIndexId =
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    (1..114).flatMap { s ->
+                        val arr = org.json.JSONObject(
+                            context.assets.open("translation-id/$s.json").bufferedReader().use { it.readText() }
+                        ).getJSONArray("t")
+                        (0 until arr.length()).map { i ->
+                            val t = arr.getString(i)
+                            HitId(s, i + 1, t, normalizeId(t))
+                        }
+                    }
+                }.getOrDefault(emptyList())
+            }
+        value = searchIndexId
+    }
+    val hitsId = remember(query, idIndex, lang) {
+        if (lang != "id") emptyList()
+        else {
+            val words = normalizeId(query).split(' ').filter { it.length >= 2 }
+            val ref = Regex("^(\\d{1,3})\\s*[:/.\\s]\\s*(\\d{1,3})$").find(query.trim())
+            when {
+                ref != null || words.isEmpty() || query.trim().length < 3 -> emptyList()
+                query.any { it.code in 0x0600..0x06FF } -> emptyList()
+                else -> idIndex.filter { h -> words.all { w -> h.plain.contains(w) } }.take(80)
+            }
+        }
+    }
     val named = remember(query, chapters) {
         val q = normalizeArabic(query.trim()).lowercase()
         if (q.isEmpty()) chapters else chapters.filter {
@@ -205,7 +245,13 @@ fun QuranHomePage(
                         Text(
                             when {
                                 resumeChapter == null -> surahMetaLabel(target.type, target.total_verses, lang)
-                                resumePage != null -> if (ar) "الصفحة $resumePage من 604" else "Page $resumePage of 604"
+                                // Last read, said plainly (stage 8): where she stopped, and the page.
+                                resumePage != null -> when {
+                                    ar -> "الصفحة $resumePage من 604"
+                                    lang == "id" -> "Terakhir dibaca · halaman $resumePage dari 604"
+                                    else -> "Page $resumePage of 604"
+                                }
+                                lang == "id" -> "Terakhir dibaca · " + surahMetaLabel(target.type, target.total_verses, lang)
                                 else -> surahMetaLabel(target.type, target.total_verses, lang)
                             },
                             color = ink.ink, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(top = 2.dp).quietStars(),
@@ -259,7 +305,15 @@ fun QuranHomePage(
                 }
             }
             item(key = "search") {
-                QuranSearchField(query, { query = it }, if (ar) "سورة، أو آية، أو 2:255" else "Surah, ayah or 2:255", Modifier.padding(top = if (searching) 10.dp else 14.dp))
+                QuranSearchField(
+                    query, { query = it },
+                    when {
+                        ar -> "سورة، أو آية، أو 2:255"
+                        lang == "id" -> "Surah, ayat, atau kata terjemahan"
+                        else -> "Surah, ayah or 2:255"
+                    },
+                    Modifier.padding(top = if (searching) 10.dp else 14.dp),
+                )
             }
             if (!searching) item(key = "by") {
                 Row(Modifier.padding(top = 10.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -277,12 +331,18 @@ fun QuranHomePage(
                 SurahRow(i + 1, if (ar) "الجزء ${i + 1}" else "Juz ${i + 1}", if (ar) "${ch?.name ?: s0} $a0" else "${ch?.transliteration ?: s0} $s0:$a0", false) {
                     if (ch != null) go(ch, if (a0 > 1) a0 else null)
                 }
-            } else items(if (searching) named.take(if (hits.isEmpty()) 114 else 6) else named, key = { "s${it.id}" }) { ch ->
+            } else items(if (searching) named.take(if (hits.isEmpty() && hitsId.isEmpty()) 114 else 6) else named, key = { "s${it.id}" }) { ch ->
                 SurahRow(ch.id, if (ar) ch.name else ch.transliteration, if (ar) ayahsAr(ch.total_verses) else "${ch.total_verses} ayahs", ar) { go(ch, null) }
             }
             if (searching) {
-                if (hits.isEmpty() && named.isEmpty()) item {
-                    EmptyNote(if (ar) "لا توجد سورة ولا آية بهذه الكلمات." else "No surah or ayah has these words. Try typing them in Arabic.")
+                if (hits.isEmpty() && hitsId.isEmpty() && named.isEmpty()) item {
+                    EmptyNote(
+                        when {
+                            ar -> "لا توجد سورة ولا آية بهذه الكلمات."
+                            lang == "id" -> "Tidak ada surah atau ayat dengan kata itu. Coba kata lain, misalnya \"sabar\" atau \"rezeki\"."
+                            else -> "No surah or ayah has these words. Try typing them in Arabic."
+                        }
+                    )
                 }
                 items(hits, key = { "hit-${it.surah}:${it.ayah}" }) { hit ->
                     val ch = chapter(hit.surah) ?: return@items
@@ -290,6 +350,18 @@ fun QuranHomePage(
                         Text(hit.text, color = sky.ink, fontSize = 22.sp, lineHeight = 36.sp, maxLines = 2, fontFamily = MushafFontFamily, modifier = Modifier.fillMaxWidth(), bypassNumerals = true, textAlign = TextAlign.Right)
                         Spacer(Modifier.height(4.dp))
                         Text(if (ar) "${ch.name} ${hit.ayah}" else "${ch.transliteration} ${hit.surah}:${hit.ayah}", color = sky.inkSoft, fontSize = 14.sp)
+                    }
+                    io.github.sammynashed.emran.ui.design.GlassDivider()
+                }
+                // Indonesian translation hits (stage 8): snippet first, then where it is; tap opens the ayah.
+                items(hitsId, key = { "hitid-${it.surah}:${it.ayah}" }) { hit ->
+                    val ch = chapter(hit.surah) ?: return@items
+                    Column(
+                        Modifier.fillMaxWidth().pressRow({ onOpen(ch, hit.ayah) }).padding(horizontal = 4.dp, vertical = 14.dp)
+                    ) {
+                        Text(hit.text, color = sky.ink, fontSize = 17.sp, lineHeight = 26.sp, maxLines = 3)
+                        Spacer(Modifier.height(4.dp))
+                        Text("${ch.transliteration} ${hit.surah}:${hit.ayah} · Terjemahan Kemenag", color = sky.inkSoft, fontSize = 14.sp)
                     }
                     io.github.sammynashed.emran.ui.design.GlassDivider()
                 }
