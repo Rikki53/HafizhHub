@@ -476,6 +476,83 @@ object IndonesianUi {
         "Play/pause" to "Putar/jeda",
         "Previous ayah" to "Ayat sebelumnya",
         "Next ayah" to "Ayat berikutnya",
+        // Khataman berkelompok (GroupKhatmahScreens)
+        "My khatmah" to "Khataman saya",
+        "YOUR GROUPS" to "GRUP ANDA",
+        "Create a group" to "Buat grup",
+        "Join with a code" to "Gabung dengan kode",
+        "Join a group" to "Gabung grup",
+        "Join" to "Gabung",
+        "1 member" to "1 anggota",
+        "A friend" to "Seorang teman",
+        "A member who left" to "Anggota yang sudah keluar",
+        "a member who left" to "anggota yang sudah keluar",
+        "Friends" to "Teman-teman",
+        "Group" to "Grup",
+        "Group name" to "Nama grup",
+        "Give the group a name" to "Beri nama grupnya",
+        "Group progress" to "Kemajuan grup",
+        "Group khatmah news" to "Kabar khataman grup",
+        "Invite code" to "Kode undangan",
+        "Invite friends" to "Undang teman",
+        "Copy the invite" to "Salin undangan",
+        "Share invite" to "Bagikan undangan",
+        "Share the invite" to "Bagikan undangan",
+        "Invite copied, send it to them" to "Undangan tersalin, kirimkan ke teman Anda",
+        "Paste the invite code" to "Tempel kode undangan",
+        "Paste" to "Tempel",
+        "They join with it and take juz from the free ones" to "Teman Anda gabung dengan kode ini, lalu mengambil juz yang masih kosong",
+        "Make a group, send the invite to your friends, and take a juz each. You see who is reading what, and when the whole Qur'an is finished." to
+            "Buat grup, kirim undangannya ke teman-teman, lalu masing-masing mengambil satu juz. Anda bisa melihat siapa membaca apa, dan kapan Al-Qur'an selesai dikhatamkan bersama.",
+        "Read the Qur'an together, juz by juz" to "Baca Al-Qur'an bersama, juz demi juz",
+        "Your own reading of the muṣḥaf, juz by juz" to "Bacaan mushaf Anda sendiri, juz demi juz",
+        "THE 30 JUZ" to "30 JUZ",
+        "LATEST" to "TERBARU",
+        "Statistics" to "Statistik",
+        "Stats" to "Statistik",
+        "Completion trend" to "Perkembangan penyelesaian",
+        "Finished juz over the last 7 days" to "Juz yang selesai dalam 7 hari terakhir",
+        "By status" to "Menurut status",
+        "Finished" to "Selesai",
+        "finished" to "selesai",
+        "Reading" to "Sedang dibaca",
+        "Not started" to "Belum mulai",
+        "Not reading now" to "Sedang tidak membaca",
+        "Free" to "Kosong",
+        "Every juz is taken." to "Semua juz sudah diambil.",
+        "Free. Take it and it is yours until you let it go." to "Masih kosong. Ambil juz ini, jadi bagian Anda sampai Anda lepaskan.",
+        "I will read this juz" to "Saya akan membaca juz ini",
+        "I will read (free juz)" to "Saya akan membaca (juz kosong)",
+        "I finished" to "Sudah selesai",
+        "I finished it" to "Saya sudah menyelesaikannya",
+        "Let it go" to "Lepaskan",
+        "Take or mark juz" to "Ambil atau tandai juz",
+        "Tap a juz to open it in the muṣḥaf." to "Ketuk juz untuk membukanya di mushaf.",
+        "Open in muṣḥaf" to "Buka di mushaf",
+        "You are reading this juz" to "Anda sedang membaca juz ini",
+        "You finished this juz" to "Anda sudah menyelesaikan juz ini",
+        "Your juz are kept for you" to "Juz Anda disimpan untuk Anda",
+        "Your progress" to "Kemajuan Anda",
+        "Your name" to "Nama Anda",
+        "Write your name" to "Tulis nama Anda",
+        "Your avatar" to "Foto Anda",
+        "You" to "Anda",
+        "Leave" to "Keluar",
+        "Leave this group" to "Keluar dari grup ini",
+        "End for everyone" to "Akhiri untuk semua",
+        "The creator ended this group for everyone" to "Pembuat grup mengakhiri grup ini untuk semua anggota",
+        "The group and everyone's progress are deleted, for everyone. This cannot be undone." to
+            "Grup dan kemajuan semua anggota dihapus untuk semua orang. Ini tidak bisa dibatalkan.",
+        "You leave for good. The juz you are reading go back to the group; the juz you finished stay finished." to
+            "Anda keluar selamanya. Juz yang sedang Anda baca kembali ke grup; juz yang sudah Anda selesaikan tetap tercatat selesai.",
+        "The khatmah is complete" to "Khataman selesai",
+        "Your group finished the whole Qur'an. May Allah accept it from all of you." to
+            "Grup Anda sudah mengkhatamkan Al-Qur'an. Semoga Allah menerimanya dari Anda semua.",
+        "May Allah accept it from you." to "Semoga Allah menerimanya dari Anda.",
+        "Couldn't end it. Check the connection" to "Tidak bisa mengakhiri grup. Periksa internet Anda",
+        "No connection. Try again" to "Tidak ada internet. Coba lagi",
+        "That code is damaged or cut off" to "Kode itu rusak atau terpotong",
+        " and more" to " dan lainnya",
     )
 
     private val prayerNames = mapOf(
@@ -573,6 +650,27 @@ object IndonesianUi {
             ?.let { return "Berhenti dalam ${it.groupValues[1]} menit" }
         Regex("""^Ayah (\d+) repeats$""").matchEntire(text)
             ?.let { return "Ayat ${it.groupValues[1]} diulang" }
+// Khataman berkelompok: kalimat berangka/nama
+        Regex("""^(\d+) members$""").matchEntire(text)?.let { return "${it.groupValues[1]} anggota" }
+        Regex("""^(\d+) of 30$""").matchEntire(text)?.let { return "${it.groupValues[1]} dari 30" }
+        Regex("""^(\d+) of 30 finished$""").matchEntire(text)?.let { return "${it.groupValues[1]} dari 30 selesai" }
+        Regex("""^(\d+)/30 · (\d+) members$""").matchEntire(text)
+            ?.let { return "${it.groupValues[1]}/30 · ${it.groupValues[2]} anggota" }
+        Regex("""^Juz (\d+) is already taken$""").matchEntire(text)
+            ?.let { return "Juz ${it.groupValues[1]} sudah diambil orang lain" }
+        Regex("""^Juz (\d+) finished$""").matchEntire(text)?.let { return "Juz ${it.groupValues[1]} selesai" }
+        Regex("""^JUZ (\d+)$""").matchEntire(text)?.let { return "JUZ ${it.groupValues[1]}" }
+        Regex("""^Leave “(.+)”\?$""").matchEntire(text)?.let { return "Keluar dari “${it.groupValues[1]}”?" }
+        Regex("""^End “(.+)” for everyone\?$""").matchEntire(text)
+            ?.let { return "Akhiri “${it.groupValues[1]}” untuk semua anggota?" }
+        Regex("""^(.+) is reading it$""").matchEntire(text)?.let { return "${it.groupValues[1]} sedang membacanya" }
+        Regex("""^(.+) finished it$""").matchEntire(text)?.let { return "${it.groupValues[1]} sudah menyelesaikannya" }
+        Regex("""^LEADERBOARD \((\d+)\)$""").matchEntire(text)?.let { return "PAPAN PERINGKAT (${it.groupValues[1]})" }
+        Regex("""^(.+) \(you\)$""").matchEntire(text)?.let { return "${it.groupValues[1]} (Anda)" }
+        Regex("""^Reading juz (.+)$""").matchEntire(text)?.let { return "Membaca juz ${it.groupValues[1]}" }
+        Regex("""^(\d+) reading now$""").matchEntire(text)?.let { return "${it.groupValues[1]} sedang membaca" }
+        Regex("""^(\d+) in progress$""").matchEntire(text)?.let { return "${it.groupValues[1]} sedang berjalan" }
+        Regex("""^(\d+) finished$""").matchEntire(text)?.let { return "${it.groupValues[1]} selesai" }
         Regex("""^Eid in (\d+) days$""").matchEntire(text)?.let { return "Lebaran dalam ${it.groupValues[1]} hari" }
 
         // Dates built with an English locale: "27 December", "Sunday 27 December 2026", "December 2026", "11 Rajab".

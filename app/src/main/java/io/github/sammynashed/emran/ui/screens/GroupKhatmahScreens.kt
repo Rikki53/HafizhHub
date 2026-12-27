@@ -172,9 +172,11 @@ private fun shareText(context: Context, text: String, ar: Boolean) {
 }
 
 /** The invite as friends should receive it: one line of words, then the code. */
-private fun inviteMessage(groupName: String, code: String, ar: Boolean) =
-    if (ar) "انضم إلى ختمتنا «$groupName» في تطبيق عمران. الصق هذا الكود في القرآن ← الختمة ← الانضمام بكود:\n$code"
-    else "Join our khatmah “$groupName” in Emran. Paste this in Quran > Khatmah > Join with a code:\n$code"
+private fun inviteMessage(groupName: String, code: String, lang: String) = when (lang) {
+    "ar" -> "انضم إلى ختمتنا «$groupName» في تطبيق Hafizh Hub. الصق هذا الكود في القرآن ← الختمة ← الانضمام بكود:\n$code"
+    "id" -> "Ayo gabung khataman “$groupName” di Hafizh Hub. Tempel kode ini di Al-Qur'an > Khataman > Gabung dengan kode:\n$code"
+    else -> "Join our khatmah “$groupName” in Hafizh Hub. Paste this in Quran > Khatmah > Join with a code:\n$code"
+}
 
 /** The text colour that reads on a solid [LocalSky.ink] fill. */
 @Composable
@@ -521,7 +523,7 @@ fun GroupKhatmahDetailScreen(lang: String, groupId: String, onBack: () -> Unit, 
                     1 -> FriendsTab(
                         group, names, me, ar, copied, onBack,
                         onCopy = { store.shareCode(groupId)?.let { copyCode(context, it); copied = true } },
-                        onShare = { store.shareCode(groupId)?.let { shareText(context, inviteMessage(group.name, it, ar), ar) } },
+                        onShare = { store.shareCode(groupId)?.let { shareText(context, inviteMessage(group.name, it, lang), ar) } },
                         onLeave = { confirmLeave = true }, isOwner = store.isOwner(groupId), onEnd = { confirmEnd = true },
                     )
                     else -> StatsTab(group, me, ar, onBack)
