@@ -49,6 +49,7 @@ object QuranAudio {
     private var fadeFactor = 1f
 
     fun loadVolume(context: Context) {
+        appContext = context.applicationContext
         volume.value = context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
             .getFloat("murotal_volume", 1f).coerceIn(0f, 1f)
         applyVolume()
@@ -65,6 +66,46 @@ object QuranAudio {
         runCatching { controllerOrNull()?.volume = volume.value * fadeFactor }
     }
 
+    /** Kecepatan putar murotal (1 = normal); player mendukungnya lewat MediaController. */
+    val speed = MutableStateFlow(1f)
+
+    fun setSpeed(value: Float) {
+        speed.value = value.coerceIn(0.5f, 2f)
+        runCatching { controllerOrNull()?.setPlaybackSpeed(speed.value) }
+    }
+
+    /** Konteks aplikasi terakhir, untuk menyinkronkan suara alam tanpa parameter baru. */
+    private var appContext: Context? = null
+    private var natureSyncStarted = false
+
+    /**
+     * Suara alam mengikuti murotal: jeda murotal = alam ikut diam, putar lagi =
+     * alam ikut bunyi bila ada pilihan. State dari service (termasuk jeda dari
+     * notifikasi) dipantau di sini; pilihan suara alam tidak pernah dihapus
+     * oleh sinkron ini. Timer tidur tetap seperti semula.
+     */
+    private fun startNatureSync() {
+        if (natureSyncStarted) return
+        natureSyncStarted = true
+        sleepScope.launch {
+            var hadNow = false
+            state.collect { n ->
+                val ctx = appContext ?: return@collect
+                if (n != null) {
+                    hadNow = true
+                    NatureSounds.syncWithMurotal(ctx, n.playing)
+                } else if (hadNow) {
+                    hadNow = false
+                    NatureSounds.syncWithMurotal(ctx, false)
+                }
+            }
+        }
+    }
+
+    private fun syncNature(playing: Boolean) {
+        appContext?.let { NatureSounds.syncWithMurotal(it, playing) }
+    }
+
     private var controller: MediaController? = null
     /** The connected controller, for screens that show position and the queue. */
     fun controllerOrNull(): MediaController? = controller?.takeIf { it.isConnected }
@@ -76,6 +117,8 @@ object QuranAudio {
     }
 
     suspend fun connect(context: Context): MediaController {
+        appContext = context.applicationContext
+        startNatureSync()
         controllerOrNull()?.let { return it }
         val app = context.applicationContext
         val future = MediaController.Builder(app, SessionToken(app, ComponentName(app, QuranAudioService::class.java))).buildAsync()
@@ -126,7 +169,9 @@ object QuranAudio {
         val quick = withContext(Dispatchers.IO) { items.mapIndexed { i, it -> if (i < 6) trimmed(it) else it } }
         c.setMediaItems(quick)
         c.prepare()
+        runCatching { c.setPlaybackSpeed(speed.value) }
         c.play()
+        syncNature(true)
         CoroutineScope(Dispatchers.IO).launch {
             for (i in 6 until items.size) {
                 val t = trimmed(items[i])
@@ -179,7 +224,7 @@ object QuranAudio {
     fun playSurahInQueue(surah: Int) {
         val c = controllerOrNull() ?: return
         val r = indicesOf(surah)
-        if (!r.isEmpty()) { c.seekTo(r.first, 0); c.play() }
+        if (!r.isEmpty()) { c.seekTo(r.first, 0); c.play(); syncNature(true) }
     }
 
     /** Removes [surah] from the queue (stops if it was the only one). */
@@ -211,10 +256,28 @@ object QuranAudio {
         )
         .build()
 
-    fun togglePause() { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
+    fun togglePause() {
+        controller?.let {
+            if (it.isPlaying) { it.pause(); syncNature(false) } else { it.play(); syncNature(true) }
+        }
+    }
+
+    /** Jeda murotal (dan suara alam ikut diam); pilihan suara alam tetap. */
+    fun pause() { controller?.pause(); syncNature(false) }
+
+    /** Lanjutkan murotal (dan suara alam ikut bunyi bila ada pilihan). */
+    fun resume() { controller?.play(); syncNature(true) }
+
+    /** Lompat ke posisi [ms] di item yang sedang diputar (potongan ayat daftar putar). */
+    fun seekToPosition(ms: Long) { controllerOrNull()?.seekTo(ms.coerceAtLeast(0)) }
     fun next() { controller?.let { if (it.hasNextMediaItem()) it.seekToNextMediaItem() } }
     fun previous() { controller?.let { if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem() } }
-    fun stop() { cancelSleep(); controller?.run { stop(); clearMediaItems() }; state.value = null }
+    fun stop() {
+        cancelSleep()
+        controller?.run { stop(); clearMediaItems() }
+        state.value = null
+        syncNature(false)
+    }
 
     // ---- Sleep timer: pause after a while, or when this surah ends. The last 12 s fade out, so it never cuts a word. ----
     /** [endsAtMs] for a timed stop, [surah] for "when this surah ends". */

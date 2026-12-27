@@ -47,11 +47,18 @@ object NatureSounds {
     private var player: ExoPlayer? = null
     private var fadeFactor = 1f
 
+    /** Konteks aplikasi terakhir yang menyentuh suara alam, untuk sinkron murotal. */
+    private var appContext: Context? = null
+
+    /** Suara yang sedang termuat di player (untuk resume tanpa memuat ulang). */
+    private var loadedId: String? = null
+
     private fun prefs(context: Context) =
         context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
 
     /** Muat volume tersimpan (dipanggil saat layar player dibuka). */
     fun load(context: Context) {
+        appContext = context.applicationContext
         volume.value = prefs(context).getFloat("nature_volume", 0.5f).coerceIn(0f, 1f)
         applyVolume()
     }
@@ -84,17 +91,55 @@ object NatureSounds {
         load(context)
         fadeFactor = 1f
         val p = ensurePlayer(context)
-        if (selected.value?.id != sound.id) {
+        if (loadedId != sound.id) {
             p.setMediaItem(MediaItem.fromUri("asset:///${sound.asset}"))
             p.prepare()
+            loadedId = sound.id
         }
         selected.value = sound
         applyVolume()
         p.play()
     }
 
+    /**
+     * Jeda suara alam TANPA menghapus pilihan: murotal dijeda, suara alam ikut diam;
+     * [resume] membunyikannya lagi. Pilihan hanya hilang lewat [stop] (ketuk
+     * "Tidak ada" / suara yang sama di sheet).
+     */
+    fun pause() {
+        player?.pause()
+        playing.value = false
+    }
+
+    /** Bunyikan lagi pilihan yang ada (bila ada); tidak memilihkan suara baru. */
+    fun resume() {
+        val sound = selected.value ?: return
+        val context = appContext ?: return
+        fadeFactor = 1f
+        val p = ensurePlayer(context)
+        if (loadedId != sound.id) {
+            p.setMediaItem(MediaItem.fromUri("asset:///${sound.asset}"))
+            p.prepare()
+            loadedId = sound.id
+        }
+        applyVolume()
+        p.play()
+    }
+
+    /**
+     * Sinkron dengan murotal: murotal bunyi -> suara alam ikut bunyi (bila ada
+     * pilihan), murotal jeda/berhenti -> suara alam ikut diam. Dipanggil
+     * [QuranAudio] pada setiap perubahan state putar; timer tidur tidak
+     * disentuh di sini (fade + jedanya tetap jalan seperti sebelumnya).
+     */
+    fun syncWithMurotal(context: Context, murotalPlaying: Boolean) {
+        appContext = context.applicationContext
+        if (murotalPlaying) resume() else pause()
+    }
+
     fun stop() {
         player?.run { pause(); clearMediaItems() }
+        loadedId = null
         selected.value = null
         playing.value = false
         fadeFactor = 1f
@@ -102,8 +147,7 @@ object NatureSounds {
 
     /** Timer tidur selesai: berhenti, tapi pilihan suara tetap diingat di layar. */
     fun pauseForSleep() {
-        player?.pause()
-        playing.value = false
+        pause()
         fadeFactor = 1f
         applyVolume()
     }
