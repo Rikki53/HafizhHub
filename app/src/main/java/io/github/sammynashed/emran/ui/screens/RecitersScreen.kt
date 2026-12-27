@@ -123,7 +123,7 @@ fun RecitersScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     }) {
                     Column {
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(vertical = 6.dp),
+                            Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             GlassIconButton(
@@ -133,9 +133,9 @@ fun RecitersScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             )
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(if (ar) r.ar else r.en, color = sky.ink, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                                Text(if (ar) r.ar else r.en, color = sky.ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
                                 if (isChosen) {
-                                    Text(if (ar) "قارئك" else "Your reciter", color = sky.inkSoft, fontSize = 14.sp)
+                                    Text(if (ar) "قارئك" else "Your reciter", color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp)
                                 }
                                 if (r.wholeSurah) {
                                     // Say it up front: no ayah marking, and which surahs exist.

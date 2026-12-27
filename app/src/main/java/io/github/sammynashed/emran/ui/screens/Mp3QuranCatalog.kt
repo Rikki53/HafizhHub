@@ -85,6 +85,8 @@ fun Mp3QuranCatalog(
     }
 
     var reciters by remember { mutableStateOf<List<Mp3Reciter>?>(null) }
+    var fromFallback by remember { mutableStateOf(false) }
+    var errorNote by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
@@ -98,7 +100,7 @@ fun Mp3QuranCatalog(
     LaunchedEffect(reload) {
         failed = false
         runCatching { Mp3Quran.reciters(context, forceRefresh = reload > 0) }
-            .onSuccess { reciters = it }
+            .onSuccess { reciters = it.reciters; fromFallback = it.fromFallback; errorNote = it.errorNote }
             .onFailure { if (reciters == null) failed = true }
     }
     DisposableEffect(Unit) { onDispose { runCatching { player?.release() } } }
@@ -158,8 +160,8 @@ fun Mp3QuranCatalog(
         Text(
             t(
                 "مئات القرّاء للبثّ أو التنزيل. الإنترنت هنا للتلاوة فقط: بلا حساب وبلا تتبّع، وبياناتك تبقى على هاتفك.",
-                "Hundreds more voices to stream or download. Internet here is only for recitation: no account, no tracking, your data stays on your phone.",
-                "Ratusan qari tambahan untuk didengar langsung (streaming) atau diunduh. Internet di sini hanya untuk murotal: tanpa akun, tanpa pelacakan, data Anda tetap di HP Anda.",
+                "Hundreds more voices. Tap a name to choose, tap play to hear a sample. Stream, or download per surah.",
+                "Ratusan qari tambahan. Ketuk nama untuk memilih, ketuk tombol putar untuk mendengar contohnya. Bisa didengar langsung atau diunduh per surah.",
             ),
             color = sky.inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
@@ -255,13 +257,38 @@ fun Mp3QuranCatalog(
                     t("${shown.size} قارئًا", "${shown.size} reciters", "${shown.size} qari"),
                     color = sky.inkSoft, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp),
                 )
+                if (fromFallback || errorNote != null) {
+                    val reason = when (errorNote) {
+                        "timeout" -> t("الخادم بطيء جدًا", "the server was too slow", "servernya terlalu lambat")
+                        "no-dns" -> t("لا يمكن الوصول إلى الخادم", "the server could not be reached", "servernya tidak terjangkau")
+                        else -> if (errorNote?.startsWith("HTTP") == true)
+                            t("ردّ الخادم بخطأ ($errorNote)", "the server replied with an error ($errorNote)", "servernya membalas error ($errorNote)")
+                        else t("الاتصال انقطع", "the connection dropped", "koneksinya terputus")
+                    }
+                    Text(
+                        if (fromFallback) t(
+                            "تعذّر جلب القائمة الكاملة ($reason). هذه قائمة القرّاء المشهورين المدمجة، ويمكنك اختيارهم كالمعتاد.",
+                            "The full list could not be fetched ($reason). These are the built-in popular reciters; you can still choose them.",
+                            "Daftar lengkap tidak bisa diambil ($reason). Ini daftar qari populer bawaan aplikasi, tetap bisa Anda pilih seperti biasa.",
+                        ) else t(
+                            "جزء من القائمة لم يصل ($reason).",
+                            "Part of the list did not arrive ($reason).",
+                            "Sebagian daftar belum sampai ($reason).",
+                        ),
+                        color = sky.inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+                    )
+                    TextButton(onClick = { reload++ }) {
+                        Text(t("حاول مجددًا", "Try again", "Coba ambil lagi"), color = sky.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 shown.take(limit).forEach { reciter ->
                     val isChosen = chosenMp3 != null &&
                         chosenId.startsWith("mp3quran_" + reciter.code.replace('-', '_') + "_")
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                        Modifier.fillMaxWidth().heightIn(min = 64.dp)
                             .clickable { pick(reciter, preview = false) }
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         GlassIconButton(
@@ -273,7 +300,7 @@ fun Mp3QuranCatalog(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 if (ar) reciter.nameAr else reciter.nameLatin,
-                                color = sky.ink, fontSize = 17.sp,
+                                color = sky.ink, fontSize = 17.sp, lineHeight = 23.sp,
                                 fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium,
                             )
                             Text(
@@ -291,7 +318,7 @@ fun Mp3QuranCatalog(
                                     else ->
                                         t("بثّ أو تنزيل لكل سورة", "Stream or download per surah", "Streaming atau unduh per surah")
                                 },
-                                color = sky.inkSoft, fontSize = 13.sp,
+                                color = sky.inkSoft, fontSize = 13.sp, lineHeight = 18.sp,
                             )
                         }
                         if (isChosen) Icon(Icons.Filled.Check, contentDescription = null, tint = sky.ink)

@@ -15,7 +15,11 @@ import java.net.URLEncoder
  * Katalog qari tambahan dari MP3Quran (api.mp3quran.net/v4, gratis, tanpa kunci).
  *
  * Respons nyata API (dicek 27 Des 2026): `GET /v4/reciters` terhalaman dengan kursor
- * (`links.next`, 50 per halaman, total 247 qari saat dicek), tiap qari punya `code`,
+ * (`links.next`, bawaan 50 per halaman, total 247 qari saat dicek; parameter `limit`
+ * menerima sampai 200, jadi katalog lengkap cukup 2 permintaan berurutan, bukan 5 —
+ * di HP dengan internet lambat 5 permintaan berurutan yang gagal satu saja membuat
+ * seluruh katalog gagal, dan itulah penyebab "Katalog tidak bisa diambil" padahal
+ * internet ada), tiap qari punya `code`,
  * `name` (Arab), `name_latin`, dan `recitation_count`. `GET /v4/recitations?reciter=<code>`
  * memberi daftar riwayat/gaya: `code` ("<qari>/r1"), `riwayahs[].name`, `style`,
  * `coverage.surahs` (surah yang tersedia), dan `audio.base` — berkas surah adalah
@@ -59,8 +63,18 @@ data class Mp3Recitation(
     )
 }
 
+/** Hasil ambil katalog: daftar qari, dan dari mana daftar itu datang. */
+data class Mp3Catalog(
+    val reciters: List<Mp3Reciter>,
+    /** true bila ini daftar populer bawaan karena katalog daring gagal diambil. */
+    val fromFallback: Boolean = false,
+    /** Alasan kegagalan daring dalam bahasa sederhana (untuk ditampilkan apa adanya). */
+    val errorNote: String? = null,
+)
+
 object Mp3Quran {
-    private const val API = "https://api.mp3quran.net/v4"
+    private const val HOST = "https://api.mp3quran.net"
+    private const val API = "$HOST/v4"
     private const val CACHE_MS = 7L * 24 * 60 * 60 * 1000
 
     fun isMp3Quran(reciter: Reciter) = reciter.id.startsWith("mp3quran_")
@@ -73,36 +87,59 @@ object Mp3Quran {
     private fun fresh(file: File) = file.exists() && System.currentTimeMillis() - file.lastModified() < CACHE_MS
 
     /** Semua qari MP3Quran; dari cache lokal bila masih segar, jaringan hanya bila perlu. */
-    suspend fun reciters(context: Context, forceRefresh: Boolean = false): List<Mp3Reciter> =
+    suspend fun reciters(context: Context, forceRefresh: Boolean = false): Mp3Catalog =
         withContext(Dispatchers.IO) {
             val cache = recitersCache(context)
             if (!forceRefresh && fresh(cache)) {
                 runCatching { parseReciters(JSONArray(cache.readText())) }.getOrNull()
-                    ?.takeIf { it.isNotEmpty() }?.let { return@withContext it }
+                    ?.takeIf { it.isNotEmpty() }?.let { return@withContext Mp3Catalog(it) }
             }
+            val all = JSONArray()
+            var failure: Exception? = null
             try {
-                val all = JSONArray()
-                var next: String? = "/reciters"
+                // limit=200: katalog lengkap 2 halaman, bukan 5 (lihat catatan di atas).
+                var next: String? = "/v4/reciters?limit=200"
                 var guard = 0
-                while (next != null && guard++ < 20) {
-                    val page = JSONObject(fetch(API.removeSuffix("/v4") + next))
+                while (next != null && guard++ < 10) {
+                    val page = JSONObject(fetchWithRetry(HOST + next))
                     val data = page.optJSONArray("data") ?: JSONArray()
                     for (i in 0 until data.length()) all.put(data.getJSONObject(i))
                     next = page.optJSONObject("links")?.optString("next")?.takeIf { it.isNotBlank() }
                 }
-                val parsed = parseReciters(all)
-                if (parsed.isEmpty()) throw IOException("MP3Quran returned no reciters")
-                runCatching { cache.writeText(all.toString()) }
-                parsed
             } catch (e: Exception) {
-                // Jaringan gagal: cache basi jauh lebih baik daripada layar kosong.
-                if (cache.exists()) {
-                    runCatching { parseReciters(JSONArray(cache.readText())) }.getOrNull()
-                        ?.takeIf { it.isNotEmpty() }?.let { return@withContext it }
-                }
-                throw e
+                failure = e
             }
+            val parsed = parseReciters(all)
+            if (failure == null && parsed.isNotEmpty()) {
+                runCatching { cache.writeText(all.toString()) }
+                return@withContext Mp3Catalog(parsed)
+            }
+            // Sebagian halaman berhasil: tampilkan yang ada (jangan cache sebagai lengkap).
+            if (parsed.size >= 50) {
+                return@withContext Mp3Catalog(parsed, errorNote = errorNote(failure))
+            }
+            // Jaringan gagal total: cache basi jauh lebih baik daripada layar kosong.
+            if (cache.exists()) {
+                runCatching { parseReciters(JSONArray(cache.readText())) }.getOrNull()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { return@withContext Mp3Catalog(it, errorNote = errorNote(failure)) }
+            }
+            // Terakhir: qari populer bawaan, supaya layar tidak kosong dan tetap bisa dipilih.
+            Mp3Catalog(
+                Mp3QuranFallback.reciters.sortedBy { it.nameLatin.lowercase() },
+                fromFallback = true,
+                errorNote = errorNote(failure),
+            )
         }
+
+    /** Alasan gagal yang jujur dan sederhana, untuk ibu-ibu: bukan "periksa internet" untuk semua hal. */
+    private fun errorNote(e: Exception?): String? = when (e) {
+        null -> null
+        is java.net.UnknownHostException -> "no-dns"
+        is java.net.SocketTimeoutException -> "timeout"
+        is IOException -> e.message?.takeIf { it.startsWith("HTTP ") } ?: "network"
+        else -> "network"
+    }
 
     /** Riwayat/gaya bacaan satu qari (biasanya satu; sebagian punya beberapa). */
     suspend fun recitations(context: Context, reciterCode: String): List<Mp3Recitation> =
@@ -114,7 +151,7 @@ object Mp3Quran {
             }
             try {
                 val url = "$API/recitations?reciter=" + URLEncoder.encode(reciterCode, "UTF-8")
-                val data = JSONObject(fetch(url)).optJSONArray("data") ?: JSONArray()
+                val data = JSONObject(fetchWithRetry(url)).optJSONArray("data") ?: JSONArray()
                 val parsed = parseRecitations(data)
                 if (parsed.isEmpty()) throw IOException("MP3Quran returned no recitations for $reciterCode")
                 runCatching { cache.writeText(data.toString()) }
@@ -124,6 +161,8 @@ object Mp3Quran {
                     runCatching { parseRecitations(JSONArray(cache.readText())) }.getOrNull()
                         ?.takeIf { it.isNotEmpty() }?.let { return@withContext it }
                 }
+                // Qari populer bawaan tetap bisa dipilih walau API tidak terjangkau.
+                Mp3QuranFallback.recitations[reciterCode]?.let { return@withContext it }
                 throw e
             }
         }
@@ -163,15 +202,33 @@ object Mp3Quran {
         }
     }
 
+    /** Satu halaman boleh gagal sesaat di internet HP; coba lagi sebelum menyerah. */
+    private fun fetchWithRetry(url: String): String {
+        var last: Exception? = null
+        for (attempt in 0 until 3) {
+            try {
+                return fetch(url)
+            } catch (e: Exception) {
+                last = e
+                // HTTP 4xx tidak akan berubah dengan mencoba lagi.
+                if (e is IOException && e.message?.startsWith("HTTP 4") == true) throw e
+                if (attempt < 2) Thread.sleep(if (attempt == 0) 700 else 1800)
+            }
+        }
+        throw last ?: IOException("network")
+    }
+
     private fun fetch(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 15_000
-        c.readTimeout = 20_000
+        c.connectTimeout = 12_000
+        c.readTimeout = 25_000
         c.setRequestProperty("Accept", "application/json")
+        // Nama Arab + name_latin yang stabil, apa pun bahasa HP-nya.
+        c.setRequestProperty("Accept-Language", "ar")
         c.setRequestProperty("User-Agent", "HafizhHub (Android)")
         try {
-            if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode} for $url")
-            return c.inputStream.bufferedReader().use { it.readText() }
+            if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
+            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
             c.disconnect()
         }
