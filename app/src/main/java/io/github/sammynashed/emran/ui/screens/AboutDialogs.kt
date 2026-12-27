@@ -98,6 +98,10 @@ import kotlinx.coroutines.launch
 private fun aboutLang(ar: Boolean): String =
     if (ar) "ar" else LocalAppLanguage.current.takeIf { it == "en" } ?: "id"
 
+/** Versi yang ditampilkan ke pengguna: build beta tidak memakai nomor warisan Emran. */
+private fun shownVersion(lang: String): String =
+    if (BuildConfig.DEBUG) tr(lang, "beta", "beta", "تجريبي") else "v${BuildConfig.VERSION_NAME}"
+
 private fun tr(lang: String, id: String, en: String, ar: String): String = when (lang) {
     "ar" -> ar
     "en" -> en
@@ -339,9 +343,9 @@ private fun UpdateCheckCard(lang: String, enterIndex: Int? = null) {
                         Fine(
                             tr(
                                 lang,
-                                "Versi terpasang: v${BuildConfig.VERSION_NAME}",
-                                "Installed version: v${BuildConfig.VERSION_NAME}",
-                                "الإصدار المثبّت: v${BuildConfig.VERSION_NAME}",
+                                "Versi terpasang: ${shownVersion(lang)}",
+                                "Installed version: ${shownVersion(lang)}",
+                                "الإصدار المثبّت: ${shownVersion(lang)}",
                             ),
                         )
                     }
@@ -357,9 +361,9 @@ private fun UpdateCheckCard(lang: String, enterIndex: Int? = null) {
                         Fine(
                             tr(
                                 lang,
-                                "Hafizh Hub v${BuildConfig.VERSION_NAME} yang terpasang adalah rilis terbaru di GitHub, termasuk beta.",
-                                "The installed Hafizh Hub v${BuildConfig.VERSION_NAME} is the newest release on GitHub, beta included.",
-                                "إصدار Hafizh Hub v${BuildConfig.VERSION_NAME} المثبّت هو أحدث إصدار على GitHub، بما فيه التجريبي.",
+                                "Hafizh Hub ${shownVersion(lang)} yang terpasang adalah yang terbaru di GitHub, termasuk beta.",
+                                "The installed Hafizh Hub ${shownVersion(lang)} is the newest on GitHub, beta included.",
+                                "إصدار Hafizh Hub ${shownVersion(lang)} المثبّت هو الأحدث على GitHub، بما فيه التجريبي.",
                             ),
                         )
                         Spacer(Modifier.height(4.dp))
@@ -377,14 +381,14 @@ private fun UpdateCheckCard(lang: String, enterIndex: Int? = null) {
                                 tr(
                                     lang,
                                     "Versi baru: v${release.versionName}" +
-                                        (if (release.prerelease) " (beta)" else "") +
-                                        " — terpasang v${BuildConfig.VERSION_NAME}.",
+                                        (if (release.prerelease) " (beta, bukan rilis resmi)" else "") +
+                                        " — terpasang ${shownVersion(lang)}.",
                                     "New version: v${release.versionName}" +
-                                        (if (release.prerelease) " (beta)" else "") +
-                                        " — installed v${BuildConfig.VERSION_NAME}.",
+                                        (if (release.prerelease) " (beta, not an official release)" else "") +
+                                        " — installed ${shownVersion(lang)}.",
                                     "إصدار جديد: v${release.versionName}" +
-                                        (if (release.prerelease) " (تجريبي)" else "") +
-                                        " — المثبّت v${BuildConfig.VERSION_NAME}.",
+                                        (if (release.prerelease) " (تجريبي، ليس إصدارًا رسميًا)" else "") +
+                                        " — المثبّت ${shownVersion(lang)}.",
                                 ),
                             )
                             if (release.apkSize > 0) {
@@ -515,17 +519,14 @@ private fun UpdateCheckCard(lang: String, enterIndex: Int? = null) {
                         Fine(
                             tr(
                                 lang,
-                                "Versi terpasang: v${BuildConfig.VERSION_NAME}" +
-                                    (if (BuildConfig.DEBUG) " (beta/debug)" else "") +
-                                    ". Pembaruan diambil dari rilis GitHub Rikki53/HafizhHub, termasuk beta. " +
+                                "Versi terpasang: ${shownVersion(lang)}. Pembaruan diambil dari rilis GitHub Rikki53/HafizhHub" +
+                                    (if (BuildConfig.DEBUG) ", termasuk pre-release beta — jalur beta ini bukan rilis resmi. " else ". ") +
                                     "Aplikasi juga memeriksanya saat dibuka dan berkala, lalu memberi notifikasi bila ada yang baru.",
-                                "Installed version: v${BuildConfig.VERSION_NAME}" +
-                                    (if (BuildConfig.DEBUG) " (beta/debug)" else "") +
-                                    ". Updates come from the GitHub releases of Rikki53/HafizhHub, beta included. " +
+                                "Installed version: ${shownVersion(lang)}. Updates come from the GitHub releases of Rikki53/HafizhHub" +
+                                    (if (BuildConfig.DEBUG) ", beta pre-releases included — this beta channel is not an official release. " else ". ") +
                                     "The app also checks when it opens and periodically, and notifies you when a new one is out.",
-                                "الإصدار المثبّت: v${BuildConfig.VERSION_NAME}" +
-                                    (if (BuildConfig.DEBUG) " (تجريبي)" else "") +
-                                    ". التحديثات من إصدارات GitHub ‏Rikki53/HafizhHub، بما فيها التجريبي. " +
+                                "الإصدار المثبّت: ${shownVersion(lang)}. التحديثات من إصدارات GitHub ‏Rikki53/HafizhHub" +
+                                    (if (BuildConfig.DEBUG) "، بما فيها التجريبي — هذه القناة التجريبية ليست إصدارًا رسميًا. " else ". ") +
                                     "يتحقق التطبيق أيضًا عند فتحه ودوريًا، ويُعلمك عند صدور جديد.",
                             ),
                         )
@@ -576,7 +577,7 @@ fun AboutEmranDialog(ar: Boolean, onDismiss: () -> Unit) {
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 Text(
-                    "v${BuildConfig.VERSION_NAME}" + if (BuildConfig.DEBUG) " · beta" else "",
+                    shownVersion(lang),
                     color = sky.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Medium,
                     bypassNumerals = true,
                 )
@@ -663,17 +664,6 @@ fun AboutDeveloperDialog(ar: Boolean, onDismiss: () -> Unit) {
             LinkPill("Rikki53/HafizhHub", Modifier.weight(1f)) {
                 context.openUrl("https://github.com/Rikki53/HafizhHub")
             }
-        }
-        Spacer(Modifier.height(6.dp))
-        InfoCard(enterIndex = 2) {
-            Fine(
-                tr(
-                    lang,
-                    "Hafizh Hub adalah pengembangan dari Emran, proyek sumber terbuka berlisensi GNU GPL v3. Kredit lengkapnya ada di menu Sumber terbuka.",
-                    "Hafizh Hub is developed from Emran, an open-source project under the GNU GPL v3. Full credit is in the Open source menu.",
-                    "Hafizh Hub مطوّر من Emran، مشروع مفتوح المصدر بترخيص GNU GPL v3. الاعتماد الكامل في قائمة مفتوح المصدر.",
-                ),
-            )
         }
     }
 }
@@ -959,9 +949,9 @@ fun UpdateDialog(
                     Fine(
                         tr(
                             lang,
-                            "Terpasang v${BuildConfig.VERSION_NAME}, terbit v${found.versionName} di GitHub Rikki53/HafizhHub.",
-                            "Installed v${BuildConfig.VERSION_NAME}, published v${found.versionName} on GitHub Rikki53/HafizhHub.",
-                            "المثبّت v${BuildConfig.VERSION_NAME}، والمنشور v${found.versionName} على GitHub ‏Rikki53/HafizhHub.",
+                            "Terpasang ${shownVersion(lang)}, terbit v${found.versionName}" + (if (found.prerelease) " (beta, bukan rilis resmi)" else "") + " di GitHub Rikki53/HafizhHub.",
+                            "Installed ${shownVersion(lang)}, published v${found.versionName}" + (if (found.prerelease) " (beta, not an official release)" else "") + " on GitHub Rikki53/HafizhHub.",
+                            "المثبّت ${shownVersion(lang)}، والمنشور v${found.versionName}" + (if (found.prerelease) " (تجريبي، ليس إصدارًا رسميًا)" else "") + " على GitHub ‏Rikki53/HafizhHub.",
                         ),
                     )
                     if (found.notes.isNotBlank()) Body(found.notes.take(900))
@@ -1057,7 +1047,7 @@ fun VersionDialog(
             EmranMark(48.dp)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Hafizh Hub v${BuildConfig.VERSION_NAME}",
+                "Hafizh Hub ${shownVersion(lang)}",
                 color = sky.ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
                 bypassNumerals = true, textAlign = TextAlign.Center,
             )

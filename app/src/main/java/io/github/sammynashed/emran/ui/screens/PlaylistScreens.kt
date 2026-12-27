@@ -164,7 +164,6 @@ fun PlaylistHomeScreen(
                 ScreenHeader(
                     title = "Daftar Putar",
                     subtitle = "Pilihan lantunan dari Hafizh Hub",
-                    onBack = onBack,
                     modifier = Modifier.padding(horizontal = Space.screen),
                 )
                 LazyVerticalGrid(
@@ -248,7 +247,7 @@ fun PlaylistDetailScreen(
     val playlist = Playlists.byId(playlistId)
     if (playlist == null) {
         Column(modifier.fillMaxSize().padding(horizontal = Space.screen)) {
-            ScreenHeader(title = "Daftar Putar", onBack = onBack)
+            ScreenHeader(title = "Daftar Putar")
             Text("Daftar putar ini tidak ditemukan.", color = sky.inkSoft, fontSize = 16.sp)
         }
         return
@@ -330,7 +329,6 @@ fun PlaylistDetailScreen(
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Kembali", onBack)
                         Spacer(Modifier.weight(1f))
                         Icon(
                             coverIcon(playlist.id), null,

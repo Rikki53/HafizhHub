@@ -307,11 +307,25 @@ object QuranVideoMaker {
     ) {
         val (w, h) = spec.aspect.size(spec.shortSide)
         val total = segs.last().endUs
-        val clipUs = withContext(Dispatchers.IO) { VideoBackgrounds.durationUs(context, spec.clip) }
 
-        // The clip loops seamlessly, so copies laid end to end are one long take; the last copy is cut to fit.
+        // Latar gambar dari perangkat: satu gambar diam selama bacaan. Tanda air
+        // "Dibuat dengan Hafizh Hub" tetap dari overlay VideoCard di bawah.
+        // Latar video (bawaan maupun dari perangkat) diulang sampai bacaan habis.
+        val video = if (spec.clip.isImage) {
+            val mime = android.webkit.MimeTypeMap.getSingleton()
+                .getMimeTypeFromExtension(spec.clip.file(context).extension.lowercase())
+            listOf(
+                EditedMediaItem.Builder(
+                    MediaItem.Builder().setUri(spec.clip.uri(context)).setMimeType(mime).build(),
+                )
+                    .setDurationUs(total.coerceAtLeast(1L))
+                    .setFrameRate(30)
+                    .build(),
+            )
+        } else {
+        val clipUs = withContext(Dispatchers.IO) { VideoBackgrounds.durationUs(context, spec.clip) }
         val copies = ((total + clipUs - 1) / clipUs).toInt().coerceAtLeast(1)
-        val video = (0 until copies).map { i ->
+        (0 until copies).map { i ->
             val left = total - i * clipUs
             val item = if (left < clipUs) {
                 MediaItem.Builder().setUri(spec.clip.uri(context))
@@ -319,6 +333,7 @@ object QuranVideoMaker {
                     .build()
             } else MediaItem.fromUri(spec.clip.uri(context))
             EditedMediaItem.Builder(item).setRemoveAudio(true).build()
+        }
         }
         val audio = files.map { EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).setRemoveVideo(true).build() }
 

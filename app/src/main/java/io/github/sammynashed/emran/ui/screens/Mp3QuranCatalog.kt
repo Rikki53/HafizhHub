@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.sammynashed.emran.data.QariPhotos
 import io.github.sammynashed.emran.data.audio.AudioDownloadWorker
 import io.github.sammynashed.emran.data.audio.AudioStore
 import io.github.sammynashed.emran.data.audio.Mp3Quran
@@ -60,8 +59,8 @@ import kotlinx.coroutines.launch
  * Katalog qari MP3Quran di bawah qari bawaan, di layar Qari yang sama: dengar
  * pratinjau Al-Fatihah (streaming), ketuk untuk membuka detail/memilih. Pencarian
  * qari hanya satu, di bagian atas halaman Qari — katalog ini tidak punya kolom
- * cari sendiri. Hanya qari berfoto yang ditampilkan di sini (avatar generik
- * disembunyikan dari tampilan; data audionya tidak dihapus). Qari terpilih
+ * cari sendiri. SEMUA qari katalog ditampilkan: yang berfoto memakai fotonya,
+ * yang tidak memakai avatar inisial rapi (bukan ikon headset). Qari terpilih
  * menjadi qari aplikasi seperti qari bawaan — surah diputar streaming dulu,
  * unduh per surah hanya opsi untuk didengar tanpa internet. Daftarnya di-cache
  * lokal oleh [Mp3Quran].
@@ -163,9 +162,9 @@ fun Mp3QuranCatalog(
         )
         Text(
             t(
-                "قرّاء بصورهم للبثّ أولًا، والتنزيل خيار فقط. الإنترنت هنا للتلاوة فقط: بلا حساب وبلا تتبّع، وبياناتك تبقى على هاتفك.",
-                "Reciters with photos, streaming first; downloading is only an option. Tap a name to open, tap play to hear a sample.",
-                "Qari berfoto dari katalog MP3Quran. Ketuk nama untuk membuka detailnya, ketuk tombol putar untuk mendengar contohnya. Diputar streaming dulu; unduh hanya opsi untuk tanpa internet.",
+                "كل قرّاء الكتالوج للبثّ أولًا، والتنزيل خيار فقط. الإنترنت هنا للتلاوة فقط: بلا حساب وبلا تتبّع، وبياناتك تبقى على هاتفك.",
+                "Every catalogue reciter, streaming first; downloading is only an option. Tap a name to open, tap play to hear a sample.",
+                "Semua qari dari katalog MP3Quran. Ketuk nama untuk membuka detailnya, ketuk tombol putar untuk mendengar contohnya. Diputar streaming dulu; unduh hanya opsi untuk tanpa internet.",
             ),
             color = inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
@@ -175,7 +174,7 @@ fun Mp3QuranCatalog(
         val chosenMp3 = remember(chosenId, changes) {
             if (chosenId.startsWith("mp3quran_")) Reciters.byId(context, chosenId) else null
         }
-        if (chosenMp3 != null && QariPhotos.hasPhoto(chosenMp3.en)) {
+        if (chosenMp3 != null) {
             val surahsHere = remember(changes, chosenMp3) { AudioStore.installedSurahs(context, chosenMp3.id).size }
             val progressFlow = remember(chosenMp3) { AudioDownloadWorker.progress(context, chosenMp3) }
             val progress by progressFlow.collectAsState(initial = null)
@@ -194,17 +193,35 @@ fun Mp3QuranCatalog(
         }
 
         when {
-            reciters == null && !failed -> Row(
-                Modifier.fillMaxWidth().padding(vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                CircularProgressIndicator(color = ink, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    t("جارٍ جلب قائمة القرّاء…", "Fetching the reciter list…", "Mengambil daftar qari…"),
-                    color = inkSoft, fontSize = 14.sp,
-                )
+            reciters == null && !failed -> Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(color = ink, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        t("جارٍ جلب قائمة القرّاء…", "Fetching the reciter list…", "Mengambil daftar qari…"),
+                        color = inkSoft, fontSize = 14.sp,
+                    )
+                }
+                // Kerangka baris qari segera tampil: halaman tidak pernah kosong
+                // hitam selagi katalog diambil.
+                repeat(4) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.size(44.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(ink.copy(alpha = 0.14f)),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Box(
+                            Modifier.fillMaxWidth(0.55f).height(16.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(ink.copy(alpha = 0.14f)),
+                        )
+                    }
+                }
             }
             failed -> Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                 Text(
@@ -220,12 +237,11 @@ fun Mp3QuranCatalog(
                 }
             }
             else -> {
-                val all = reciters.orEmpty()
-                // Hanya qari berfoto yang tampil; sisanya (avatar generik) disembunyikan
-                // dari tampilan saja, data audionya tetap ada di katalog.
-                val shown = all.filter { QariPhotos.hasPhoto(it.nameLatin) }
+                // SEMUA qari katalog tampil, bukan hanya yang berfoto: tanpa foto
+                // avatarnya inisial rapi dari QariAvatar, bukan ikon headset.
+                val shown = reciters.orEmpty()
                 Text(
-                    t("${shown.size} قارئًا بصورهم", "${shown.size} reciters with photos", "${shown.size} qari berfoto"),
+                    t("${shown.size} قارئًا", "${shown.size} reciters", "${shown.size} qari"),
                     color = inkSoft, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp),
                 )
                 if (fromFallback || errorNote != null) {
@@ -276,7 +292,13 @@ fun Mp3QuranCatalog(
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        io.github.sammynashed.emran.ui.design.QariAvatar(reciter.nameLatin, 44.dp)
+                        Box(
+                            Modifier.size(44.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            io.github.sammynashed.emran.ui.design.QariAvatar(reciter.nameLatin, 44.dp)
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(

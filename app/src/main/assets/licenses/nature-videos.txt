@@ -1,53 +1,59 @@
-Nature video backgrounds for ayah videos (stage 9).
+Nature video backgrounds (Qur'an player + ayah video maker).
 
 These clips are NOT bundled in the app. Each is downloaded on demand, only when
-the user picks it in the video maker, into the app cache. All four are CC0
-(public domain dedication) from Wikimedia Commons; licence and authorship were
-verified per file through the Commons API on 27 December 2026. The download URLs
-are the Commons VP9 transcodes of the originals.
+the user picks it, into the app cache. All nine are CC0 (public domain
+dedication) from Wikimedia Commons. Licence, author and resolution were
+verified per file through the Commons API on 28 December 2026, and each clip
+was frame-checked (start / middle / end) for a fixed single camera angle:
+no timelapse, no pan, no people. The download URLs are the Commons 1080p VP9
+transcodes; weak phones (low RAM) get the 480p transcode of the same file.
 
 1. Hujan (rain)
-   File: 20141103Regen.ogv - "Rain in a park in Hockenheim, Germany"
-   Author: AnRo0002 - Licence: CC0
-   Page: https://commons.wikimedia.org/wiki/File:20141103Regen.ogv
-   Download: https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bc/20141103Regen.ogv/20141103Regen.ogv.720p.vp9.webm
-   (1280x720 original, about 21 s, 720p transcode about 6.7 MB)
+   File: 20240616 Raindrops roof basilica Panewniki.webm
+   Author: Abraham - Licence: CC0 - 1920x1080, about 16 s
+   Page: https://commons.wikimedia.org/wiki/File:20240616_Raindrops_roof_basilica_Panewniki.webm
 
 2. Laut (sea)
-   File: Forster breakwater and beach.webm - "Panoramic view of Forster
-   Breakwater stretching toward Forster Beach"
-   Author: JaredMcKenzie - Licence: CC0
-   Page: https://commons.wikimedia.org/wiki/File:Forster_breakwater_and_beach.webm
-   Download: https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/Forster_breakwater_and_beach.webm/Forster_breakwater_and_beach.webm.480p.vp9.webm
-   (1920x1080 original, about 18 s, 480p transcode about 2.4 MB; no 720p
-   transcode exists for this file)
+   File: Ocean in Sommaroy.webm
+   Author: Netha Hussain - Licence: CC0 - 1920x1080, about 15 s
+   Page: https://commons.wikimedia.org/wiki/File:Ocean_in_Sommaroy.webm
 
 3. Hutan & air terjun (forest waterfall)
-   File: Wodogrzmoty Mickiewicza video.webm - the Mickiewicz Falls on the trail
-   to Morskie Oko, Tatra Mountains
-   Author: Cybularny - Licence: CC0
-   Page: https://commons.wikimedia.org/wiki/File:Wodogrzmoty_Mickiewicza_video.webm
-   Download: https://upload.wikimedia.org/wikipedia/commons/transcoded/d/da/Wodogrzmoty_Mickiewicza_video.webm/Wodogrzmoty_Mickiewicza_video.webm.720p.vp9.webm
-   (1280x720 original, about 16 s, 720p transcode about 5.1 MB)
+   File: Guide Falls.webm
+   Author: Alistair Findlay - Licence: CC0 - 3840x2160 original
+   (1080p transcode used), about 47 s
+   Page: https://commons.wikimedia.org/wiki/File:Guide_Falls.webm
 
-4. Langit (sky)
-   File: Awan Seperti Membentuk Wajah.webm - "Clouds Like Forming a Face"
-   Author: AdesiNR - Licence: CC0
-   Page: https://commons.wikimedia.org/wiki/File:Awan_Seperti_Membentuk_Wajah.webm
-   Download: https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a4/Awan_Seperti_Membentuk_Wajah.webm/Awan_Seperti_Membentuk_Wajah.webm.720p.vp9.webm
-   (720x1280 vertical original, about 9 s, 720p transcode about 0.6 MB)
+4. Bulan malam (night moon; replaces a cloud timelapse in r6)
+   File: Video-ofthemoon-from-japan-hd-jan14-2014.ogv
+   Author: Nesnad - Licence: CC0 - 1920x1080, about 9 s
+   Page: https://commons.wikimedia.org/wiki/File:Video-ofthemoon-from-japan-hd-jan14-2014.ogv
+
+5. Sungai berkabut (misty river)
+   File: Misty river 47 seconds.webm
+   Author: Digitura - Licence: CC0 - 1920x1080, about 47 s
+   Page: https://commons.wikimedia.org/wiki/File:Misty_river_47_seconds.webm
+
+6. Api (fire; r6 uses the static flame close-up, not Fire 01 which showed a
+   person tending the fire with a moving camera)
+   File: Fire آتش 10.ogv
+   Author: Mostafameraji - Licence: CC0 - 1920x1080, about 12 s
+   Page: https://commons.wikimedia.org/wiki/File:Fire_آتش_10.ogv
+
+7. Angin pantai (beach wind; r6 uses part i, fixed angle, not the panning ii)
+   File: Strandsandblasen (Wangerooge) i.webm
+   Author: Rhetos - Licence: CC0 - 1920x1080, about 14 s
+   Page: https://commons.wikimedia.org/wiki/File:Strandsandblasen_(Wangerooge)_i.webm
+
+8. Hutan bersalju (snowy forest)
+   File: Snow falls on evergreens protected by a rocky outcrop.webm
+   Author: Extemporalist - Licence: CC0 - 1920x1080, about 15 s
+   Page: https://commons.wikimedia.org/wiki/File:Snow_falls_on_evergreens_protected_by_a_rocky_outcrop.webm
+
+9. Air terjun (portrait waterfall; replaces a panning waterfall in r6)
+   File: Ajdovscina, waterfall near the Hubelj Ironworks 01.webm
+   Author: Ajznponar - Licence: CC0 - 1080x1920, about 7 s
+   Page: https://commons.wikimedia.org/wiki/File:Ajdovscina,_waterfall_near_the_Hubelj_Ironworks_01.webm
 
 CC0 means the authors waived their rights; attribution above is given with
 thanks, not because the licence requires it.
-
-R5 additions (verified CC0 1.0 per Commons file page, 28 December 2026):
-- 20240616 Raindrops roof basilica Panewniki.webm (1920x1080)
-- Ocean in Sommaroy.webm (1920x1080)
-- Guide Falls.webm (3840x2160 original, 1080p transcode used)
-- Timelapse of Clouds over Bellevue Canyon.webm (1920x1080)
-- Misty river 47 seconds.webm (1920x1080)
-- Fire آتش 01.ogv (1920x1080)
-- Strandsandblasen (Wangerooge) ii.webm (1920x1080)
-- Snow falls on evergreens protected by a rocky outcrop.webm (1920x1080)
-- Mt Nimrod Scenic Reserve - Waterfall on Nimrod Stream (video).webm (1080x1920)
-Pages: https://commons.wikimedia.org/wiki/File:<name above>

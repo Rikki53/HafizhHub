@@ -1,6 +1,9 @@
 package io.github.sammynashed.emran.ui.screens
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.view.TextureView
@@ -41,6 +44,7 @@ import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Verified
@@ -73,6 +77,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -177,14 +185,30 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
         }
     }
     val reciter = reciters.firstOrNull { it.id == reciterId } ?: reciters.first()
-    val clip = VideoBackgrounds.byId(clipId)
-    val clipReady = remember(clip.id, clipVersion, bgReady) { clip.isReady(context) }
+    // Latar dari perangkat (gambar/video galeri), disalin ke penyimpanan aplikasi
+    // saat dipilih supaya pratinjau dan render tidak bergantung izin galeri lagi.
+    var customClip by remember {
+        mutableStateOf<VideoBackgrounds.Clip?>(
+            prefs.getString("custom_bg_path", null)?.let { path ->
+                val f = File(path)
+                if (f.exists() && f.length() > 0) VideoBackgrounds.Clip(
+                    "custom-device", "من جهازك", "Dari perangkat", "custom",
+                    localFile = f, isImage = prefs.getBoolean("custom_bg_image", false),
+                ) else null
+            },
+        )
+    }
+    var showBackground by remember { mutableStateOf(false) }
+    var copyingBg by remember { mutableStateOf(false) }
+    val clip = customClip ?: VideoBackgrounds.byId(clipId)
+    val clipReady = remember(clip.id, customClip, clipVersion, bgReady) { clip.isReady(context) }
 
     fun chooseClip(c: VideoBackgrounds.Clip) {
         when {
-            c.isReady(context) -> clipId = c.id
+            c.isReady(context) -> { customClip = null; clipId = c.id }
             c.downloadable -> {
                 if (downloadingId != null) return
+                customClip = null
                 clipId = c.id
                 downloadingId = c.id
                 downloadProgress = 0f
@@ -208,7 +232,7 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
 
     fun saveChoices() {
         prefs.edit().putInt("surah", surah).putInt("from", from).putInt("to", to).putString("reciter", reciter.id)
-            .putString("clip", clip.id).putString("explain", explainId).putBoolean("show_reciter", showReciter)
+            .putString("clip", clipId).putString("explain", explainId).putBoolean("show_reciter", showReciter)
             .putString("aspect", aspect.key).putInt("quality", quality).apply()
     }
 
@@ -236,7 +260,7 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
         onDispose { view.keepScreenOn = false }
     }
     // Any change after a finished video means the next press makes a new one.
-    LaunchedEffect(surah, from, to, reciter.id, clip.id, explainId, showReciter, aspect, quality) {
+    LaunchedEffect(surah, from, to, reciter.id, clip.id, customClip, explainId, showReciter, aspect, quality) {
         if (work is Work.Done || work is Work.Failed) work = Work.Idle
     }
 
@@ -258,7 +282,7 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                     return@launch
                 }
                 work = Work.Rendering(0)
-                val out = File(QuranVideoMaker.outputDir(context), "Emran-${chapter?.transliteration?.replace(Regex("[^A-Za-z-]"), "") ?: surah}-$from-$to.mp4")
+                val out = File(QuranVideoMaker.outputDir(context), "HafizhHub-${chapter?.transliteration?.replace(Regex("[^A-Za-z-]"), "") ?: surah}-$from-$to.mp4")
                 QuranVideoMaker.render(context, spec, name, nameEn, joined?.let { listOf(it.file) } ?: files, segs, out) { work = Work.Rendering(it) }
                 work = Work.Done(out)
             } catch (e: CancellationException) {
@@ -275,13 +299,93 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
         }
     }
 
+    // ---- pilih gambar/video dari perangkat.
+    // Izin foto/video diminta hanya bila belum diberikan; bila sudah granted
+    // (termasuk akses sebagian Android 14) pemilih langsung dibuka, tanpa
+    // meminta izin berulang. Pemilih sistem sendiri tetap bisa dipakai walau
+    // izin luas ditolak, karena berkas terpilih disalin ke aplikasi.
+    val pickMedia = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            copyingBg = true
+            scope.launch {
+                val made = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val type = context.contentResolver.getType(uri).orEmpty()
+                        val isImage = type.startsWith("image")
+                        val ext = android.webkit.MimeTypeMap.getSingleton()
+                            .getExtensionFromMimeType(type) ?: if (isImage) "jpg" else "mp4"
+                        val dir = File(context.filesDir, "video-bg-custom").apply { mkdirs() }
+                        dir.listFiles()?.forEach { it.delete() }
+                        val dest = File(dir, "background.$ext")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            dest.outputStream().use { input.copyTo(it) }
+                        } ?: error("no stream")
+                        check(dest.length() > 0) { "empty" }
+                        VideoBackgrounds.Clip(
+                            "custom-device", "من جهازك", "Dari perangkat", "custom",
+                            localFile = dest, isImage = isImage,
+                        )
+                    }.getOrNull()
+                }
+                copyingBg = false
+                if (made != null) {
+                    customClip = made
+                    prefs.edit()
+                        .putString("custom_bg_path", made.file(context).path)
+                        .putBoolean("custom_bg_image", made.isImage)
+                        .apply()
+                    showBackground = false
+                } else {
+                    Toast.makeText(
+                        context,
+                        if (ar) "تعذّر نسخ الخلفية من الجهاز."
+                        else if (lang == "id") "Latar dari perangkat belum bisa disalin. Coba berkas lain."
+                        else "Couldn't copy that background from your device.",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+        }
+    }
+    val mediaPerms = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        pickMedia.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo),
+        )
+    }
+    fun openGallery() {
+        if (busy || copyingBg) return
+        if (hasMediaPermission(context)) {
+            pickMedia.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo),
+            )
+        } else {
+            mediaPerms.launch(
+                arrayOf(
+                    android.Manifest.permission.READ_MEDIA_IMAGES,
+                    android.Manifest.permission.READ_MEDIA_VIDEO,
+                ),
+            )
+        }
+    }
+
     // ---- live preview: the real clip looping (or the finished video), with the card drawn over it
     val player = remember {
         ExoPlayer.Builder(context).build().apply { repeatMode = Player.REPEAT_MODE_ONE; volume = 0f }
     }
     DisposableEffect(Unit) { onDispose { player.release() } }
     val done = work as? Work.Done
-    LaunchedEffect(clip.id, done?.file, clipVersion) {
+    LaunchedEffect(clip.id, clip.isImage, customClip, done?.file, clipVersion) {
+        // Latar gambar diam digambar sebagai Image di bawah; pemutar video berhenti.
+        if (done == null && clip.isImage) { player.stop(); return@LaunchedEffect }
         // A nature clip that is still downloading has no file yet: preview stays dark until it lands.
         if (done == null && !clip.isReady(context)) { player.stop(); return@LaunchedEffect }
         val uri = done?.file?.let { android.net.Uri.fromFile(it).toString() } ?: clip.uri(context)
@@ -338,14 +442,14 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
     CompositionLocalProvider(LocalLayoutDirection provides if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(
-                title = if (ar) "اصنع فيديو قرآني" else "Make a Qur'an video",
-                subtitle = if (ar) "بتلاوة قارئك المفضل، على خلفية من الطبيعة" else "Your favourite reciter, over a scene from nature",
+                title = if (ar) "اصنع فيديو قرآني" else if (lang == "id") "Buat video Al-Qur'an" else "Make a Qur'an video",
+                subtitle = if (ar) "بتلاوة قارئك المفضل، على خلفية من الطبيعة" else if (lang == "id") "Bacaan qari pilihan, di atas latar alam atau dari perangkat Anda" else "Your favourite reciter, over a scene from nature",
                 onBack = { job?.cancel(); onBack() },
                 modifier = Modifier.padding(horizontal = Space.screen),
             )
             Column(
-                Modifier.fillMaxSize().verticalScroll(scroll)
-                    .padding(horizontal = Space.screen).padding(bottom = 120.dp),
+                Modifier.weight(1f).verticalScroll(scroll)
+                    .padding(horizontal = Space.screen).padding(bottom = Space.lg),
             ) {
                 // ---- preview
                 val previewWidth = when (aspect) {
@@ -366,6 +470,12 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                             factory = { ctx -> TextureView(ctx).also { tv -> attachCropped(player, tv) } },
                             modifier = Modifier.fillMaxSize(),
                         )
+                        if (done == null && clip.isImage) {
+                            val bg by produceState<Bitmap?>(null, clip.file(context).path) {
+                                value = withContext(Dispatchers.IO) { decodeSampled(clip.file(context), 720) }
+                            }
+                            bg?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                        }
                         if (done == null) {
                             val card by produceState<Bitmap?>(null, wPx, hPx, surah, from, to, explainId, showReciter, reciter.id, chapter?.name, lang) {
                                 value = withContext(Dispatchers.Default) {
@@ -385,10 +495,10 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                 Spacer(Modifier.height(Space.lg))
 
                 // ---- result / progress
-                WorkCard(work, ar, onCancel = { job?.cancel() }, onRetry = { work = Work.Idle })
+                WorkCard(work, ar, lang, onCancel = { job?.cancel() }, onRetry = { work = Work.Idle })
                 (work as? Work.Done)?.let { d ->
                     Row(Modifier.fillMaxWidth().padding(bottom = Space.md), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassButton(if (ar) "حفظ" else "Save", {
+                        GlassButton(if (ar) "حفظ" else if (lang == "id") "Simpan" else "Save", {
                             scope.launch {
                                 val ok = QuranVideoMaker.saveToGallery(context, d.file)
                                 Toast.makeText(context, if (ok) (if (ar) "حُفظ في المعرض (Movies/Hafizh Hub)" else "Saved to the gallery (Movies/Hafizh Hub)")
@@ -396,25 +506,25 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                             }
                         }, filled = true, modifier = Modifier.weight(1f))
                         // Outlined, so it reads as a button and not a caption (elder-friendly rule: no chrome-less buttons).
-                        GlassButton(if (ar) "مشاركة" else "Share", {
+                        GlassButton(if (ar) "مشاركة" else if (lang == "id") "Bagikan" else "Share", {
                             context.startActivity(QuranVideoMaker.shareIntent(context, d.file, lang))
                         }, filled = false, modifier = Modifier.weight(1f).border(1.2.dp, sky.ink.copy(alpha = 0.45f), RoundedCornerShape(22.dp)))
                     }
                 }
 
                 // ---- 1. ayat and recitation
-                GlassSectionLabel(if (ar) "١ · الآيات والتلاوة" else "1 · AYAT AND RECITATION")
+                GlassSectionLabel(if (ar) "١ · الآيات والتلاوة" else if (lang == "id") "1 · AYAT DAN BACAAN" else "1 · AYAT AND RECITATION")
                 GlassGroup {
                     SettingsRow(Icons.Default.MenuBook, if (ar) "السورة" else "Surah",
                         { if (!busy) showSurah = true }, value = chapter?.let { if (ar) it.name else it.transliteration } ?: "…", minHeight = 50.dp)
                     GlassDivider()
-                    SettingsRow(Icons.Default.FormatListNumbered, if (ar) "من الآية" else "From ayah",
+                    SettingsRow(Icons.Default.FormatListNumbered, if (ar) "من الآية" else if (lang == "id") "Dari ayat" else "From ayah",
                         { if (!busy) showFrom = true }, value = num(from, ar), minHeight = 50.dp)
                     GlassDivider()
-                    SettingsRow(Icons.Default.FormatListNumbered, if (ar) "إلى الآية" else "To ayah",
+                    SettingsRow(Icons.Default.FormatListNumbered, if (ar) "إلى الآية" else if (lang == "id") "Sampai ayat" else "To ayah",
                         { if (!busy) showTo = true }, value = num(to, ar), minHeight = 50.dp)
                     GlassDivider()
-                    SettingsRow(Icons.Default.GraphicEq, if (ar) "القارئ" else "Reciter",
+                    SettingsRow(Icons.Default.GraphicEq, if (ar) "القارئ" else if (lang == "id") "Qari" else "Reciter",
                         { if (!busy) showReciterPick = true }, value = if (ar) reciter.ar else reciter.en, minHeight = 50.dp,
                         trailing = { Spacer(Modifier.width(8.dp)); ListenButton(listeningTo == reciter.id, listenLoading, ar) { if (!busy) listen(reciter) } })
                 }
@@ -428,65 +538,43 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
                 )
 
-                // ---- 2. background
+                // ---- 2. background: satu tombol Latar; pilihannya di dialog,
+                // supaya halaman tidak panjang dan tombol Buat tetap dekat.
                 Spacer(Modifier.height(Space.sm))
-                GlassSectionLabel(if (ar) "٢ · الخلفية" else "2 · BACKGROUND")
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VideoBackgrounds.CATEGORIES.forEach { c ->
-                        val on = c.id == category
-                        Box(
-                            Modifier.clip(CircleShape)
-                                .background(if (on) sky.ink.copy(alpha = 0.9f) else sky.ink.copy(alpha = 0.10f))
-                                .border(1.dp, sky.ink.copy(alpha = if (on) 0f else 0.22f), CircleShape)
-                                .clickable { category = c.id }
-                                .heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 9.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(c.name(ar), color = if (on) Color(0xFF14161F) else sky.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        }
-                    }
+                GlassSectionLabel(if (ar) "٢ · الخلفية" else if (lang == "id") "2 · LATAR" else "2 · BACKGROUND")
+                GlassGroup {
+                    SettingsRow(
+                        Icons.Default.PhotoLibrary,
+                        if (ar) "الخلفية" else if (lang == "id") "Latar" else "Background",
+                        { if (!busy) showBackground = true },
+                        value = when {
+                            copyingBg -> if (lang == "id") "Menyalin…" else "Copying…"
+                            downloadingId != null -> (if (lang == "id") "Mengunduh " else "Downloading ") +
+                                "${(downloadProgress * 100).toInt()}%"
+                            customClip != null -> if (lang == "id") {
+                                if (clip.isImage) "Gambar dari perangkat" else "Video dari perangkat"
+                            } else clip.name(ar)
+                            else -> clip.name(ar)
+                        },
+                        minHeight = 50.dp,
+                    )
                 }
-                Spacer(Modifier.height(Space.md))
-                val shown = VideoBackgrounds.ALL.filter { category == "all" || it.category == category }
-                shown.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pair.forEach { c ->
-                            val status = when {
-                                downloadingId == c.id -> (if (lang == "id") "Mengunduh " else "Downloading ") +
-                                    "${(downloadProgress * 100).toInt()}%"
-                                c.isReady(context) -> null
-                                c.downloadable -> if (lang == "id") "Ketuk untuk unduh" else "Tap to download"
-                                else -> if (lang == "id") "Paket latar" else "Background pack"
-                            }
-                            ClipTile(c, c.id == clip.id, ar, Modifier.weight(1f), status = status, lang = lang) {
-                                if (!busy) chooseClip(c)
-                            }
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-                if (lang == "id") Text(
-                    "Latar Hujan, Laut, Hutan, dan Langit diunduh sekali saat dipilih (lisensi bebas CC0 dari Wikimedia Commons), lalu tersimpan di HP.",
-                    color = sky.inkSoft, fontSize = 13.sp, lineHeight = 19.sp,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                )
 
                 // ---- 3. design
                 Spacer(Modifier.height(Space.sm))
-                GlassSectionLabel(if (ar) "٣ · التصميم" else "3 · DESIGN")
+                GlassSectionLabel(if (ar) "٣ · التصميم" else if (lang == "id") "3 · TAMPILAN" else "3 · DESIGN")
                 GlassGroup {
-                    SettingsRow(Icons.Default.AutoStories, if (ar) "التفسير تحت الآية" else "Under the ayah",
+                    SettingsRow(Icons.Default.AutoStories, if (ar) "التفسير تحت الآية" else if (lang == "id") "Penjelasan di bawah ayat" else "Under the ayah",
                         { if (!busy) showExplain = true },
                         value = QuranVideoMaker.EXPLAINS.first { it.id == explainId }.name(ar), minHeight = 50.dp)
                     GlassDivider()
-                    SettingsRow(Icons.Default.Person, if (ar) "اسم القارئ" else "Reciter's name",
+                    SettingsRow(Icons.Default.Person, if (ar) "اسم القارئ" else if (lang == "id") "Nama qari" else "Reciter's name",
                         { if (!busy) showReciter = !showReciter },
                         value = onOff(showReciter, ar), minHeight = 50.dp, chevron = false)
                 }
 
-                // ---- 4. save
+                // ---- ukuran & kualitas, ringkas; tombol Buat menempel di bawah layar.
                 Spacer(Modifier.height(Space.lg))
-                GlassSectionLabel(if (ar) "٤ · احفظ الفيديو" else "4 · SAVE THE VIDEO")
                 GlassSegmented(
                     options = listOf("9:16" to (if (ar) "طولي ٩:١٦" else "Tall 9:16"), "1:1" to (if (ar) "مربع ١:١" else "Square 1:1"), "16:9" to (if (ar) "عرضي ١٦:٩" else "Wide 16:9")),
                     selectedKey = aspect.key, onSelect = { if (!busy) aspectKey = it },
@@ -496,33 +584,112 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                     options = listOf("720" to (if (ar) "720p · حجم أخف" else "720p · smaller"), "1080" to (if (ar) "1080p · أوضح" else "1080p · sharper")),
                     selectedKey = quality.toString(), onSelect = { if (!busy) quality = it.toInt() },
                 )
-                Spacer(Modifier.height(Space.lg))
+            }
+            // Tombol Buat selalu terlihat di bawah, tidak perlu menggulir jauh.
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = 10.dp),
+            ) {
                 GlassButton(
                     when {
-                        busy -> if (ar) "جارٍ الإنشاء…" else "Making it…"
+                        busy -> if (ar) "جارٍ الإنشاء…" else if (lang == "id") "Sedang dibuat…" else "Making it…"
+                        copyingBg -> if (lang == "id") "Menyalin latar…" else "Copying background…"
                         downloadingId != null -> if (lang == "id") "Mengunduh latar…" else "Downloading background…"
                         !clipReady -> if (lang == "id") "Pilih latar dulu" else "Choose a background first"
-                        work is Work.Done -> if (ar) "أنشئ فيديو آخر" else "Make another"
-                        else -> if (ar) "إنشاء الفيديو" else "Make the video"
+                        work is Work.Done -> if (ar) "أنشئ فيديو آخر" else if (lang == "id") "Buat video lain" else "Make another"
+                        else -> if (ar) "إنشاء الفيديو" else if (lang == "id") "Buat video" else "Make the video"
                     },
                     {
-                        if (busy || tooLong || chapter == null || !clipReady) return@GlassButton
+                        if (busy || copyingBg || tooLong || chapter == null || !clipReady) return@GlassButton
                         if (work is Work.Done) work = Work.Idle
                         make()
                     },
                     filled = true, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 )
-                Spacer(Modifier.height(Space.sm))
                 Text(
-                    if (ar) "يُصنع الفيديو على هاتفك بصيغة MP4. ابقَ في هذه الصفحة حتى ينتهي."
-                    else "The MP4 is made on your phone. Stay on this page until it's done.",
-                    color = sky.inkSoft, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(horizontal = 6.dp),
+                    if (ar) "يُصنع الفيديو على هاتفك بصيغة MP4، مع علامة Hafizh Hub. ابقَ في هذه الصفحة حتى ينتهي."
+                    else if (lang == "id") "Video MP4 dibuat di HP Anda, dengan tanda air Hafizh Hub. Tetap di halaman ini sampai selesai."
+                    else "The MP4 is made on your phone, with the Hafizh Hub watermark. Stay on this page until it's done.",
+                    color = sky.inkSoft, fontSize = 13.sp, lineHeight = 19.sp,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
                 )
             }
         }
     }
 
     // ---- pickers
+    if (showBackground) {
+        GlassDialog(
+            onDismiss = { showBackground = false },
+            title = if (ar) "الخلفية" else if (lang == "id") "Latar" else "Background",
+            subtitle = if (ar) "اختر خلفية طبيعية، أو صورة أو فيديو من جهازك"
+                else if (lang == "id") "Pilih latar alam, atau gambar/video dari perangkat Anda"
+                else "Choose a nature background, or an image/video from your device",
+            dismissLabel = if (ar) "إغلاق" else if (lang == "id") "Tutup" else "Close",
+        ) {
+            GlassButton(
+                if (copyingBg) (if (lang == "id") "Menyalin latar…" else "Copying…")
+                else if (ar) "اختر صورة أو فيديو من الجهاز"
+                else if (lang == "id") "Pilih gambar/video dari perangkat"
+                else "Choose an image/video from your device",
+                { openGallery() },
+                filled = true, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            )
+            if (customClip != null) {
+                Spacer(Modifier.height(8.dp))
+                GlassButton(
+                    if (ar) "إزالة خلفية الجهاز" else if (lang == "id") "Hapus latar dari perangkat" else "Remove device background",
+                    {
+                        customClip = null
+                        prefs.edit().remove("custom_bg_path").remove("custom_bg_image").apply()
+                    },
+                    filled = false, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.height(Space.md))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VideoBackgrounds.CATEGORIES.forEach { c ->
+                    val on = c.id == category
+                    Box(
+                        Modifier.clip(CircleShape)
+                            .background(if (on) sky.ink.copy(alpha = 0.9f) else sky.ink.copy(alpha = 0.10f))
+                            .border(1.dp, sky.ink.copy(alpha = if (on) 0f else 0.22f), CircleShape)
+                            .clickable { category = c.id }
+                            .heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(c.name(ar), color = if (on) Color(0xFF14161F) else sky.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+            Spacer(Modifier.height(Space.md))
+            val shown = VideoBackgrounds.ALL.filter { category == "all" || it.category == category }
+            shown.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { c ->
+                        val status = when {
+                            downloadingId == c.id -> (if (lang == "id") "Mengunduh " else "Downloading ") +
+                                "${(downloadProgress * 100).toInt()}%"
+                            c.isReady(context) -> null
+                            c.downloadable -> if (lang == "id") "Ketuk untuk unduh" else "Tap to download"
+                            else -> if (lang == "id") "Paket latar" else "Background pack"
+                        }
+                        ClipTile(c, customClip == null && c.id == clip.id, ar, Modifier.weight(1f), status = status, lang = lang) {
+                            if (!busy) {
+                                chooseClip(c)
+                                if (c.isReady(context) || c.downloadable) showBackground = false
+                            }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            if (lang == "id") Text(
+                "Latar Hujan, Laut, Hutan, dan Langit diunduh sekali saat dipilih (lisensi bebas CC0 dari Wikimedia Commons), lalu tersimpan di HP. Gambar/video dari perangkat disalin ke aplikasi dan hanya dipakai sebagai latar video ini.",
+                color = sky.inkSoft, fontSize = 13.sp, lineHeight = 19.sp,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            )
+        }
+    }
     if (showSurah) {
         var query by remember { mutableStateOf("") }
         val q = query.trim()
@@ -569,7 +736,7 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
         val picking = if (showFrom) from else to
         val range = if (showFrom) 1..ayahCount else from..ayahCount
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = (picking - range.first - 3).coerceAtLeast(0))
-        GlassDialog(onDismiss = { showFrom = false; showTo = false }, title = if (showFrom) (if (ar) "من الآية" else "From ayah") else (if (ar) "إلى الآية" else "To ayah")) {
+        GlassDialog(onDismiss = { showFrom = false; showTo = false }, title = if (showFrom) (if (ar) "من الآية" else if (lang == "id") "Dari ayat" else "From ayah") else (if (ar) "إلى الآية" else if (lang == "id") "Sampai ayat" else "To ayah")) {
             LazyColumn(Modifier.heightIn(max = 420.dp), state = listState) {
                 items(range.toList()) { n ->
                     ChoiceRow(label = num(n, ar), selected = n == picking, onClick = {
@@ -631,17 +798,17 @@ private fun ListenButton(playing: Boolean, loading: Boolean, ar: Boolean, onClic
 }
 
 @Composable
-private fun WorkCard(work: Work, ar: Boolean, onCancel: () -> Unit, onRetry: () -> Unit) {
+private fun WorkCard(work: Work, ar: Boolean, lang: String = "en", onCancel: () -> Unit, onRetry: () -> Unit) {
     val sky = LocalSky.current
     if (work is Work.Idle) return
     GlassPanel(Modifier.fillMaxWidth().padding(bottom = Space.md), lens = false) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
             val (line, fraction) = when (work) {
-                is Work.Downloading -> (if (ar) "تنزيل التلاوة… ${num(work.done, ar)} من ${num(work.total, ar)}" else "Downloading the recitation… ${work.done} of ${work.total}") to
+                is Work.Downloading -> (if (ar) "تنزيل التلاوة… ${num(work.done, ar)} من ${num(work.total, ar)}" else if (lang == "id") "Mengunduh bacaan… ${work.done} dari ${work.total}" else "Downloading the recitation… ${work.done} of ${work.total}") to
                     (work.done / work.total.coerceAtLeast(1).toFloat()) * 0.15f
-                is Work.Rendering -> (if (ar) "إنشاء الفيديو… ${num(work.percent, ar)}٪" else "Making the video… ${work.percent}%") to
+                is Work.Rendering -> (if (ar) "إنشاء الفيديو… ${num(work.percent, ar)}٪" else if (lang == "id") "Membuat video… ${work.percent}%" else "Making the video… ${work.percent}%") to
                     (0.15f + work.percent / 100f * 0.85f)
-                is Work.Done -> (if (ar) "فيديوك جاهز ✓  اضغط عليه لتشغيله" else "Your video is ready ✓  Tap it to play") to 1f
+                is Work.Done -> (if (ar) "فيديوك جاهز ✓  اضغط عليه لتشغيله" else if (lang == "id") "Video Anda siap ✓  Ketuk untuk memutar" else "Your video is ready ✓  Tap it to play") to 1f
                 is Work.Failed -> work.message to 0f
                 Work.Idle -> "" to 0f
             }
@@ -650,7 +817,7 @@ private fun WorkCard(work: Work, ar: Boolean, onCancel: () -> Unit, onRetry: () 
                 if (work is Work.Done) Spacer(Modifier.width(8.dp))
                 Text(line, color = sky.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 if (work is Work.Downloading || work is Work.Rendering) {
-                    Text(if (ar) "إلغاء" else "Cancel", color = sky.inkSoft, fontSize = 14.sp,
+                    Text(if (ar) "إلغاء" else if (lang == "id") "Batal" else "Cancel", color = sky.inkSoft, fontSize = 14.sp,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onCancel).padding(horizontal = 10.dp, vertical = 8.dp))
                 }
                 if (work is Work.Failed) {
@@ -728,6 +895,35 @@ private fun attachCropped(player: ExoPlayer, view: TextureView) {
     })
     view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> apply(player.videoSize) }
 }
+
+/**
+ * Izin media sudah diberikan? Android 13+ butuh READ_MEDIA_IMAGES+VIDEO;
+ * akses sebagian Android 14 (READ_MEDIA_VISUAL_USER_SELECTED) dihitung cukup
+ * supaya izin tidak diminta berulang. Di bawah Android 13 pemilih sistem
+ * tidak butuh izin ini.
+ */
+private fun hasMediaPermission(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 33) return true
+    fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    if (granted(android.Manifest.permission.READ_MEDIA_IMAGES) &&
+        granted(android.Manifest.permission.READ_MEDIA_VIDEO)
+    ) return true
+    return Build.VERSION.SDK_INT >= 34 &&
+        granted("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")
+}
+
+/** Decode gambar latar secukupnya untuk pratinjau, bukan ukuran penuh kamera. */
+private fun decodeSampled(file: File, maxSide: Int): Bitmap? = runCatching {
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeFile(file.path, bounds)
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+    android.graphics.BitmapFactory.decodeFile(
+        file.path,
+        android.graphics.BitmapFactory.Options().apply { inSampleSize = sample },
+    )
+}.getOrNull()
 
 private fun num(n: Int, ar: Boolean) = n.toString()
 private fun mmss(sec: Int, ar: Boolean) = num(sec / 60, ar) + ":" + "%02d".format(java.util.Locale.US, sec % 60)

@@ -192,7 +192,7 @@ object IndonesianUi {
         // Qur'an home and reader
         "Continue reading" to "Lanjut membaca",
         "Start reading" to "Mulai membaca",
-        "Listen" to "Qari",
+        "Listen" to "Dengarkan",
         "Reciters" to "Qari",
         "Saved" to "Tersimpan",
         "Khatmah" to "Khataman",

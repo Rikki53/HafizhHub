@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -85,6 +87,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sammynashed.emran.data.QariPhoto
@@ -103,6 +106,7 @@ import io.github.sammynashed.emran.ui.design.GlassDialog
 import io.github.sammynashed.emran.ui.design.LocalOpenSky
 import io.github.sammynashed.emran.ui.design.LocalSky
 import io.github.sammynashed.emran.ui.design.QariAvatar
+import io.github.sammynashed.emran.ui.design.rememberQariPhoto
 import io.github.sammynashed.emran.ui.design.SkyStage
 import io.github.sammynashed.emran.ui.design.Space
 import io.github.sammynashed.emran.ui.design.ValleyScene
@@ -113,8 +117,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Halaman Qari, tata letaknya mengikuti patokan Quranify pilihan Riki (27 Des 2026):
- * judul besar, pill "Cari qari", kartu "Qari pilihan" berisi 3 foto lingkaran dengan
- * yang tengah paling besar, kartu "Qari acak" tombol Coba, "Favorit Anda" + Lihat semua
+ * judul besar, pill "Cari qari", kartu "Qari pilihan" berisi 3 foto lingkaran
+ * seragam sama besar, kartu "Qari acak" tombol Coba, "Favorit Anda" + Lihat semua
  * berupa grid foto+nama (lencana BARU untuk qari dari katalog MP3Quran), lalu qari
  * bawaan dan katalog MP3Quran. Ketuk qari membuka detailnya (foto besar, negara,
  * acak/Putar/bintang, bio, daftar surah), dan dari detail bisa membuka sheet biodata.
@@ -124,9 +128,11 @@ import kotlinx.coroutines.launch
  * player — pemutar tetap satu, dibuka lewat tombol Putar/ketuk surah.
  *
  * Foto qari terkenal dari Wikimedia Commons berlisensi bebas ([QariPhotos]) dengan
- * kredit di detail/biodata/pemutar. Hanya qari berfoto yang ditampilkan di halaman
- * ini dan katalog (avatar generik/headset disembunyikan dari tampilan saja, data
- * audionya tidak dihapus). Pencarian qari hanya satu, pill di atas. Detail qari
+ * kredit di detail/biodata/pemutar. SEMUA qari ditampilkan — bawaan dan seluruh
+ * katalog MP3Quran: yang berfoto memakai fotonya (di-preload + cache disk/memori
+ * [rememberQariPhoto]), yang tidak memakai avatar inisial rapi, bukan headset.
+ * Semua lingkaran qari satu ukuran seragam per baris/grid dan selalu persegi
+ * (tidak oval). Pencarian qari hanya satu, pill di atas. Detail qari
  * tidak memakai foto sebagai latar: latarnya wallpaper dinamis Sky/Valley seperti
  * beranda, foto qari tampil sebagai lingkaran. Putar selalu streaming dulu;
  * unduh hanya opsi eksplisit (ikon/menu unduh), tidak pernah otomatis.
@@ -146,6 +152,48 @@ private val QariInkSoft = Color.White.copy(alpha = 0.62f)
 private val QariBlue = Color(0xFF5B9BFF)
 private val QariGreen = Color(0xFF17A34A)
 private val QariYellow = Color(0xFFFFD34D)
+
+/**
+ * Lingkaran qari yang selalu persegi: kotak [size]×[size] di-clip lingkaran, jadi
+ * avatar tidak pernah oval walau kolomnya sempit. Foto termuat dari cache
+ * [QariAvatar]; selagi belum ada/gagal, fallback inisial gradasi yang rapi.
+ */
+@Composable
+private fun QariCircle(name: String, size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(size).aspectRatio(1f).clip(CircleShape)
+            .background(QariCardSoft),
+        contentAlignment = Alignment.Center,
+    ) {
+        QariAvatar(name, size)
+    }
+}
+
+/** Kerangka baris qari selagi katalog diambil: isi segera, bukan layar hitam kosong. */
+@Composable
+private fun QariSkeletonRows(label: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(color = QariInk, modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(label, color = QariInkSoft, fontSize = 14.sp)
+        }
+        repeat(3) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)))
+                Spacer(Modifier.width(14.dp))
+                Box(
+                    Modifier.fillMaxWidth(0.5f).height(16.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.14f)),
+                )
+            }
+        }
+    }
+}
 
 /** Satu qari yang bisa dibuka detailnya: bawaan aplikasi atau katalog MP3Quran. */
 private sealed interface QariTarget {
@@ -205,9 +253,13 @@ fun RecitersScreen(
     var favKeys by remember { mutableStateOf(loadFavKeys(context)) }
     var showAllFavs by remember { mutableStateOf(false) }
     var catalog by remember { mutableStateOf<List<Mp3Reciter>>(emptyList()) }
+    var catalogLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        runCatching { Mp3Quran.reciters(context) }.onSuccess { catalog = it.reciters }
+        runCatching { Mp3Quran.reciters(context) }
+            .onSuccess { catalog = it.reciters }
+            .onFailure { catalog = emptyList() }
+        catalogLoaded = true
     }
 
     fun toggleFav(key: String) {
@@ -259,13 +311,10 @@ fun RecitersScreen(
         return
     }
 
-    // Hanya qari berfoto yang tampil (pencarian, pilihan, acak, favorit, daftar,
-    // katalog). Qari avatar generik disembunyikan dari tampilan saja; data audio
-    // dan unduhannya tidak dihapus.
-    val builtIns = Reciters.ALL.filter { QariPhotos.hasPhoto(it.en) }
-        .map { QariTarget.BuiltIn(it) }
-    val catalogTargets = catalog.filter { QariPhotos.hasPhoto(it.nameLatin) }
-        .map { QariTarget.Catalog(it) }
+    // SEMUA qari tampil (pencarian, pilihan, acak, favorit, daftar, katalog):
+    // bawaan + seluruh katalog MP3Quran. Yang tanpa foto avatarnya inisial rapi.
+    val builtIns = Reciters.ALL.map { QariTarget.BuiltIn(it) }
+    val catalogTargets = catalog.map { QariTarget.Catalog(it) }
     val allTargets = builtIns + catalogTargets
     fun resolveFav(key: String): QariTarget? =
         allTargets.firstOrNull { it.favKey == key }
@@ -274,7 +323,7 @@ fun RecitersScreen(
         (it is QariTarget.BuiltIn && it.reciter.id == chosen) ||
             (it is QariTarget.Catalog && chosen.startsWith("mp3quran_" + it.reciter.code.replace('-', '_') + "_"))
     }
-    // Kartu atas: qari terpilih + favorit sendiri, dilengkapi qari bawaan berfoto.
+    // Kartu atas: qari terpilih + favorit sendiri, dilengkapi qari bawaan.
     val picks = buildList {
         chosenTarget?.let { add(it) }
         favorites.forEach { if (it !in this) add(it) }
@@ -283,34 +332,38 @@ fun RecitersScreen(
     val searching = query.isNotBlank()
     val results = if (!searching) emptyList() else allTargets.filter {
         it.nameLatin.contains(query, ignoreCase = true) || it.nameAr.contains(query)
-    }.take(60)
+    }.take(300)
 
-    // Tanpa latar opak: wallpaper dinamis Sky/Valley dari host (seperti beranda)
-    // yang jadi latar halaman, satu tema dengan seluruh aplikasi.
-    Box(modifier.fillMaxSize()) {
+    // Preload foto qari yang akan terlihat (pilihan, favorit, bawaan) supaya
+    // lingkaran langsung berisi foto, bukan inisial dulu baru berganti.
+    val preloadUrls = remember(picks, favorites, builtIns) {
+        (picks + favorites + builtIns)
+            .mapNotNull { QariPhotos.forName(it.nameLatin)?.photoUrl }
+            .distinct()
+    }
+    preloadUrls.forEach { url -> key(url) { rememberQariPhoto(url) } }
+
+    // Latar gradasi gelap di atas wallpaper host: halaman tidak pernah blank
+    // hitam kosong selagi katalog/foto dimuat, teks putih selalu terbaca.
+    Box(
+        modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                listOf(Color(0xFF101A33), Color(0xFF0A0F1E), QariBg),
+            ),
+        ),
+    ) {
         LazyColumn(
             Modifier.fillMaxSize().statusBarsPadding()
                 .padding(horizontal = Space.screen),
             contentPadding = PaddingValues(bottom = 124.dp),
         ) {
             item(key = "title") {
+                // Judul tampil segera tanpa animasi masuk (alpha 0 = layar kosong);
+                // tombol kembali adalah overlay tetap di bawah LazyColumn ini.
                 Row(
-                    Modifier.glassEntrance(0).fillMaxWidth().padding(top = 18.dp),
+                    Modifier.fillMaxWidth().padding(top = 14.dp, start = 62.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        Modifier.size(44.dp).clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.14f))
-                            .clickable { onBack() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            t("رجوع", "Back", "Kembali"),
-                            tint = QariInk, modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(14.dp))
                     Text(
                         t("القرّاء", "Reciters", "Qari"),
                         color = QariInk, fontSize = 40.sp, fontWeight = FontWeight.Bold,
@@ -318,7 +371,7 @@ fun RecitersScreen(
                 }
                 // Pill pencarian, persis patokan: gelap kebiruan, membulat penuh.
                 Row(
-                    Modifier.glassEntrance(1).fillMaxWidth().padding(top = 18.dp).height(56.dp)
+                    Modifier.fillMaxWidth().padding(top = 18.dp).height(56.dp)
                         .clip(RoundedCornerShape(28.dp))
                         .background(QariSearch.copy(alpha = 0.85f))
                         .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(28.dp))
@@ -351,6 +404,14 @@ fun RecitersScreen(
                 }
             }
 
+            if (!catalogLoaded && !searching) {
+                item(key = "catalog-skeleton") {
+                    QariSkeletonRows(
+                        t("جارٍ جلب قائمة القرّاء…", "Fetching the reciter list…", "Mengambil daftar qari…"),
+                    )
+                }
+            }
+
             if (searching) {
                 item(key = "results-label") {
                     Text(
@@ -367,34 +428,32 @@ subtitle = "",
                     ) { detail = target }
                 }
             } else {
-                // Kartu Qari pilihan: 3 lingkaran, tengah paling besar.
+                // Kartu Qari pilihan: 3 lingkaran seragam sama besar.
                 if (picks.size == 3) item(key = "picks") {
                     Column(
                         Modifier.glassEntrance(2).fillMaxWidth().padding(top = 16.dp)
                             .clip(RoundedCornerShape(24.dp)).background(QariCard)
                             .padding(horizontal = 20.dp, vertical = 22.dp),
                     ) {
-                        // Tiga lingkaran seimbang: kolom sama lebar (sepertiga-sepertiga),
-                        // ukuran dari lebar kartu yang tersedia supaya tidak terjepit
-                        // di HP sempit (dulu 92+148+92dp di ruang ±272dp). Tengah
-                        // tetap paling besar, sisi sama besar satu sama lain.
+                        // Tiga lingkaran SERAGAM sama besar (tengah tidak lebih
+                        // besar, tidak oval inisial): ukuran dibatasi lebar kolom
+                        // sepertiga kartu dikurangi padding, jadi selalu persegi
+                        // juga di HP sempit.
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val centerSize = (maxWidth * 0.36f).coerceAtMost(124.dp)
-                            val sideSize = centerSize * 0.72f
+                            val circleSize = minOf(96.dp, maxWidth / 3 - 12.dp)
+                                .coerceAtLeast(56.dp)
                             Row(
                                 Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                // Urutan tampil: kedua, pertama (tengah besar), ketiga.
-                                listOf(picks[1] to sideSize, picks[0] to centerSize, picks[2] to sideSize)
-                                    .forEach { (target, size) ->
+                                picks.forEach { target ->
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             modifier = Modifier.weight(1f)
                                                 .clickable { detail = target }
                                                 .padding(horizontal = 4.dp),
                                         ) {
-                                            QariAvatar(target.nameLatin, size)
+                                            QariCircle(target.nameLatin, circleSize)
                                             Spacer(Modifier.height(8.dp))
                                             Text(
                                                 if (ar) target.nameAr else target.nameLatin,
@@ -547,7 +606,7 @@ subtitle = "",
                                 .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            QariAvatar(r.en, 52.dp)
+                            QariCircle(r.en, 52.dp)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
@@ -641,7 +700,7 @@ private fun QariRow(
             .clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        QariAvatar(target.nameLatin, 52.dp)
+        QariCircle(target.nameLatin, 52.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -671,7 +730,11 @@ private fun QariGridCell(
         modifier = modifier.clickable(onClick = onClick).padding(horizontal = 4.dp),
     ) {
         Box {
-            QariAvatar(target.nameLatin, 92.dp)
+            // Ukuran mengikuti lebar sel (maks 92dp) supaya lingkaran tidak
+            // terjepit jadi oval di HP sempit; semua sel grid sama besar.
+            BoxWithConstraints {
+                QariCircle(target.nameLatin, minOf(92.dp, maxWidth - 8.dp).coerceAtLeast(48.dp))
+            }
             if (target.fromCatalog) {
                 Box(
                     Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp)
@@ -890,7 +953,8 @@ private fun QariDetail(
     SkyStage(
         target = LocalOpenSky.current,
         modifier = modifier.fillMaxSize().graphicsLayer {
-            alpha = enter.value
+            // Alpha tidak pernah 0: detail tidak pernah blank hitam saat masuk.
+            alpha = 0.35f + 0.65f * enter.value
             translationX = (1f - enter.value) * 72.dp.toPx()
         },
         scene = ValleyScene.Today,
@@ -911,20 +975,10 @@ private fun QariDetail(
                     Row(
                         Modifier.fillMaxWidth().statusBarsPadding()
                             .padding(horizontal = 18.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.End,
                     ) {
-                        Box(
-                            Modifier.size(52.dp).clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.45f))
-                                .clickable { onBack() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                t("رجوع", "Back", "Kembali"),
-                                tint = QariInk, modifier = Modifier.size(24.dp),
-                            )
-                        }
+                        // Tombol kembali detail adalah overlay tetap di akhir
+                        // SkyStage (tidak ikut tergulir hilang); di sini hanya bagikan.
                         Box(
                             Modifier.size(52.dp).clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.45f))
@@ -956,8 +1010,8 @@ private fun QariDetail(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         // Foto qari sebagai lingkaran di atas wallpaper, bukan latar.
-                        Box(Modifier.glassEntrance(1).clickable { showBio = true }) {
-                            QariAvatar(target.nameLatin, 168.dp)
+                        Box(Modifier.clickable { showBio = true }) {
+                            QariCircle(target.nameLatin, 168.dp)
                         }
                         Spacer(Modifier.height(18.dp))
                         Text(
@@ -1358,7 +1412,7 @@ private fun QariBioSheet(
                 .padding(bottom = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.glassEntrance(1)) { QariAvatar(target.nameLatin, 118.dp) }
+            QariCircle(target.nameLatin, 118.dp)
             Spacer(Modifier.height(16.dp))
             Text(
                 if (ar) target.nameAr else target.nameLatin,

@@ -215,7 +215,7 @@ fun GlassIconButton(icon: ImageVector, contentDescription: String?, onClick: () 
 @Composable
 fun ScreenHeader(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
@@ -226,7 +226,7 @@ fun ScreenHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The arrow itself lines up with the page's margin; its target reaches past it.
-        GlassBackButton(onBack, Modifier.offset(x = (-12).dp))
+        if (onBack != null) GlassBackButton(onBack, Modifier.offset(x = (-12).dp))
         Column(Modifier.weight(1f)) {
             Text(
                 title, color = sky.ink, fontSize = 30.sp, lineHeight = if (io.github.sammynashed.emran.ui.localization.LocalAppLanguage.current == "ar") 42.sp else 35.sp, fontWeight = FontWeight.Normal,

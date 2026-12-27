@@ -22,10 +22,34 @@ object VideoBackgrounds {
         val category: String,
         /** Stage 9: a free-licence clip fetched on demand into the cache, instead of the pack. */
         val downloadUrl: String? = null,
+        /** Latar dari perangkat pengguna: berkasnya sudah disalin ke penyimpanan aplikasi. */
+        val localFile: File? = null,
+        /** Latar gambar diam (bukan video): dirender sebagai satu gambar selama bacaan. */
+        val isImage: Boolean = false,
     ) {
-        fun file(context: Context): File =
-            if (downloadUrl != null) File(context.cacheDir, "nature-bg/$id.webm")
-            else File(context.filesDir, "packs/video-bg/$id.mp4")
+        /**
+         * URL yang benar-benar diunduh di HP ini: 1080p VP9 sebagai bawaan, turunan
+         * 480p Commons untuk HP lemah (RAM kecil) agar dekode VP9 tidak tersendat.
+         */
+        fun effectiveUrl(context: Context): String? {
+            val url = downloadUrl ?: return null
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE)
+                as? android.app.ActivityManager
+            val weak = am?.isLowRamDevice == true || run {
+                val info = android.app.ActivityManager.MemoryInfo()
+                am?.getMemoryInfo(info)
+                info.totalMem in 1 until 3_000_000_000L
+            }
+            return if (weak) url.replace(".1080p.vp9.webm", ".480p.vp9.webm") else url
+        }
+
+        fun file(context: Context): File = localFile
+            ?: if (downloadUrl != null) {
+                // Nama cache memuat hash URL: klip yang diganti katalognya (atau
+                // varian 480p/1080p) tidak pernah tertukar dengan unduhan lama.
+                val tag = effectiveUrl(context).hashCode().toUInt().toString(16)
+                File(context.cacheDir, "nature-bg/$id-$tag.webm")
+            } else File(context.filesDir, "packs/video-bg/$id.mp4")
 
         fun uri(context: Context): String = android.net.Uri.fromFile(file(context)).toString()
         fun name(ar: Boolean) = if (ar) this.ar else en
@@ -49,9 +73,16 @@ object VideoBackgrounds {
      * Stage 9 nature backgrounds: CC0 clips from Wikimedia Commons, downloaded one at a
      * time into the cache when chosen (never bundled). Source, author and licence for
      * each file are recorded in assets/licenses/nature-videos.txt. The URLs are the
-     * Commons VP9 transcodes; most phones decode VP9, and the maker reports plainly
-     * when one cannot. Unlike the pack clips these are not loop-trimmed, so the join
-     * where a clip repeats can be visible.
+     * Commons 1080p VP9 transcodes (480p on weak phones, see [Clip.effectiveUrl]).
+     *
+     * R6 audit (28 Dec 2026): every file below was re-verified CC0 per file through the
+     * Commons API (licence, author, 1080p+ original) and frame-checked start/middle/end
+     * for a fixed single angle — no timelapse, no pan, no people. Replaced then: the
+     * cloud timelapse (now a real-time moon), Fire 01 (a man tending the fire, camera
+     * moving; now the static flame close-up Fire 10), beach-wind ii (panning; now i,
+     * same beach, fixed) and the Mt Nimrod waterfall (panning; now a fixed portrait
+     * waterfall). Unlike the pack clips these are not loop-trimmed, so the join where
+     * a clip repeats can be visible.
      */
     val NATURE = listOf(
         Clip(
@@ -67,8 +98,8 @@ object VideoBackgrounds {
             "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/Guide_Falls.webm/Guide_Falls.webm.1080p.vp9.webm",
         ),
         Clip(
-            "alam-langit", "سماء", "Langit", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d5/Timelapse_of_Clouds_over_Bellevue_Canyon.webm/Timelapse_of_Clouds_over_Bellevue_Canyon.webm.1080p.vp9.webm",
+            "alam-langit", "قمر", "Bulan malam", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e6/Video-ofthemoon-from-japan-hd-jan14-2014.ogv/Video-ofthemoon-from-japan-hd-jan14-2014.ogv.1080p.vp9.webm",
         ),
         Clip(
             "alam-sungai", "نهر", "Sungai berkabut", "alam",
@@ -76,11 +107,11 @@ object VideoBackgrounds {
         ),
         Clip(
             "alam-api", "نار", "Api", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b8/Fire_%D8%A2%D8%AA%D8%B4_01.ogv/Fire_%D8%A2%D8%AA%D8%B4_01.ogv.1080p.vp9.webm",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/71/Fire_%D8%A2%D8%AA%D8%B4_10.ogv/Fire_%D8%A2%D8%AA%D8%B4_10.ogv.1080p.vp9.webm",
         ),
         Clip(
             "alam-angin", "ريح", "Angin pantai", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/79/Strandsandblasen_%28Wangerooge%29_ii.webm/Strandsandblasen_%28Wangerooge%29_ii.webm.1080p.vp9.webm",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2d/Strandsandblasen_%28Wangerooge%29_i.webm/Strandsandblasen_%28Wangerooge%29_i.webm.1080p.vp9.webm",
         ),
         Clip(
             "alam-salju", "ثلج", "Hutan bersalju", "alam",
@@ -88,7 +119,7 @@ object VideoBackgrounds {
         ),
         Clip(
             "alam-terjun-potret", "شلال", "Air terjun", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9f/Mt_Nimrod_Scenic_Reserve_-_Waterfall_on_Nimrod_Stream_%28video%29.webm/Mt_Nimrod_Scenic_Reserve_-_Waterfall_on_Nimrod_Stream_%28video%29.webm.1080p.vp9.webm",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d3/Ajdovscina%2C_waterfall_near_the_Hubelj_Ironworks_01.webm/Ajdovscina%2C_waterfall_near_the_Hubelj_Ironworks_01.webm.1080p.vp9.webm",
         ),
     )
 
@@ -106,7 +137,7 @@ object VideoBackgrounds {
      * Writes to a .part file first so a cancelled download never looks complete.
      */
     suspend fun download(context: Context, clip: Clip, onProgress: (Float) -> Unit): Boolean {
-        val url = clip.downloadUrl ?: return clip.isReady(context)
+        val url = clip.effectiveUrl(context) ?: return clip.isReady(context)
         if (clip.isReady(context)) return true
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
@@ -145,7 +176,12 @@ object VideoBackgrounds {
 
     /** A still from the clip for the picker grid, cached after the first time. Call off the main thread. */
     fun thumbnail(context: Context, clip: Clip): Bitmap? {
-        val f = File(context.cacheDir, "video_bg_thumbs/${clip.id}.jpg")
+        if (clip.isImage) return runCatching {
+            val full = BitmapFactory.decodeFile(clip.file(context).path) ?: return@runCatching null
+            val w = 270
+            Bitmap.createScaledBitmap(full, w, (full.height * w / full.width.coerceAtLeast(1)).coerceAtLeast(1), true)
+        }.getOrNull()
+        val f = File(context.cacheDir, "video_bg_thumbs/${clip.id}-${clip.file(context).name.hashCode().toUInt().toString(16)}.jpg")
         if (f.exists()) BitmapFactory.decodeFile(f.path)?.let { return it }
         return runCatching {
             val r = MediaMetadataRetriever()

@@ -33,9 +33,9 @@ import java.util.concurrent.TimeUnit
  *    membuka-tutup aplikasi tidak menghabiskan kuota API GitHub;
  *  - berkala: WorkManager tiap 1 jam saat ada jaringan dan baterai tidak lemah.
  *
- * Satu notifikasi per tag rilis. Mengetuknya membuka Hafizh Hub; unduh dan
- * pasang tetap ketukan pengguna sendiri di Tentang > Periksa pembaruan
- * (atau Pengaturan > Pembaruan). Bisa dimatikan di Pengaturan > Pembaruan.
+ * Satu notifikasi per tag rilis. Mengetuknya membuka Hafizh Hub dengan
+ * penanda "hafizhhub_open_update"; unduh dan pasang tetap ketukan pengguna
+ * sendiri di Tentang Hafizh Hub > Pembaruan aplikasi. Bisa dimatikan di sana.
  *
  * Build beta/debug selalu ikut (itulah gunanya), build rilis hanya varian
  * self-update; rilis F-Droid tetap diperbarui F-Droid sendiri.
@@ -164,10 +164,16 @@ object UpdateWatch {
             "en" -> "Hafizh Hub ${found.versionName}$beta is out"
             else -> "Hafizh Hub ${found.versionName}$beta sudah terbit"
         }
+        // Jalur beta dinyatakan apa adanya: pre-release GitHub, bukan rilis resmi.
+        val betaNote = if (found.prerelease || BuildConfig.DEBUG) when (lang) {
+            "ar" -> " هذا إصدار تجريبي، ليس إصدارًا رسميًا."
+            "en" -> " This is a beta, not an official release."
+            else -> " Ini beta, bukan rilis resmi."
+        } else ""
         val text = when (lang) {
-            "ar" -> "افتح «حول» ← التحقق من التحديثات للتنزيل والتثبيت" + (mb?.let { " (نحو $it ميغا)" } ?: "")
-            "en" -> "Open About > Check for updates to download and install" + (mb?.let { " (about $it MB)" } ?: "")
-            else -> "Buka Tentang > Periksa pembaruan untuk mengunduh dan memasang" + (mb?.let { " (sekitar $it MB)" } ?: "")
+            "ar" -> "افتح «حول Hafizh Hub» ← «تحديث التطبيق» للتنزيل والتثبيت مباشرة" + (mb?.let { " (نحو $it ميغا)" } ?: "") + betaNote
+            "en" -> "Open About Hafizh Hub > App update to download and install directly" + (mb?.let { " (about $it MB)" } ?: "") + betaNote
+            else -> "Buka Tentang Hafizh Hub > Pembaruan aplikasi untuk mengunduh dan memasang langsung" + (mb?.let { " (sekitar $it MB)" } ?: "") + betaNote
         }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_emran)

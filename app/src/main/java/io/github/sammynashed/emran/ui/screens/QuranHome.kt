@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Movie
@@ -265,11 +264,10 @@ fun QuranHomePage(
                 }
             }
             if (!searching) item(key = "ways") {
-                // The ways in besides reading. A dot on Listen while something recites.
-                val now by io.github.sammynashed.emran.data.audio.QuranAudio.state.collectAsState()
-                val reciting = now?.playing == true
+                // The ways in besides reading. No separate Listen/headset entry here:
+                // listening lives in the mushaf's Listen panel and the Reciters page,
+                // so a headset item labelled like Reciters only duplicated Qari.
                 val ways = listOf(
-                    Triple(Icons.Outlined.Headphones, if (ar) "استمع" else "Listen", onOpenPlayer),
                     Triple(Icons.Outlined.GraphicEq, if (ar) "القرّاء" else "Reciters", onOpenReciters),
                     Triple(Icons.Outlined.BookmarkBorder, if (ar) "المحفوظات" else "Saved", onOpenSaved),
                     Triple(Icons.Outlined.LocalFlorist, if (ar) "الختمة" else "Khatmah", onOpenGroupKhatmah),
@@ -277,12 +275,9 @@ fun QuranHomePage(
                 )
                 Column {
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                        ways.forEachIndexed { i, (icon, label, act) ->
+                        ways.forEach { (icon, label, act) ->
                             Column(Modifier.weight(1f).pressRow(act).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box {
-                                    Icon(icon, null, tint = sky.ink, modifier = Modifier.size(25.dp))
-                                    if (i == 0 && reciting) Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp).size(8.dp).background(sky.accent, CircleShape))
-                                }
+                                Icon(icon, null, tint = sky.ink, modifier = Modifier.size(25.dp))
                                 Spacer(Modifier.height(7.dp))
                                 Text(label, color = sky.ink.copy(alpha = 0.85f), fontSize = cappedSp(13f), maxLines = 1, softWrap = false)
                             }

@@ -44,6 +44,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -109,11 +110,18 @@ fun FineTuneScreen(
     onOpenPrayerTimes: () -> Unit = {},
 ) {
     val lang = LocalAppLanguage.current
+    // Tentang luar adalah data Hafizh Hub (Riki Nurjaman); kredit Emran hanya di Sumber terbuka.
+    fun tr(id: String, en: String, arText: String): String = when (lang) {
+        "ar" -> arText
+        "en" -> en
+        else -> id
+    }
+    // Build beta tidak menampilkan nomor versi warisan Emran sebagai identitasnya.
+    val shownVersion = if (BuildConfig.DEBUG) tr("beta", "beta", "تجريبي") else "v${BuildConfig.VERSION_NAME}"
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
 
     val offsets by viewModel.offsets.collectAsState()
-    val activeThemePreset by viewModel.themePreset.collectAsState()
     val activeLocationName by viewModel.locationName.collectAsState()
     val activeLat by viewModel.latitude.collectAsState()
     val activeLon by viewModel.longitude.collectAsState()
@@ -121,7 +129,6 @@ fun FineTuneScreen(
     val activeMethod by viewModel.calculationMethod.collectAsState()
     val activeSchool by viewModel.asrSchool.collectAsState()
     val activeHighLatRule by viewModel.highLatitudeRule.collectAsState()
-    val activeThemeMode by viewModel.themeMode.collectAsState()
     val currentAdhanFromFlow by viewModel.defaultAdhanSound.collectAsState()
     val health = rememberNotificationHealth()
 
@@ -180,38 +187,7 @@ fun FineTuneScreen(
         }
     }
 
-    val themeModes = remember(lang) {
-        listOf(
-            "DARK" to if (lang == "ar") "داكن" else "Dark",
-            "LIGHT" to if (lang == "ar") "فاتح" else "Light",
-            "SYSTEM" to if (lang == "ar") "حسب النظام" else "Follow system"
-        )
-    }
-
-    val themePresetsList = remember(lang) {
-        listOf(
-            "EXPRESSIVE" to if (lang == "ar") "المعبّر الملون" else "Expressive",
-            "BLACK_STONE" to if (lang == "ar") "الحجر الأسود" else "The Black Stone",
-            "COSMIC" to if (lang == "ar") "الكون الكويكب" else "Cosmic Noir",
-            "TEAL" to if (lang == "ar") "البحر الفيروزي" else "Midnight Teal",
-            "ROSE" to if (lang == "ar") "الورد الشفقي" else "Sunset Rose",
-            "GOLDEN" to if (lang == "ar") "الواحة الذهبية" else "Golden Oasis",
-            "EMERALD" to if (lang == "ar") "الزمرد الصافي" else "Ice Emerald",
-            "OCEAN" to if (lang == "ar") "بحر الهادئ" else "Pacific Sea",
-            "AMYTHIST" to if (lang == "ar") "الجمشت البنفسجي" else "Velvet Amethyst",
-            "SUNFIRE" to if (lang == "ar") "الوهج الشمسي" else "Solar Flare",
-            "SAPPHIRE" to if (lang == "ar") "الياقوت الأزرق" else "Neon Sapphire",
-            "LAVENDER" to if (lang == "ar") "الخزامى الريفي" else "Lavender Field",
-            "MINT" to if (lang == "ar") "النعناع الجليدي" else "Polar Glacier",
-            "FOREST" to if (lang == "ar") "صنوبر الغابة" else "Pine Evergreen",
-            "BLOOD_MOON" to if (lang == "ar") "قمر الدم الأحمر" else "Crimson Moon",
-            "MONOCHROME" to if (lang == "ar") "الأردواز الأحادي" else "Pure Slate",
-            "SAKURA" to if (lang == "ar") "الساكورا الوردية" else "Tokyo Sakura",
-            "NEBULA" to if (lang == "ar") "السديم الساطع" else "Nebula Spark",
-            "DESERT" to if (lang == "ar") "صحراء النفوذ" else "Sahara Nomad",
-            "AURORA" to if (lang == "ar") "الشفق المضيء" else "Boreal Lights"
-        )
-    }
+    // Satu tema Hafizh Hub (langit hidup LocalSky): tidak ada pemilih tema/preset di sini.
 
     // The page: everything that matters is on one screen, nothing to hunt for. Frequent things
     // (the adhan, the language) are one tap or fewer; the rest sit in four short groups.
@@ -238,10 +214,10 @@ fun FineTuneScreen(
         val remindersOn = reminderVersion.let { rKinds.count { io.github.sammynashed.emran.service.AdhkarReminders.isOn(context, it) } } +
             (if (fd.isOn(context)) 1 else 0)
         val updateValue = when {
-            updateResult is UpdateChecker.Result.Available -> if (ar) "جديد!" else "New!"
-            updateResult is UpdateChecker.Result.UpToDate -> if (ar) "محدّث" else "Up to date"
-            updateResult is UpdateChecker.Result.Offline -> if (ar) "لا اتصال" else "Offline"
-            updateResult is UpdateChecker.Result.Failed -> if (ar) "تعذّر" else "Failed"
+            updateResult is UpdateChecker.Result.Available -> tr("Baru!", "New!", "جديد!")
+            updateResult is UpdateChecker.Result.UpToDate -> tr("Terbaru", "Up to date", "محدّث")
+            updateResult is UpdateChecker.Result.Offline -> tr("Tidak ada koneksi", "Offline", "لا اتصال")
+            updateResult is UpdateChecker.Result.Failed -> tr("Gagal memeriksa", "Failed", "تعذّر")
             else -> null
         }
         val waMessage = { text: String ->
@@ -272,6 +248,12 @@ fun FineTuneScreen(
                     val full = this.maxHeight
                     val tall = full > 560.dp
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen).padding(bottom = 100.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(top = Space.sm), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                tr("Lainnya", "More", "المزيد"), color = open.ink,
+                                fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                         // Mode Sederhana (stage 7): only the essentials stand on the sky, in big
                         // words; the advanced lines below hide, except App (where the toggle
                         // also lives) and the toggle line itself, so it can always be undone.
@@ -320,8 +302,8 @@ fun FineTuneScreen(
                             GlassDivider()
                             val fresh = updateResult is UpdateChecker.Result.Available
                             HubLine(
-                                if (ar) "المساعدة وحول" else "Help and about",
-                                note = if (fresh) (if (ar) "تحديث جديد" else "Update") else null, warn = fresh,
+                                tr("Bantuan & tentang", "Help and about", "المساعدة وحول"),
+                                note = if (fresh) tr("Pembaruan baru", "Update", "تحديث جديد") else null, warn = fresh,
                             ) { settingsPage = "help" }
                         }
                     }
@@ -513,14 +495,18 @@ fun FineTuneScreen(
                 }
 
                 "support" -> SettingsSubPage(
-                    title = if (ar) "ادعم عِمران" else "Support Emran",
-                    subtitle = if (ar) "مجاني وبلا إعلانات" else "Free, no ads",
+                    title = tr("Dukung Hafizh Hub", "Support Hafizh Hub", "ادعم Hafizh Hub"),
+                    subtitle = tr("Gratis, tanpa iklan", "Free, no ads", "مجاني وبلا إعلانات"),
                     onBack = { settingsPage = "help" },
                 ) { SupportPageContent() }
 
                 else -> SettingsSubPage(
-                    title = if (ar) "المساعدة وحول" else "Help & about",
-                    subtitle = if (ar) "راسلنا، حدّث التطبيق، وتعرّف على عِمران" else "Reach us, update the app, and meet Emran",
+                    title = tr("Bantuan & tentang", "Help & about", "المساعدة وحول"),
+                    subtitle = tr(
+                        "Hubungi kami, perbarui aplikasi, dan kenali Hafizh Hub",
+                        "Reach us, update the app, and meet Hafizh Hub",
+                        "راسلنا، حدّث التطبيق، وتعرّف على Hafizh Hub",
+                    ),
                     onBack = { settingsPage = null },
                 ) {
                     GlassGroup {
@@ -528,37 +514,38 @@ fun FineTuneScreen(
                         if (io.github.sammynashed.emran.data.SupportContact.available) {
                             SettingsRow(
                                 icon = Icons.Outlined.BugReport, minHeight = 50.dp,
-                                title = if (ar) "أبلغ عن مشكلة" else "Report a problem",
-                                onClick = { waMessage(if (ar) "السلام عليكم، واجهتني مشكلة في تطبيق عمران: " else "Assalamu Alaikum Sammy, I found an issue in Emran app: ") },
+                                title = tr("Laporkan masalah", "Report a problem", "أبلغ عن مشكلة"),
+                                onClick = { waMessage(tr("Assalamu'alaikum, saya menemukan masalah di Hafizh Hub: ", "Assalamu Alaikum, I found an issue in Hafizh Hub: ", "السلام عليكم، واجهتني مشكلة في تطبيق Hafizh Hub: ")) },
                             )
                             GlassDivider()
                             SettingsRow(
                                 icon = Icons.Outlined.Lightbulb, minHeight = 50.dp,
-                                title = if (ar) "اقترح ميزة" else "Suggest a feature",
-                                onClick = { waMessage(if (ar) "السلام عليكم، أود اقتراح ميزة لتطبيق عمران: " else "Assalamu Alaikum Sammy, I would like to suggest a feature for Emran: ") },
+                                title = tr("Usulkan fitur", "Suggest a feature", "اقترح ميزة"),
+                                onClick = { waMessage(tr("Assalamu'alaikum, saya ingin mengusulkan fitur untuk Hafizh Hub: ", "Assalamu Alaikum, I would like to suggest a feature for Hafizh Hub: ", "السلام عليكم، أود اقتراح ميزة لتطبيق Hafizh Hub: ")) },
                             )
                             GlassDivider()
                         }
-                        // F-Droid builds are updated by F-Droid, so they have no update row at all.
-                        if (BuildConfig.SELF_UPDATE) {
+                        // Beta/debug dan build self-update memeriksa rilis GitHub Hafizh Hub
+                        // (termasuk pre-release beta, bukan rilis resmi). Rilis F-Droid
+                        // diperbarui F-Droid sendiri, jadi baris ini tidak tampil di sana.
+                        if (BuildConfig.SELF_UPDATE || BuildConfig.DEBUG) {
                             SettingsRow(
                                 icon = Icons.Outlined.SystemUpdate, minHeight = 50.dp,
-                                title = if (ar) "التحديثات" else "Updates",
-                                value = if (updateChecking) (if (ar) "تحقق…" else "Checking…") else updateValue,
-                                // Asks Emran's site for a newer version; an .emran file opened from Telegram still works on its own.
+                                title = tr("Pembaruan aplikasi", "App update", "تحديث التطبيق"),
+                                value = if (updateChecking) tr("Memeriksa…", "Checking…", "تحقق…") else updateValue,
                                 onClick = { showUpdateChoice = true },
                             )
                             GlassDivider()
                         }
                         SettingsRow(
                             icon = androidx.compose.material.icons.Icons.Outlined.FavoriteBorder, minHeight = 50.dp,
-                            title = if (ar) "ادعم عِمران" else "Support Emran",
+                            title = tr("Dukung Hafizh Hub", "Support Hafizh Hub", "ادعم Hafizh Hub"),
                             onClick = { settingsPage = "support" },
                         )
                         GlassDivider()
                         SettingsRow(
                             icon = Icons.Outlined.Info, minHeight = 50.dp,
-                            title = if (ar) "حول عِمران" else "About Emran",
+                            title = tr("Tentang Hafizh Hub", "About Hafizh Hub", "حول Hafizh Hub"),
                             onClick = { showAboutMenu = true },
                         )
                     }
@@ -574,21 +561,24 @@ fun FineTuneScreen(
     if (showAboutMenu) {
         GlassDialog(
             onDismiss = { showAboutMenu = false },
-            title = if (ar) "حول عِمران" else "About",
-            dismissLabel = if (ar) "إغلاق" else "Close",
+            title = tr("Tentang Hafizh Hub", "About Hafizh Hub", "حول Hafizh Hub"),
+            dismissLabel = tr("Tutup", "Close", "إغلاق"),
         ) {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 io.github.sammynashed.emran.ui.design.EmranMark(56.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(if (ar) "عِمران" else "Emran", color = sky.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Hafizh Hub", color = sky.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.width(10.dp))
                         Box(
                             Modifier.clip(RoundedCornerShape(50)).background(sky.ink.copy(alpha = 0.10f)).padding(horizontal = 10.dp, vertical = 3.dp),
-                        ) { Text("v${BuildConfig.VERSION_NAME}", color = sky.ink, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+                        ) { Text(shownVersion, color = sky.ink, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                     }
-                    Text(if (ar) "الصلاة عِمران الروح" else "The prosperity of the soul", color = sky.inkSoft, fontSize = 13.5.sp)
+                    Text(
+                        tr("oleh Riki Nurjaman", "by Riki Nurjaman", "بقلم Riki Nurjaman"),
+                        color = sky.inkSoft, fontSize = 13.5.sp,
+                    )
                 }
             }
             Column(
@@ -596,18 +586,27 @@ fun FineTuneScreen(
             ) {
                 data class Item(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val sub: String, val open: () -> Unit)
                 listOf(
-                    Item(Icons.Default.Info, if (ar) "عن التطبيق" else "About Emran",
-                        if (ar) "ما هو عِمران وما فيه" else "What Emran is and what it does") { showAboutEmranDialog = true },
-                    Item(Icons.Default.FavoriteBorder, if (ar) "شكرًا للمختبرين" else "Thanks to our testers",
-                        if (ar) "مختبرونا الأوائل وآراؤهم" else "Our early testers and what they said") { onOpenAcknowledgements() },
-                    Item(Icons.Default.Person, if (ar) "المطوّر" else "Developer",
-                        if (ar) "من صنع التطبيق" else "Who made it") { showAboutDeveloperDialog = true },
-                    Item(Icons.Default.Code, if (ar) "مفتوح المصدر" else "Open source",
-                        if (ar) "الرخصة والمكتبات والخطوط" else "Licence, libraries and fonts") { showOpenSourceDialog = true },
-                    Item(Icons.Default.Security, if (ar) "الخصوصية" else "Privacy",
-                        if (ar) "لا تتبّع، ولا حساب، ودون إنترنت" else "No tracking, no account, offline") { showPrivacyFirstDialog = true },
-                    Item(Icons.Default.PhoneAndroid, if (ar) "الإصدار" else "Version",
-                        if (ar) "رقم الإصدار والبناء" else "Version and build number") { showVersionDialog = true },
+                    Item(Icons.Default.Info, tr("Tentang aplikasi", "About the app", "عن التطبيق"),
+                        tr("Apa itu Hafizh Hub dan isinya", "What Hafizh Hub is and what it does", "ما هو Hafizh Hub وما فيه")) { showAboutEmranDialog = true },
+                    // Pembaruan tampil di Tentang luar: cek rilis GitHub (beta ikut),
+                    // lalu unduh + pasang langsung dari dialog pembaruan.
+                    Item(Icons.Outlined.SystemUpdate, tr("Pembaruan aplikasi", "App update", "تحديث التطبيق"),
+                        when {
+                            updateChecking -> tr("Memeriksa…", "Checking…", "تحقق…")
+                            updateValue != null -> updateValue!!
+                            BuildConfig.DEBUG -> tr("Beta dari GitHub, bukan rilis resmi", "Beta from GitHub, not an official release", "تجريبي من GitHub، ليس إصدارًا رسميًا")
+                            else -> tr("Periksa rilis terbaru di GitHub", "Check the newest GitHub release", "تحقق من أحدث إصدار على GitHub")
+                        }) { showAboutMenu = false; showUpdateChoice = true },
+                    Item(Icons.Default.FavoriteBorder, tr("Terima kasih untuk penguji", "Thanks to our testers", "شكرًا للمختبرين"),
+                        tr("Penguji awal kami dan kata mereka", "Our early testers and what they said", "مختبرونا الأوائل وآراؤهم")) { onOpenAcknowledgements() },
+                    Item(Icons.Default.Person, tr("Pengembang", "Developer", "المطوّر"),
+                        tr("Riki Nurjaman", "Riki Nurjaman", "Riki Nurjaman")) { showAboutDeveloperDialog = true },
+                    Item(Icons.Default.Code, tr("Sumber terbuka", "Open source", "مفتوح المصدر"),
+                        tr("Lisensi, pustaka, dan huruf", "Licence, libraries and fonts", "الرخصة والمكتبات والخطوط")) { showOpenSourceDialog = true },
+                    Item(Icons.Default.Security, tr("Privasi", "Privacy", "الخصوصية"),
+                        tr("Tanpa pelacakan, tanpa akun, bisa offline", "No tracking, no account, offline", "لا تتبّع، ولا حساب، ودون إنترنت")) { showPrivacyFirstDialog = true },
+                    Item(Icons.Default.PhoneAndroid, tr("Versi", "Version", "الإصدار"),
+                        tr("Nomor versi dan build", "Version and build number", "رقم الإصدار والبناء")) { showVersionDialog = true },
                 ).forEachIndexed { i, it ->
                     if (i > 0) GlassDivider()
                     RichRow(
@@ -632,12 +631,19 @@ fun FineTuneScreen(
     if (showUpdateChoice) {
         GlassDialog(
             onDismiss = { showUpdateChoice = false },
-            title = if (ar) "تحديث عِمران" else "Update Emran",
-            subtitle = (if (ar) "الإصدار الحالي " else "You have ") + "v${BuildConfig.VERSION_NAME}",
-            dismissLabel = if (ar) "إغلاق" else "Close",
+            title = tr("Pembaruan Hafizh Hub", "Update Hafizh Hub", "تحديث Hafizh Hub"),
+            subtitle = tr(
+                "Terpasang: $shownVersion. Pembaruan diambil dari rilis GitHub Rikki53/HafizhHub" +
+                    if (BuildConfig.DEBUG) ", termasuk pre-release beta — jalur beta ini bukan rilis resmi." else ".",
+                "Installed: $shownVersion. Updates come from the GitHub releases of Rikki53/HafizhHub" +
+                    if (BuildConfig.DEBUG) ", beta pre-releases included — this beta channel is not an official release." else ".",
+                "المثبّت: $shownVersion. التحديثات من إصدارات GitHub ‏Rikki53/HafizhHub" +
+                    if (BuildConfig.DEBUG) "، بما فيها التجريبي — هذه القناة التجريبية ليست إصدارًا رسميًا." else ".",
+            ),
+            dismissLabel = tr("Tutup", "Close", "إغلاق"),
         ) {
             io.github.sammynashed.emran.ui.design.GlassButton(
-                label = if (updateChecking) (if (ar) "جارٍ التحقق…" else "Checking…") else (if (ar) "تحقّق من التحديثات" else "Check for updates"),
+                label = if (updateChecking) tr("Memeriksa…", "Checking…", "جارٍ التحقق…") else tr("Periksa pembaruan", "Check for updates", "تحقّق من التحديثات"),
                 onClick = {
                     if (updateResult is UpdateChecker.Result.Available) {
                         showUpdateChoice = false; showUpdateDialog = true
@@ -650,7 +656,7 @@ fun FineTuneScreen(
                             showUpdateChoice = false
                             if (r is UpdateChecker.Result.Available) showUpdateDialog = true
                             if (r is UpdateChecker.Result.Offline || r is UpdateChecker.Result.Failed) showUpdateUnreachable = true
-                            if (r is UpdateChecker.Result.UpToDate) Toast.makeText(context, if (ar) "أنت على آخر إصدار" else "You're up to date", Toast.LENGTH_SHORT).show()
+                            if (r is UpdateChecker.Result.UpToDate) Toast.makeText(context, tr("Sudah versi terbaru", "You're up to date", "أنت على آخر إصدار"), Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
@@ -660,14 +666,15 @@ fun FineTuneScreen(
             Spacer(Modifier.height(8.dp))
             var watchOn by remember { mutableStateOf(io.github.sammynashed.emran.data.update.UpdateWatch.enabled(context)) }
             io.github.sammynashed.emran.ui.design.GlassButton(
-                label = (if (ar) "إشعار بالإصدار الجديد: " else "Tell me about new versions: ") + (if (watchOn) (if (ar) "مفعّل" else "On") else (if (ar) "متوقف" else "Off")),
+                label = tr("Notifikasi versi baru: ", "Tell me about new versions: ", "إشعار بالإصدار الجديد: ") +
+                    (if (watchOn) tr("Aktif", "On", "مفعّل") else tr("Nonaktif", "Off", "متوقف")),
                 onClick = { watchOn = !watchOn; io.github.sammynashed.emran.data.update.UpdateWatch.setEnabled(context, watchOn) },
                 filled = false,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
             io.github.sammynashed.emran.ui.design.GlassButton(
-                label = if (ar) "افتح القناة" else "Open the channel",
+                label = tr("Buka halaman rilis GitHub", "Open the GitHub releases page", "افتح صفحة إصدارات GitHub"),
                 onClick = { showUpdateChoice = false; io.github.sammynashed.emran.data.update.UpdateChecker.openChannel(context) },
                 filled = false,
                 modifier = Modifier.fillMaxWidth(),
