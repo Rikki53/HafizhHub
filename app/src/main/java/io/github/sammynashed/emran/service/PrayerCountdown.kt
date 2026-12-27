@@ -82,7 +82,7 @@ object PrayerCountdown {
         val remaining = adhanAt - System.currentTimeMillis()
         if (prayer == "Sunrise" || remaining <= 0) return
         val prefs = context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
-        val ar = (prefs.getString("current_language", "en") ?: "en") == "ar"
+        val ar = (prefs.getString("current_language", "id") ?: "id") == "ar"
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(

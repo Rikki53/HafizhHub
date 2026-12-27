@@ -20,6 +20,8 @@ import java.util.zip.ZipInputStream
 object TafsirLibrary {
     const val MUKHTASAR_AR = "mukhtasar-ar"
     const val MUKHTASAR_EN = "mukhtasar-en"
+    /** Al-Mukhtasar, Indonesian edition (QuranEnc indonesian_mokhtasar), in assets/tafsir/mukhtasar-id/. */
+    const val MUKHTASAR_ID = "mukhtasar-id"
 
     class Edition(
         val id: String,
@@ -47,6 +49,7 @@ object TafsirLibrary {
         val out = mutableListOf(
             Edition(MUKHTASAR_AR, "ar", "المختصر في تفسير القرآن الكريم", "Al-Mukhtasar", true, 0),
             Edition(MUKHTASAR_EN, "en", "المختصر (إنجليزي)", "Al-Mukhtasar (English)", true, 0),
+            Edition(MUKHTASAR_ID, "id", "المختصر (إندونيسي)", "Al-Mukhtasar (Bahasa Indonesia)", true, 0),
         )
         dir(context).listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }?.forEach { d ->
             runCatching {
@@ -63,10 +66,11 @@ object TafsirLibrary {
         editions(context).let { all -> all.filter { it.lang == lang } + all.filter { it.lang != lang } }
 
     fun selectedId(context: Context, lang: String): String {
+        val fallback = when (lang) { "ar" -> MUKHTASAR_AR; "id" -> MUKHTASAR_ID; else -> MUKHTASAR_EN }
         val want = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString("pick_$lang", null) ?: if (lang == "ar") MUKHTASAR_AR else MUKHTASAR_EN
+            .getString("pick_$lang", null) ?: fallback
         // A pack that was deleted falls back to Al-Mukhtasar.
-        return if (editions(context).any { it.id == want }) want else if (lang == "ar") MUKHTASAR_AR else MUKHTASAR_EN
+        return if (editions(context).any { it.id == want }) want else fallback
     }
 
     fun select(context: Context, lang: String, id: String) {
@@ -82,6 +86,7 @@ object TafsirLibrary {
             val t = (if (id == MUKHTASAR_AR) e.tafsirAr else e.tafsirEn).ifBlank { return null }
             return Text(t, e.group)
         }
+        // Built-in Indonesian Al-Mukhtasar and user packs share the per-surah {"t": [...]} format.
         val o = surahFile(app, id, surah) ?: return null
         val ts = o.optJSONArray("t") ?: return null
         val i = ayah - 1
@@ -134,7 +139,7 @@ object TafsirLibrary {
             } ?: return null
             val meta = JSONObject(File(tmp, "meta.json").readText())
             val id = meta.getString("id").lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }
-            if (id.isEmpty() || id == MUKHTASAR_AR || id == MUKHTASAR_EN) return null
+            if (id.isEmpty() || id == MUKHTASAR_AR || id == MUKHTASAR_EN || id == MUKHTASAR_ID) return null
             // At least the first and last surah must be there and parse.
             JSONObject(File(tmp, "1.json").readText()).getJSONArray("t")
             JSONObject(File(tmp, "114.json").readText()).getJSONArray("t")

@@ -7,12 +7,17 @@ import org.json.JSONObject
  * The explanation of any ayah, offline: Al-Mukhtasar fi Tafsir al-Quran al-Karim (Tafsir Center for Quranic
  * Studies) in Arabic and in its own English edition, and Saheeh International's translation, one small
  * file per surah in assets/ayah/ (built by tools/build_daily_ayat.py from QuranEnc.com and alquran.cloud).
+ * The Indonesian translation (Kementerian Agama RI, via EQuran.id) sits beside it in
+ * assets/translation-id/ (built by tools/build_indonesian_texts.py); the Indonesian Al-Mukhtasar
+ * tafsir is an edition in [TafsirLibrary].
  */
 object AyahTafsir {
     class Entry(
         val tafsirAr: String,
         val tafsirEn: String,
         val translation: String,
+        /** Kementerian Agama RI translation, for Bahasa Indonesia. */
+        val translationId: String,
         /** Set when Al-Mukhtasar explains this ayah together with its neighbour(s), e.g. 3..4. */
         val group: IntRange?,
     )
@@ -22,6 +27,12 @@ object AyahTafsir {
     private fun surah(context: Context, s: Int): JSONObject? = cache.get(s) ?: runCatching {
         JSONObject(context.assets.open("ayah/$s.json").bufferedReader().use { it.readText() })
     }.getOrNull()?.also { cache.put(s, it) }
+
+    private val cacheId = object : android.util.LruCache<Int, JSONObject>(3) {}
+
+    private fun surahId(context: Context, s: Int): JSONObject? = cacheId.get(s) ?: runCatching {
+        JSONObject(context.assets.open("translation-id/$s.json").bufferedReader().use { it.readText() })
+    }.getOrNull()?.also { cacheId.put(s, it) }
 
     /** Reads a file of a few hundred KB at most; call off the main thread. */
     fun get(context: Context, s: Int, a: Int): Entry? {
@@ -34,6 +45,7 @@ object AyahTafsir {
             tafsirAr = ar.optString(i),
             tafsirEn = o.optJSONArray("en")?.optString(i).orEmpty(),
             translation = o.optJSONArray("tr")?.optString(i).orEmpty(),
+            translationId = surahId(context, s)?.optJSONArray("t")?.optString(i).orEmpty(),
             group = g,
         )
     }

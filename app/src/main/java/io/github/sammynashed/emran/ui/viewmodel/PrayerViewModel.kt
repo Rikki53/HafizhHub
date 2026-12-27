@@ -53,7 +53,7 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
     }
     // Material You and the extra colour icons were retired; anything else falls back to Default.
     val locationName = MutableStateFlow(preferences.getString("location_name", "Aleppo, Syria") ?: "Aleppo, Syria")
-    val currentLanguage = MutableStateFlow(preferences.getString("current_language", "en") ?: "en")
+    val currentLanguage = MutableStateFlow(preferences.getString("current_language", "id") ?: "id")
     val latitude = MutableStateFlow(preferences.getFloat("latitude", 36.2021f).toDouble())
     val longitude = MutableStateFlow(preferences.getFloat("longitude", 37.1343f).toDouble())
 

@@ -110,7 +110,7 @@ class WidgetStyleActivity : ComponentActivity() {
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
         val kind = WidgetStyles.kindOf(this, id)
-        val ar = getSharedPreferences("emran_settings", MODE_PRIVATE).getString("current_language", "en") == "ar"
+        val ar = getSharedPreferences("emran_settings", MODE_PRIVATE).getString("current_language", "id") == "ar"
 
         setContent {
             var tint by remember { mutableStateOf(WidgetStyles.get(this, id)) }

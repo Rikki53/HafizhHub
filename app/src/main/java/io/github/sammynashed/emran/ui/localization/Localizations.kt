@@ -6,14 +6,14 @@ import androidx.compose.runtime.compositionLocalOf
 
 object Localizations {
     private val translations = mapOf(
-        "dhikr_new_tasbih" to mapOf("en" to "New Tasbih Counter", "ar" to "عداد تسبيح جديد"),
-        "dhikr_create" to mapOf("en" to "Create", "ar" to "إنشاء العداد"),
-        "dhikr_cancel" to mapOf("en" to "Cancel", "ar" to "إلغاء"),
-        "dhikr_arabic_req" to mapOf("en" to "Arabic Text (Required)", "ar" to "النص العربي (مطلوب)"),
-        "dhikr_trans_opt" to mapOf("en" to "English Translation (Optional)", "ar" to "الترجمة أو التفسير (اختياري)"),
-        "dhikr_target_goal" to mapOf("en" to "Target Goal", "ar" to "العدد المستهدف"),
+        "dhikr_new_tasbih" to mapOf("en" to "New Tasbih Counter", "ar" to "عداد تسبيح جديد", "id" to "Penghitung Tasbih Baru"),
+        "dhikr_create" to mapOf("en" to "Create", "ar" to "إنشاء العداد", "id" to "Buat"),
+        "dhikr_cancel" to mapOf("en" to "Cancel", "ar" to "إلغاء", "id" to "Batal"),
+        "dhikr_arabic_req" to mapOf("en" to "Arabic Text (Required)", "ar" to "النص العربي (مطلوب)", "id" to "Teks Arab (Wajib)"),
+        "dhikr_trans_opt" to mapOf("en" to "English Translation (Optional)", "ar" to "الترجمة أو التفسير (اختياري)", "id" to "Terjemahan (Opsional)"),
+        "dhikr_target_goal" to mapOf("en" to "Target Goal", "ar" to "العدد المستهدف", "id" to "Target Jumlah"),
         "quran_err_fmt" to mapOf("en" to "Error: %s", "ar" to "خطأ: %s"),
-        "quran_retry" to mapOf("en" to "Retry", "ar" to "أعد المحاولة"),
+        "quran_retry" to mapOf("en" to "Retry", "ar" to "أعد المحاولة", "id" to "Coba lagi"),
     )
 
     fun string(key: String, lang: String, default: String = key): String {
@@ -21,7 +21,8 @@ object Localizations {
     }
 }
 
-val LocalAppLanguage = compositionLocalOf { "en" }
+/** The app language: "id" (Bahasa Indonesia, the default for new installs), "en" or "ar". */
+val LocalAppLanguage = compositionLocalOf { "id" }
 
 @Composable
 @ReadOnlyComposable
@@ -72,8 +73,11 @@ fun Text(
     style: androidx.compose.ui.text.TextStyle = androidx.compose.material3.LocalTextStyle.current,
     bypassNumerals: Boolean = false
 ) {
+    // Bahasa Indonesia: screens hand this their English string; IndonesianUi translates the
+    // main ones centrally (see Indonesian.kt). Arabic and English pass through unchanged.
+    val shown = if (LocalAppLanguage.current == "id") IndonesianUi.translate(text) else text
     androidx.compose.material3.Text(
-        text = if (bypassNumerals) text else text.toAppNumerals(),
+        text = if (bypassNumerals) shown else shown.toAppNumerals(),
         modifier = modifier,
         color = color,
         fontSize = fontSize,
@@ -114,11 +118,16 @@ fun Text(
     style: androidx.compose.ui.text.TextStyle = androidx.compose.material3.LocalTextStyle.current,
     bypassNumerals: Boolean = false
 ) {
-    val formattedText = if (bypassNumerals) text.text else text.text.toAppNumerals()
+    val translated = if (LocalAppLanguage.current == "id") IndonesianUi.translate(text.text) else text.text
+    val formattedText = if (bypassNumerals) translated else translated.toAppNumerals()
     val builder = androidx.compose.ui.text.AnnotatedString.Builder(formattedText)
-    text.spanStyles.forEach { builder.addStyle(it.item, it.start, it.end) }
-    text.paragraphStyles.forEach { builder.addStyle(it.item, it.start, it.end) }
-    text.getStringAnnotations(0, text.length).forEach { builder.addStringAnnotation(it.tag, it.item, it.start, it.end) }
+    // Spans only line up when nothing was translated (same length); a translated line
+    // (e.g. the Home countdown) is shown plain rather than with shifted styles.
+    if (translated.length == text.text.length) {
+        text.spanStyles.forEach { builder.addStyle(it.item, it.start, it.end) }
+        text.paragraphStyles.forEach { builder.addStyle(it.item, it.start, it.end) }
+        text.getStringAnnotations(0, text.length).forEach { builder.addStringAnnotation(it.tag, it.item, it.start, it.end) }
+    }
     
     androidx.compose.material3.Text(
         text = builder.toAnnotatedString(),

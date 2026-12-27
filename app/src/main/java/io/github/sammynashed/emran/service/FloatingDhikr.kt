@@ -218,7 +218,7 @@ object FloatingDhikr {
         return pm.isInteractive && !km.isKeyguardLocked && !inCall
     }
 
-    fun language(c: Context) = prefs(c).getString("current_language", "en") ?: "en"
+    fun language(c: Context) = prefs(c).getString("current_language", "id") ?: "id"
 
     /** Without the overlay permission the same dhikr arrives as a quiet notification instead. */
     fun notifyInstead(c: Context, d: Dhikr) {

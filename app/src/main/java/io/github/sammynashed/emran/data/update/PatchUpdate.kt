@@ -223,7 +223,7 @@ object PatchUpdate {
         if (!prefs.getBoolean(KEY_PENDING, false)) return
         prefs.edit().putBoolean(KEY_PENDING, false).apply()
         cleanUp(context)
-        val ar = (prefs.getString("current_language", "en") ?: "en") == "ar"
+        val ar = (prefs.getString("current_language", "id") ?: "id") == "ar"
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         val channel = "emran_updates"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

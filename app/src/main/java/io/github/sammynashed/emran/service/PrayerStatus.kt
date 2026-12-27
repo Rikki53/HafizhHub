@@ -193,7 +193,7 @@ object PrayerStatus {
     }
 
     private fun post(c: Context, nm: NotificationManager, s: Snapshot) {
-        val ar = (prefs(c).getString("current_language", "en") ?: "en") == "ar"
+        val ar = (prefs(c).getString("current_language", "id") ?: "id") == "ar"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             // Normal importance, not low: low-importance notifications are filed under "Silent", below everything else.
             // It still makes no sound and never vibrates or pops up; it simply sits at the top of the list.

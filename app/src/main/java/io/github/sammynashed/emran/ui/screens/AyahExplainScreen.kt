@@ -70,13 +70,14 @@ fun AyahExplainScreen(
     onChooseAnother: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val ar = LocalAppLanguage.current == "ar"
+    val lang = LocalAppLanguage.current
+    val ar = lang == "ar"
     val sky = LocalSky.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
 
     val pickTick = io.github.sammynashed.emran.data.TafsirLibrary.version.intValue
-    val page by produceState<AyahPage?>(null, surah, ayah, ar, pickTick) {
+    val page by produceState<AyahPage?>(null, surah, ayah, lang, pickTick) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val repo = QuranRepository(context.applicationContext)
@@ -85,8 +86,8 @@ fun AyahExplainScreen(
                 val ex = io.github.sammynashed.emran.data.AyahTafsir.get(context.applicationContext, surah, ayah)
                 // The tafsir the user chose (Al-Mukhtasar by default).
                 val lib = io.github.sammynashed.emran.data.TafsirLibrary
-                val picked = lib.get(context.applicationContext, lib.selectedId(context, if (ar) "ar" else "en"), surah, ayah)
-                AyahPage(chapter.name, chapter.transliteration, verse.text, ex?.translation?.ifBlank { null }, picked?.text, picked?.group ?: ex?.group)
+                val picked = lib.get(context.applicationContext, lib.selectedId(context, lang), surah, ayah)
+                AyahPage(chapter.name, chapter.transliteration, verse.text, (if (lang == "id") ex?.translationId else ex?.translation)?.ifBlank { null }, picked?.text, picked?.group ?: ex?.group)
             }.getOrNull()
         }
     }
@@ -122,10 +123,10 @@ fun AyahExplainScreen(
                                     quran = true,
                                     source = if (ar) "القرآن الكريم · سورة ${p.surahAr} · $surah:$ayah"
                                     else "Qur'an · ${p.surahEn} $surah:$ayah · " + io.github.sammynashed.emran.data.TafsirLibrary.let { l ->
-                                        l.editions(context).firstOrNull { it.id == l.selectedId(context, "en") }?.nameEn ?: "Al-Mukhtasar"
+                                        l.editions(context).firstOrNull { it.id == l.selectedId(context, lang) }?.nameEn ?: "Al-Mukhtasar"
                                     },
                                 ),
-                                lang = if (ar) "ar" else "en",
+                                lang = lang,
                                 withCaption = false,
                             )
                         },
@@ -178,13 +179,16 @@ fun AyahExplainScreen(
                             )
                             Spacer(Modifier.height(14.dp))
                             val lib = io.github.sammynashed.emran.data.TafsirLibrary
-                            val name = remember(pickTick, ar) {
-                                lib.editions(context).firstOrNull { it.id == lib.selectedId(context, if (ar) "ar" else "en") }
+                            val name = remember(pickTick, lang) {
+                                lib.editions(context).firstOrNull { it.id == lib.selectedId(context, lang) }
                             }
                             Text(
-                                if (name?.id == lib.MUKHTASAR_AR) "المختصر في تفسير القرآن الكريم، مركز تفسير للدراسات القرآنية"
-                                else if (name?.id == lib.MUKHTASAR_EN) "Al-Mukhtasar in Interpreting the Noble Quran (Tafsir Center for Quranic Studies), via QuranEnc.com"
-                                else name?.name(ar).orEmpty(),
+                                when (name?.id) {
+                                    lib.MUKHTASAR_AR -> "المختصر في تفسير القرآن الكريم، مركز تفسير للدراسات القرآنية"
+                                    lib.MUKHTASAR_EN -> "Al-Mukhtasar in Interpreting the Noble Quran (Tafsir Center for Quranic Studies), via QuranEnc.com"
+                                    lib.MUKHTASAR_ID -> "Tafsir Al-Mukhtasar (Pusat Kajian Al-Qur'an), edisi Bahasa Indonesia via QuranEnc.com · Terjemahan: Kementerian Agama RI via EQuran.id"
+                                    else -> name?.name(ar).orEmpty()
+                                },
                                 color = sky.inkSoft, fontSize = 12.sp, lineHeight = 17.sp,
                             )
                         }

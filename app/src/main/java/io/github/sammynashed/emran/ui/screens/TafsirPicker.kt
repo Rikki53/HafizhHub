@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import io.github.sammynashed.emran.data.TafsirLibrary
+import io.github.sammynashed.emran.ui.localization.LocalAppLanguage
 import io.github.sammynashed.emran.ui.localization.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,7 +62,7 @@ fun TafsirChip(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val lang = if (ar) "ar" else "en"
+    val lang = LocalAppLanguage.current
     var open by remember { mutableStateOf(false) }
     val tick = TafsirLibrary.version.intValue
     val current = remember(tick, lang) {
@@ -88,7 +89,7 @@ fun TafsirChip(
 private fun TafsirDialog(ar: Boolean, ink: Color, panel: Color, accent: Color, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val lang = if (ar) "ar" else "en"
+    val lang = LocalAppLanguage.current
     val tick = TafsirLibrary.version.intValue
     val editions = remember(tick, lang) { TafsirLibrary.editionsFor(context, lang) }
     val selected = remember(tick, lang) { TafsirLibrary.selectedId(context, lang) }
@@ -138,7 +139,7 @@ private fun TafsirDialog(ar: Boolean, ink: Color, panel: Color, accent: Color, o
                         Column(Modifier.weight(1f)) {
                             Text(e.name(ar), color = ink, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
                             val sub = buildString {
-                                append(if (e.lang == "ar") (if (ar) "عربي" else "Arabic") else if (e.lang == "en") (if (ar) "إنجليزي" else "English") else e.lang)
+                                append(when (e.lang) { "ar" -> if (ar) "عربي" else "Arabic"; "id" -> if (ar) "إندونيسي" else "Bahasa Indonesia"; "en" -> if (ar) "إنجليزي" else "English"; else -> e.lang })
                                 if (!e.builtIn && e.sizeBytes > 0) append(" · ").append("%.1f MB".format(e.sizeBytes / 1e6))
                             }
                             Text(sub, color = ink.copy(alpha = 0.55f), fontSize = 12.sp)

@@ -8,7 +8,7 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 
 1. Fork Emran (selesai)
 2. Rebrand Hafizh Hub (tahap ini)
-3. Bahasa Indonesia: antarmuka, terjemahan ayat, tafsir ringkas
+3. Bahasa Indonesia: antarmuka, terjemahan ayat, tafsir ringkas (selesai)
 4. MP3Quran: 246 qari, unduh offline
 5. Fitur Quranify: suara alam CC0, volume terpisah, mode tidur, timer
 6. Kisah nabi bahasa Indonesia: teks dan audio
@@ -16,6 +16,30 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 8. Cari ayat bahasa Indonesia, terakhir baca, favorit
 9. Bagikan ayat jadi gambar dan video latar alam
 10. Uji di HP, perbaiki, rilis APK
+
+## Bahasa Indonesia (tahap 3)
+
+- Bahasa ketiga "id", menjadi bawaan untuk instalasi baru (pengguna lama yang sudah memilih
+  English/العربية tetap pada pilihannya). Pilihan bahasa di onboarding dan Pengaturan:
+  Bahasa Indonesia, English, العربية.
+- Antarmuka layar utama (onboarding, tab, salat, Al-Qur'an, dzikir, kiblat, pengaturan)
+  diterjemahkan lewat kamus terpusat `ui/localization/Indonesian.kt` yang diterapkan di
+  composable `Text` bersama saat bahasa "id". String yang belum ada di kamus (mis. sebagian
+  judul bab Hisnul Muslim, hadis, widget, dan layar pendukung) tetap tampil bahasa Inggris
+  sebagai cadangan.
+- Terjemahan ayat 114 surah (6.236 ayat) dibundel untuk offline di
+  `assets/translation-id/`: terjemahan Al-Qur'an Kementerian Agama RI, diambil dari API
+  gratis EQuran.id (sumber data EQuran.id: "Ayat Al-Quran: Kementerian Agama RI"), ditampilkan
+  dengan atribusi "Terjemahan Kemenag". Tampil di lembar makna ayat, ayat hari ini, dan
+  pilihan penjelasan video.
+- Tafsir ringkas Indonesia dibundel di `assets/tafsir/mukhtasar-id/`: Al-Mukhtasar
+  (Pusat Kajian Al-Qur'an) edisi Bahasa Indonesia dari QuranEnc.com
+  (`indonesian_mokhtasar`), sumber yang sama dengan edisi Arab/Inggris yang sudah dibundel;
+  masuk sebagai edisi bawaan di pemilih tafsir yang sudah ada dan jadi pilihan bawaan untuk
+  bahasa Indonesia. Atribusi lengkap di `assets/licenses/indonesian-texts.txt`; data bisa
+  dibuat ulang dengan `tools/build_indonesian_texts.py`.
+- Notifikasi azan berbahasa Indonesia. Catatan: metode perhitungan bawaan onboarding masih
+  MWL (metode Kemenag sudah tersedia di pengaturan perhitungan) — belum diubah di tahap ini.
 
 ## Aturan animasi
 

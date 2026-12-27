@@ -73,13 +73,29 @@ object ValleyIcons {
 
 class NavTab(val key: String, val label: String, val icon: ImageVector)
 
-fun valleyTabs(ar: Boolean): List<NavTab> = listOf(
-    NavTab("home", if (ar) "اليوم" else "Today", ValleyIcons.Today),
-    NavTab("quran", if (ar) "القرآن" else "Quran", ValleyIcons.Quran),
-    NavTab("dhikr", if (ar) "الذكر" else "Dhikr", ValleyIcons.Dhikr),
-    NavTab("qibla", if (ar) "القبلة" else "Qibla", ValleyIcons.Qibla),
-    NavTab("finetune", if (ar) "المزيد" else "More", ValleyIcons.More),
-)
+fun valleyTabs(lang: String): List<NavTab> = when (lang) {
+    "ar" -> listOf(
+        NavTab("home", "اليوم", ValleyIcons.Today),
+        NavTab("quran", "القرآن", ValleyIcons.Quran),
+        NavTab("dhikr", "الذكر", ValleyIcons.Dhikr),
+        NavTab("qibla", "القبلة", ValleyIcons.Qibla),
+        NavTab("finetune", "المزيد", ValleyIcons.More),
+    )
+    "id" -> listOf(
+        NavTab("home", "Hari Ini", ValleyIcons.Today),
+        NavTab("quran", "Al-Qur'an", ValleyIcons.Quran),
+        NavTab("dhikr", "Dzikir", ValleyIcons.Dhikr),
+        NavTab("qibla", "Kiblat", ValleyIcons.Qibla),
+        NavTab("finetune", "Lainnya", ValleyIcons.More),
+    )
+    else -> listOf(
+        NavTab("home", "Today", ValleyIcons.Today),
+        NavTab("quran", "Quran", ValleyIcons.Quran),
+        NavTab("dhikr", "Dhikr", ValleyIcons.Dhikr),
+        NavTab("qibla", "Qibla", ValleyIcons.Qibla),
+        NavTab("finetune", "More", ValleyIcons.More),
+    )
+}
 
 /**
  * The five tabs, standing straight on the ground: no bar, no pill, no border. Lists that scroll under them sink into

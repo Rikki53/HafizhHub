@@ -95,9 +95,12 @@ class DailyAyah(
     val surah: Int, val ayah: Int, val text: String, val surahAr: String, val surahEn: String,
     /** Saheeh International, for English users. */
     val english: String? = null,
-    /** Al-Mukhtasar (Tafsir Center for Quranic Studies), in Arabic and in English; the share picks the user's language. */
+    /** Kementerian Agama RI translation, for Bahasa Indonesia. */
+    val indonesian: String? = null,
+    /** Al-Mukhtasar (Tafsir Center for Quranic Studies), in Arabic, English and Indonesian; the share picks the user's language. */
     val tafsirAr: String? = null,
     val tafsirEn: String? = null,
+    val tafsirId: String? = null,
 )
 
 /** The day's ayah, read from the bundled Quran (no network). Null while loading. */
@@ -117,9 +120,11 @@ fun rememberDailyAyah(day: LocalDate, english: Boolean): DailyAyah? {
                 DailyAyah(
                     s, a, t.text, t.surahAr, t.surahEn,
                     if (english) ex?.translation?.ifBlank { null } else null,
+                    ex?.translationId?.ifBlank { null },
                     // The tafsir the user chose for each language (Al-Mukhtasar unless they picked another).
                     io.github.sammynashed.emran.data.TafsirLibrary.let { l -> l.get(context, l.selectedId(context, "ar"), s, a)?.text },
                     io.github.sammynashed.emran.data.TafsirLibrary.let { l -> l.get(context, l.selectedId(context, "en"), s, a)?.text },
+                    io.github.sammynashed.emran.data.TafsirLibrary.let { l -> l.get(context, l.selectedId(context, "id"), s, a)?.text },
                 )
             }.getOrNull()
         }
@@ -131,8 +136,9 @@ fun rememberDailyAyah(day: LocalDate, english: Boolean): DailyAyah? {
 fun AyahOfTheDay(ayah: DailyAyah?, ar: Boolean, onOpen: (surah: Int, ayah: Int) -> Unit, modifier: Modifier = Modifier) {
     val sky = LocalSky.current
     val context = LocalContext.current
+    val lang = io.github.sammynashed.emran.ui.localization.LocalAppLanguage.current
     Column(modifier.fillMaxWidth().pressRow(ayah?.let { a -> { onOpen(a.surah, a.ayah) } }, corner = 18.dp).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 0.dp)) {
-        val english = if (ar) null else ayah?.english
+        val english = if (ar) null else if (lang == "id") ayah?.indonesian else ayah?.english
         // Measured, not guessed: the Qur'an is never cut mid-word, and a long ayah says it goes on.
         if (english != null) FitText(
             text = standaloneTranslation(english), maxSp = 18f, minSp = 16f, maxLines = 3, lineHeightRatio = 1.42f, fontFamily = null,
@@ -150,14 +156,14 @@ fun AyahOfTheDay(ayah: DailyAyah?, ar: Boolean, onOpen: (surah: Int, ayah: Int) 
                         context,
                         io.github.sammynashed.emran.ui.share.ShareCard.Content(
                             arabic = ayah.text,
-                            english = if (ar) ayah.tafsirAr else ayah.tafsirEn,
+                            english = if (ar) ayah.tafsirAr else if (lang == "id") ayah.tafsirId else ayah.tafsirEn,
                             quran = true,
                             source = if (ar) "القرآن الكريم · سورة ${ayah.surahAr} · ${ayah.surah}:${ayah.ayah}"
                             else "Qur'an · ${ayah.surahEn} ${ayah.surah}:${ayah.ayah} · " + io.github.sammynashed.emran.data.TafsirLibrary.let { l ->
-                                l.editions(context).firstOrNull { it.id == l.selectedId(context, "en") }?.nameEn ?: "Al-Mukhtasar"
+                                l.editions(context).firstOrNull { it.id == l.selectedId(context, lang) }?.nameEn ?: "Al-Mukhtasar"
                             },
                         ),
-                        lang = if (ar) "ar" else "en",
+                        lang = lang,
                         withCaption = false,
                     )
                 }),

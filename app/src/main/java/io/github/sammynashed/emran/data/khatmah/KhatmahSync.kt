@@ -120,7 +120,7 @@ object KhatmahSync {
             val store = KhatmahStore(applicationContext)
             val groups = store.groups()
             if (groups.isEmpty()) { WorkManager.getInstance(applicationContext).cancelUniqueWork("khatmah_sync"); return Result.success() }
-            val ar = applicationContext.getSharedPreferences("emran_settings", Context.MODE_PRIVATE).getString("current_language", "en") == "ar"
+            val ar = applicationContext.getSharedPreferences("emran_settings", Context.MODE_PRIVATE).getString("current_language", "id") == "ar"
             for (g in groups) {
                 val c = sync(applicationContext, g.group.id) ?: continue
                 if (c.ended) io.github.sammynashed.emran.ui.screens.khatmahEnded(applicationContext, g.group.name, ar)

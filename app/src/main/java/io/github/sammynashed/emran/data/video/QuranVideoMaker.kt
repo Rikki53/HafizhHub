@@ -89,12 +89,15 @@ object QuranVideoMaker {
 
     const val EXPLAIN_OFF = "off"
     const val EXPLAIN_SAHEEH = "saheeh"
+    const val EXPLAIN_KEMENAG = "kemenag-id"
     val EXPLAINS = listOf(
         Explain(EXPLAIN_OFF, "بدون تفسير", "No explanation"),
         Explain("muyassar", "التفسير الميسر", "Muyassar (Arabic)", labelEn = "Tafsir Al-Muyassar"),
         Explain(TafsirLibrary.MUKHTASAR_AR, "المختصر في التفسير", "Mukhtasar (Arabic)", labelEn = "Tafsir Al-Mukhtasar"),
         Explain("jalalayn-ar", "تفسير الجلالين", "Jalalayn (Arabic)", labelEn = "Tafsir Al-Jalalayn"),
         Explain(EXPLAIN_SAHEEH, "الترجمة الإنجليزية", "Saheeh International", "Saheeh International", "Saheeh International"),
+        Explain(EXPLAIN_KEMENAG, "الترجمة الإندونيسية", "Terjemahan Kemenag", "Terjemahan Kemenag", "Terjemahan Kemenag"),
+        Explain(TafsirLibrary.MUKHTASAR_ID, "المختصر (إندونيسي)", "Al-Mukhtasar (Bahasa Indonesia)", labelEn = "Tafsir Al-Mukhtasar"),
     )
 
     class Spec(
@@ -214,6 +217,7 @@ object QuranVideoMaker {
     fun explainText(context: Context, id: String, s: Int, a: Int): String? = when (id) {
         EXPLAIN_OFF -> null
         EXPLAIN_SAHEEH -> AyahTafsir.get(context, s, a)?.translation?.takeIf { it.isNotBlank() }
+        EXPLAIN_KEMENAG -> AyahTafsir.get(context, s, a)?.translationId?.takeIf { it.isNotBlank() }
         // A surah's first entry opens with its introduction (name, aims) before "[التفسير]": keep only the tafsir.
         else -> TafsirLibrary.get(context, id, s, a)?.text?.let { t -> t.substringAfter("[التفسير]", t).trim() }?.takeIf { it.isNotBlank() }
     }
@@ -222,7 +226,7 @@ object QuranVideoMaker {
         EXPLAINS.firstOrNull { it.id == id && id != EXPLAIN_OFF }?.let { if (ar) it.labelAr else it.labelEn }
 
     /** The explanation a new user starts with: the English translation for English, Al-Muyassar for Arabic. */
-    fun defaultExplain(lang: String) = if (lang == "ar") TafsirLibrary.MUKHTASAR_AR else EXPLAIN_SAHEEH
+    fun defaultExplain(lang: String) = when (lang) { "ar" -> TafsirLibrary.MUKHTASAR_AR; "id" -> EXPLAIN_KEMENAG; else -> EXPLAIN_SAHEEH }
 
     /** Muyassar and Jalalayn are optional downloads; everything else is built in. */
     fun explainAvailable(context: Context, id: String): Boolean =

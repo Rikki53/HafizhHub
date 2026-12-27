@@ -151,9 +151,10 @@ fun AyahMeaningSheet(
                             CircularProgressIndicator(color = theme.ornament, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                         }
                     } else {
-                        if (!ar && e.translation.isNotBlank()) {
+                        val verseTranslation = if (lang == "id") e.translationId else e.translation
+                        if (!ar && verseTranslation.isNotBlank()) {
                             Text(
-                                "“${standaloneTranslation(e.translation)}”",
+                                "“${standaloneTranslation(verseTranslation)}”",
                                 color = ink, fontSize = 18.sp, lineHeight = 27.sp,
                             )
                         }
@@ -180,7 +181,8 @@ fun AyahMeaningSheet(
                         }
                         Text(
                             if (ar) editionName else buildString {
-                                if (e.translation.isNotBlank()) append("Saheeh International · ")
+                                if (lang == "id" && e.translationId.isNotBlank()) append("Terjemahan Kemenag · ")
+                                else if (e.translation.isNotBlank()) append("Saheeh International · ")
                                 append(editionName)
                             },
                             color = ink.copy(alpha = 0.45f), fontSize = 11.sp, lineHeight = 15.sp,

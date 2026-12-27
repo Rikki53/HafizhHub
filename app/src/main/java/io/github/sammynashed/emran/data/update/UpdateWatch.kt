@@ -55,7 +55,7 @@ object UpdateWatch {
         override suspend fun doWork(): Result {
             val c = applicationContext
             if (!enabled(c)) return Result.success()
-            val ar = c.getSharedPreferences("emran_settings", Context.MODE_PRIVATE).getString("current_language", "en") == "ar"
+            val ar = c.getSharedPreferences("emran_settings", Context.MODE_PRIVATE).getString("current_language", "id") == "ar"
             val r = UpdateChecker.check(c, ar)
             android.util.Log.d("UpdateWatch", "check -> $r")
             val found = r as? UpdateChecker.Result.Available ?: return Result.success()

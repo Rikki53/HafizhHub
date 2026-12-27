@@ -388,10 +388,10 @@ fun FineTuneScreen(
                             onClick = null,
                             trailing = {
                                 GlassSegmented(
-                                    options = listOf("en" to "English", "ar" to "العربية"),
+                                    options = listOf("id" to "Indonesia", "en" to "English", "ar" to "العربية"),
                                     selectedKey = lang,
                                     onSelect = { viewModel.setCurrentLanguage(it) },
-                                    modifier = Modifier.width(segW(172)),
+                                    modifier = Modifier.width(segW(246)),
                                 )
                             },
                         )

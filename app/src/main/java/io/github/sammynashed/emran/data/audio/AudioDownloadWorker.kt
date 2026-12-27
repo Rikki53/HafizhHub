@@ -35,7 +35,7 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         val total = surahs.sumOf { AudioStore.AYAH_COUNT[it - 1] }
         val done = AtomicInteger(0)
         val ar = applicationContext.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
-            .getString("current_language", "en") == "ar"
+            .getString("current_language", "id") == "ar"
         runCatching { setForeground(foreground(r, ar, 0, total)) }
         return try {
             for (s in surahs) {

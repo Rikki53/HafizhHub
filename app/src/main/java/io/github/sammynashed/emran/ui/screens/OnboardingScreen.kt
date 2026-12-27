@@ -122,7 +122,7 @@ private val ADHAN_CHOICES = listOf(
 @Composable
 fun OnboardingScreen(
     viewModel: PrayerViewModel,
-    currentLanguage: String = "en",
+    currentLanguage: String = "id",
     onLanguageSelect: (String) -> Unit = {},
     onFinished: (themePreset: String, location: LocationPreset, notificationsEnabled: Boolean, calculationMethod: String, asrSchool: String, defaultAdhanSound: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -171,10 +171,10 @@ fun OnboardingScreen(
                     label = "onboarding",
                 ) { s ->
                     when (s) {
-                        0 -> WelcomeStep(ar, onLanguageSelect)
-                        1 -> PlaceStep(ar, location) { location = it }
+                        0 -> WelcomeStep(ar, currentLanguage, onLanguageSelect)
+                        1 -> PlaceStep(ar, currentLanguage, location) { location = it }
                         2 -> ReminderStep(ar, notifications, asked, sound, { sound = it }, behavior, { behavior = it })
-                        else -> ReviewStep(ar, location, method, school, if (notifications) sound else null, { method = it }, { school = it })
+                        else -> ReviewStep(ar, currentLanguage, location, method, school, if (notifications) sound else null, { method = it }, { school = it })
                     }
                 }
             }
@@ -221,7 +221,7 @@ fun OnboardingScreen(
 // ---- 1. Welcome -------------------------------------------------------------------------------
 
 @Composable
-private fun WelcomeStep(ar: Boolean, onLanguage: (String) -> Unit) {
+private fun WelcomeStep(ar: Boolean, currentLanguage: String, onLanguage: (String) -> Unit) {
     val sky = LocalSky.current
     val haptic = LocalHapticFeedback.current
     val open = io.github.sammynashed.emran.ui.design.LocalOpenSky.current
@@ -236,8 +236,8 @@ private fun WelcomeStep(ar: Boolean, onLanguage: (String) -> Unit) {
             color = open.ink, fontSize = 20.sp, lineHeight = 29.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
         )
         Spacer(Modifier.weight(1f))
-        listOf("ar" to "العربية", "en" to "English").forEachIndexed { i, (code, name) ->
-            val on = (code == "ar") == ar
+        listOf("id" to "Bahasa Indonesia", "en" to "English", "ar" to "العربية").forEachIndexed { i, (code, name) ->
+            val on = code == currentLanguage
             if (i > 0) GlassDivider()
             Row(
                 Modifier.fillMaxWidth().pressRow({
@@ -257,10 +257,9 @@ private fun WelcomeStep(ar: Boolean, onLanguage: (String) -> Unit) {
 // ---- 2. Place ---------------------------------------------------------------------------------
 
 @Composable
-private fun PlaceStep(ar: Boolean, selected: LocationPreset?, onPick: (LocationPreset) -> Unit) {
+private fun PlaceStep(ar: Boolean, lang: String, selected: LocationPreset?, onPick: (LocationPreset) -> Unit) {
     val sky = LocalSky.current
     var query by remember { mutableStateOf("") }
-    val lang = if (ar) "ar" else "en"
     val shown = remember(query, lang) {
         if (query.isBlank()) LocationPresets.list
         else LocationPresets.list.filter { LocationPresets.getLocalizedName(it.name, lang).contains(query, ignoreCase = true) }
@@ -449,6 +448,7 @@ private fun ReminderStep(
 @Composable
 private fun ReviewStep(
     ar: Boolean,
+    lang: String,
     location: LocationPreset?,
     method: String,
     school: String,
@@ -457,7 +457,6 @@ private fun ReviewStep(
     onSchool: (String) -> Unit,
 ) {
     val sky = LocalSky.current
-    val lang = if (ar) "ar" else "en"
     var dialog by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         Header(if (ar) "كل شيء جاهز" else "You're all set", if (ar) "يمكنك تغيير أي شيء لاحقًا من الإعدادات." else "You can change any of this later in Settings.")

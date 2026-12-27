@@ -178,7 +178,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(channel)
         }
 
-        val lang = preferences.getString("current_language", "en") ?: "en"
+        val lang = preferences.getString("current_language", "id") ?: "id"
         val fullLocName = preferences.getString("location_name", "Aleppo, Syria") ?: "Aleppo, Syria"
         val localizedFullLocName = io.github.sammynashed.emran.data.LocationPresets.getLocalizedName(fullLocName, lang)
         val locName = localizedFullLocName.split(",").first().trim()
@@ -201,6 +201,22 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 }
                 title = "صلاة $prayerAr"
                 content = "حان الآن وقت صلاة $prayerAr في $locName"
+            }
+        } else if (lang == "id") {
+            if (prayerName.equals("Sunrise", ignoreCase = true)) {
+                title = "Terbit - Waktu Subuh Berakhir"
+                content = "Matahari terbit di $locName. Waktu salat Subuh telah berakhir."
+            } else {
+                val prayerId = when (prayerName) {
+                    "Fajr" -> "Subuh"
+                    "Dhuhr" -> if (io.github.sammynashed.emran.data.PrayerNames.isJumuah(java.time.LocalDate.now())) "Jumat" else "Zuhur"
+                    "Asr" -> "Asar"
+                    "Maghrib" -> "Magrib"
+                    "Isha" -> "Isya"
+                    else -> prayerName
+                }
+                title = "Salat $prayerId"
+                content = "Sekarang waktu salat $prayerId di $locName"
             }
         } else {
             if (prayerName.equals("Sunrise", ignoreCase = true)) {

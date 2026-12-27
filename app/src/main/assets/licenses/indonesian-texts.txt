@@ -1,0 +1,17 @@
+Indonesian Qur'an texts bundled in Hafizh Hub (stage 3), for offline use:
+
+1. Verse translation (assets/translation-id/): the Indonesian translation of the
+   Qur'an published by Kementerian Agama Republik Indonesia (Ministry of Religious
+   Affairs), fetched from the free EQuran.id API (https://equran.id/api/v2), which
+   credits "Ayat Al-Quran: Kementerian Agama RI" as its data source. Shown in the
+   app with the attribution "Terjemahan Kemenag".
+
+2. Tafsir (assets/tafsir/mukhtasar-id/): Al-Mukhtasar fi Tafsir al-Quran al-Karim
+   (Tafsir Center for Quranic Studies), Indonesian edition (indonesian_mokhtasar)
+   from QuranEnc.com — the same source as the bundled Arabic and English editions
+   of Al-Mukhtasar. Shown in the app with attribution to the Tafsir Center and
+   QuranEnc.com.
+
+Both are reproduced verbatim, without modification of the text (only the
+grouped-ayah number prefix of the tafsir is stripped, as in the Arabic/English
+editions). Regenerate with tools/build_indonesian_texts.py.

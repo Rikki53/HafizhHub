@@ -233,7 +233,7 @@ class MainActivity : ComponentActivity() {
                             // sub-screen it had just popped, so a tab could land on a stale screen.)
                             if (currentRoute != "home") navController.popBackStack("home", false)
                         }
-                        val tabs = remember(currentLanguage) { valleyTabs(currentLanguage == "ar") }
+                        val tabs = remember(currentLanguage) { valleyTabs(currentLanguage) }
                         SkyHost(
                             viewModel = viewModel,
                             showSky = skyScreen,

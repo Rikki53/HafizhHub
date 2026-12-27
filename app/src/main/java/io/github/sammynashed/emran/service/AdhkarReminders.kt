@@ -121,7 +121,7 @@ object AdhkarReminders {
     internal fun notify(context: Context, kind: Kind) {
         io.github.sammynashed.emran.data.HijriAdjust.ensure(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val ar = (prefs(context).getString("current_language", "en") ?: "en") == "ar"
+        val ar = (prefs(context).getString("current_language", "id") ?: "id") == "ar"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL, if (ar) "تذكير الأذكار" else "Adhkar reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {

@@ -52,7 +52,7 @@ class PrayerWidgetStateProvider(private val context: Context) {
         // Locale. The widget follows Emran's own language setting rather than the
         // device locale, and the device's 12/24-hour preference for the clock.
         val localeData = WidgetStateMapper.LocaleDomainData(
-            language = prefs.getString("current_language", "en") ?: "en",
+            language = prefs.getString("current_language", "id") ?: "id",
             use24Hour = io.github.sammynashed.emran.data.TimeFormat.is24(context)
         )
 
