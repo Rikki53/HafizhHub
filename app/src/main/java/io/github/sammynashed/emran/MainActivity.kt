@@ -662,13 +662,6 @@ class MainActivity : ComponentActivity() {
 
                                 }
 
-                                // Mini player melayang di atas navigasi (bukan di pemutar full layar).
-                                if (currentRoute != "quran_player") {
-                                    io.github.sammynashed.emran.ui.screens.MiniPlayer(
-                                        onOpen = { navController.navigate("quran_player") { launchSingleTop = true } },
-                                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (isLandscape) 16.dp else 92.dp),
-                                    )
-                                }
                                 // Catat menit dengar untuk kartu Wawasan selama murotal berbunyi.
                                 val audioNow by io.github.sammynashed.emran.data.audio.QuranAudio.state.collectAsState()
                                 LaunchedEffect(audioNow?.playing) {

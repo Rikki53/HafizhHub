@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Matrix
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
@@ -11,10 +12,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,6 +81,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,12 +105,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
 import io.github.sammynashed.emran.data.LocationPreset
 import io.github.sammynashed.emran.data.LocationPresets
 import io.github.sammynashed.emran.data.audio.Mp3Catalog
 import io.github.sammynashed.emran.data.audio.Mp3Quran
 import io.github.sammynashed.emran.data.audio.NatureSounds
+import io.github.sammynashed.emran.data.video.VideoBackgrounds
 import io.github.sammynashed.emran.service.AdhanPolicy
 import io.github.sammynashed.emran.ui.design.GlassDivider
 import io.github.sammynashed.emran.ui.design.GlassSegmented
@@ -116,6 +129,7 @@ import io.github.sammynashed.emran.ui.design.glassEntrance
 import io.github.sammynashed.emran.ui.design.pressRow
 import io.github.sammynashed.emran.ui.localization.Text
 import io.github.sammynashed.emran.ui.viewmodel.PrayerViewModel
+import kotlinx.coroutines.launch
 
 private const val STEPS = 8
 
@@ -133,15 +147,55 @@ private val ADHAN_CHOICES = listOf(
 private fun onboardingPrefs(context: Context) =
     context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
 
+// Status izin dibaca ulang dari sistem tiap masuk langkah dan tiap kembali ke
+// aplikasi, supaya izin yang sudah diberikan tidak pernah diminta lagi.
+private fun notificationsGranted(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+private fun locationGranted(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+private fun batteryUnrestricted(context: Context): Boolean {
+    val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    return pm?.isIgnoringBatteryOptimizations(context.packageName) == true
+}
+
+/** Tiga bahasa aplikasi; Indonesia bawaan terpilih, sisanya mengikuti pilihan tersimpan. */
+private class LanguageChoice(val code: String, val label: String, val desc: String)
+private val LANGUAGE_CHOICES = listOf(
+    LanguageChoice("id", "Bahasa Indonesia", "Semua tulisan memakai Bahasa Indonesia"),
+    LanguageChoice("en", "English", "Semua tulisan memakai Bahasa Inggris"),
+    LanguageChoice("ar", "العربية", "Semua tulisan memakai Bahasa Arab"),
+)
+
+/**
+ * Delapan suara latar dipetakan ke empat klip alam CC0 yang ada
+ * (hujan/laut/hutan/langit di VideoBackgrounds.NATURE), yang paling dekat:
+ * petir ikut hujan, sungai dan api perapian ikut hutan (air terjun dan api
+ * unggun), angin dan malam ikut langit.
+ */
+private fun clipForNature(soundId: String?): VideoBackgrounds.Clip? {
+    val clipId = when (soundId) {
+        "rain", "thunder" -> "alam-hujan"
+        "waves" -> "alam-laut"
+        "forest", "river", "fire" -> "alam-hutan"
+        "wind", "night" -> "alam-langit"
+        else -> return null
+    }
+    return VideoBackgrounds.NATURE.firstOrNull { it.id == clipId }
+}
+
 /**
  * Pemakaian pertama: delapan langkah tenang di langit dan kaca yang sama dengan
  * seluruh aplikasi, semua bahasa Indonesia untuk ibu-ibu.
- *   1. Bahasa Indonesia dan Mode Sederhana.
+ *   1. Bahasa (Indonesia bawaan, English, العربية) dan Mode Sederhana.
  *   2. Izin lokasi untuk jadwal salat dan kiblat, metode Kemenag; boleh dilewati
  *      (sementara Jakarta) atau pilih kota sendiri.
  *   3. Gaya azan: izin notifikasi, suara azan, dan cara azan sampai.
  *   4. Qari favorit dari katalog MP3Quran (avatar inisial, bukan foto).
- *   5. Suara latar alam, dengan contoh bunyi dan latar yang berubah warna.
+ *   5. Suara latar alam di atas video alam layar penuh, dengan contoh bunyi.
  *   6. Target dengar harian.
  *   7. Pengingat konsistensi, boleh dilewati.
  *   8. Izin baterai, terakhir, supaya azan tidak dimatikan HP.
@@ -162,21 +216,44 @@ fun OnboardingScreen(
     val haptic = LocalHapticFeedback.current
     val prefs = remember(context) { onboardingPrefs(context) }
 
-    var step by remember { mutableIntStateOf(0) }
-    var location by remember { mutableStateOf<LocationPreset?>(null) }
-    var sound by remember { mutableStateOf("default") }
+    // rememberSaveable: putar layar / proses dibuat ulang tidak mengulang
+    // onboarding dari awal dan tidak meminta izin yang sama dua kali.
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var location by rememberSaveable(
+        saver = listSaver<LocationPreset?, Any>(
+            save = { if (it == null) emptyList() else listOf(it.name, it.latitude, it.longitude, it.zoneId) },
+            restore = {
+                if (it.size < 4) null
+                else LocationPreset(it[0] as String, it[1] as Double, it[2] as Double, it[3] as String)
+            },
+        ),
+    ) { mutableStateOf<LocationPreset?>(null) }
+    var sound by rememberSaveable { mutableStateOf("default") }
     // Cara azan sampai: ikuti HP (bawaan), siang tenang, atau bangunkan untuk Subuh.
-    var behavior by remember { mutableStateOf("phone") }
-    var notifications by remember {
-        mutableStateOf(
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
-        )
-    }
-    var asked by remember { mutableStateOf(false) }
+    var behavior by rememberSaveable { mutableStateOf("phone") }
+    var notifications by remember { mutableStateOf(notificationsGranted(context)) }
+    // Izin notifikasi cukup diminta sekali selama onboarding, walau aplikasi
+    // ditutup di tengah jalan: tandanya disimpan, bukan hanya di ingatan.
+    var asked by remember { mutableStateOf(prefs.getBoolean("onboarding_notif_asked", false)) }
+    // Penjaga klik ganda/recomposition: launcher izin tidak pernah dipicu dua kali.
+    var askingNotifications by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        notifications = ok
+        askingNotifications = false
+        notifications = ok || notificationsGranted(context)
         asked = true
+        prefs.edit().putBoolean("onboarding_notif_asked", true).apply()
+    }
+    // Kembali dari pengaturan sistem / dialog izin: baca ulang statusnya,
+    // jangan tampilkan permintaan untuk izin yang ternyata sudah diberikan.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                notifications = notificationsGranted(context)
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     var favQari by remember {
@@ -208,8 +285,38 @@ fun OnboardingScreen(
         prefs.edit().putBoolean("reminder_consistency", on).apply()
     }
 
+    // Latar video langkah suara latar: klip CC0 diunduh sekali saat suaranya
+    // dipilih (mekanisme VideoBackgrounds.download yang sama dengan layar
+    // video Al-Qur'an), lalu diputar bisu berulang di belakang langkah itu.
+    // Unduhan jalan di scope layar ini, bukan terikat langkah, supaya pindah
+    // langkah di tengah unduhan tidak membatalkannya dan tidak mengunduh ulang.
+    val scope = rememberCoroutineScope()
+    val selectedNatureClip = clipForNature(natureId)
+    var natureDlFor by remember { mutableStateOf<String?>(null) }
+    var natureDlProgress by remember { mutableStateOf(0f) }
+    var natureDlFailedFor by remember { mutableStateOf<String?>(null) }
+    var natureClipVersion by remember { mutableIntStateOf(0) }
+    var natureRetry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(step, selectedNatureClip?.id, natureRetry) {
+        val clip = selectedNatureClip ?: return@LaunchedEffect
+        if (step != 4 || clip.isReady(context) || natureDlFor == clip.id) return@LaunchedEffect
+        natureDlFor = clip.id
+        natureDlProgress = 0f
+        natureDlFailedFor = null
+        scope.launch {
+            val ok = VideoBackgrounds.download(context.applicationContext, clip) { progress ->
+                if (natureDlFor == clip.id) natureDlProgress = progress
+            }
+            if (natureDlFor == clip.id) natureDlFor = null
+            if (ok) natureClipVersion++ else natureDlFailedFor = clip.id
+        }
+    }
+
     // Katalog qari baru diambil saat langkahnya tiba, sekali saja.
+    // Sekalian baca ulang izin notifikasi tiap masuk langkah: yang sudah
+    // diberikan langsung tampil sebagai beres, tanpa permintaan lagi.
     LaunchedEffect(step) {
+        notifications = notificationsGranted(context)
         if (step == 3 && qariCatalog == null && !qariLoading) {
             qariLoading = true
             qariCatalog = runCatching { Mp3Quran.reciters(context) }.getOrNull()
@@ -224,6 +331,18 @@ fun OnboardingScreen(
     val minute = floatArrayOf(405f, 480f, 570f, 660f, 790f, 905f, 1035f, 1210f)[step]
     val scenes = io.github.sammynashed.emran.ui.design.ValleyScene.Companion
     SkyHost(viewModel = viewModel, modifier = modifier, scene = if (step == 0 || step == STEPS - 1) scenes.Today else scenes.Setup, minute = minute) {
+        Box(Modifier.fillMaxSize()) {
+            // Langkah suara latar ala Quranify: video alam layar penuh di belakang
+            // semuanya (bilah atas dan tombol Lanjutkan ikut di atas video),
+            // tanpa kartu/kotak kaca. Muncul/hilang dengan fade lembut Emran.
+            AnimatedVisibility(
+                visible = step == 4,
+                modifier = Modifier.fillMaxSize(),
+                enter = fadeIn(tween(420)),
+                exit = fadeOut(tween(300)),
+            ) {
+                NatureVideoBackdrop(natureId, natureClipVersion, Modifier.fillMaxSize())
+            }
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = Space.screen),
         ) {
@@ -239,13 +358,19 @@ fun OnboardingScreen(
                     label = "onboarding",
                 ) { s ->
                     when (s) {
-                        0 -> WelcomeStep(onLanguageSelect)
+                        0 -> WelcomeStep(currentLanguage, onLanguageSelect)
                         1 -> PlaceStep(location) { location = it }
                         2 -> ReminderStep(notifications, asked, sound, { sound = it }, behavior, { behavior = it })
                         3 -> QariStep(qariCatalog, qariLoading, favQari) { code ->
                             saveFav(if (code in favQari) favQari - code else favQari + code)
                         }
-                        4 -> NatureStep(natureId, ::saveNature)
+                        4 -> NatureStep(
+                            natureId, ::saveNature,
+                            downloading = selectedNatureClip != null && natureDlFor == selectedNatureClip.id,
+                            downloadProgress = natureDlProgress,
+                            downloadFailed = selectedNatureClip != null && natureDlFailedFor == selectedNatureClip.id,
+                            onRetryDownload = { natureDlFailedFor = null; natureRetry++ },
+                        )
                         5 -> GoalStep(goalMinutes, ::saveGoal)
                         6 -> ConsistencyStep(reminder, goalMinutes, ::saveReminder)
                         else -> BatteryStep(location, favQari.size, goalMinutes)
@@ -267,7 +392,17 @@ fun OnboardingScreen(
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     if (toAllow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        // Cek dulu sebelum meminta: sudah diberikan = langsung
+                        // lanjut tanpa dialog; sedang meminta / sudah pernah
+                        // diminta = jangan picu launcher lagi.
+                        when {
+                            notificationsGranted(context) -> { notifications = true; step += 1 }
+                            askingNotifications || asked -> Unit
+                            else -> {
+                                askingNotifications = true
+                                ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        }
                     } else if (last) {
                         NatureSounds.stop()
                         // Simpan sekali lagi, termasuk bawaan yang tidak pernah disentuh.
@@ -296,11 +431,17 @@ fun OnboardingScreen(
                             location = LocationPresets.list.firstOrNull { it.name.startsWith("Jakarta") }
                             step += 1
                         }
-                        toAllow -> QuietAction("Nanti saja") { step += 1 }
+                        toAllow -> QuietAction("Nanti saja") {
+                            // Dilewati = jangan ditanya lagi di onboarding ini.
+                            asked = true
+                            prefs.edit().putBoolean("onboarding_notif_asked", true).apply()
+                            step += 1
+                        }
                         step == 3 || step == 4 -> QuietAction("Lewati dulu") { step += 1 }
                         step == 6 -> QuietAction("Lewati dulu") { saveReminder(false); step += 1 }
                     }
                 }
+            }
             }
         }
     }
@@ -348,15 +489,19 @@ private fun OnboardingTopBar(step: Int, onBack: (() -> Unit)?) {
     }
 }
 
-// ---- 1. Bahasa Indonesia + Mode Sederhana ------------------------------------------------------
+// ---- 1. Bahasa + Mode Sederhana ------------------------------------------------------
 
 @Composable
-private fun WelcomeStep(onLanguage: (String) -> Unit) {
+private fun WelcomeStep(currentLanguage: String, onLanguage: (String) -> Unit) {
     val sky = LocalSky.current
     val open = LocalOpenSky.current
     val context = LocalContext.current
-    // Aplikasi ini berbahasa Indonesia; tetapkan sejak langkah pertama.
-    LaunchedEffect(Unit) { onLanguage("id") }
+    val haptic = LocalHapticFeedback.current
+    // Bahasa Indonesia bawaan terpilih; pilihan lain yang sudah tersimpan
+    // (current_language di PrayerViewModel) ditampilkan apa adanya.
+    // Ketuk pilihan langsung mengganti bahasa aplikasi lewat onLanguage,
+    // yang menyimpan current_language dan mengganti LocalAppLanguage.
+    val selectedLanguage = currentLanguage.takeIf { code -> LANGUAGE_CHOICES.any { it.code == code } } ?: "id"
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(18.dp))
         Text(
@@ -374,18 +519,35 @@ private fun WelcomeStep(onLanguage: (String) -> Unit) {
             "Bahasa", color = sky.inkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 6.dp, bottom = 4.dp),
         )
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text("Bahasa Indonesia", color = sky.ink, fontSize = 22.sp, fontWeight = FontWeight.Light, maxLines = 1)
-                Text(
-                    "Semua tulisan memakai Bahasa Indonesia",
-                    color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 2,
-                )
+        LANGUAGE_CHOICES.forEachIndexed { index, choice ->
+            val on = choice.code == selectedLanguage
+            Row(
+                Modifier.fillMaxWidth().pressRow({
+                    if (!on) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onLanguage(choice.code)
+                    }
+                }).heightIn(min = 58.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        choice.label,
+                        color = if (on) sky.ink else sky.inkSoft,
+                        fontSize = 21.sp, lineHeight = 26.sp,
+                        fontWeight = if (on) FontWeight.Medium else FontWeight.Light,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        choice.desc,
+                        color = sky.inkSoft, fontSize = 13.5.sp, lineHeight = 18.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (on) Icon(Icons.Default.Check, "Terpilih", tint = sky.ink, modifier = Modifier.size(24.dp))
+                else Spacer(Modifier.size(24.dp))
             }
-            Icon(Icons.Default.Check, null, tint = sky.ink, modifier = Modifier.size(24.dp))
+            if (index < LANGUAGE_CHOICES.lastIndex) GlassDivider()
         }
         GlassDivider()
         // Mode Sederhana ditawarkan sejak awal: tulisan lebih besar, menu seperlunya saja.
@@ -421,6 +583,21 @@ private fun WelcomeStep(onLanguage: (String) -> Unit) {
 @Composable
 private fun PlaceStep(selected: LocationPreset?, onPick: (LocationPreset) -> Unit) {
     val sky = LocalSky.current
+    val context = LocalContext.current
+    // Cek izin lokasi saat masuk langkah dan saat kembali ke aplikasi:
+    // yang sudah diberikan tidak diminta lagi (tombol di bawah langsung
+    // memakai lokasi tanpa dialog izin), langkah ini tinggal memilih kota.
+    var locGranted by remember { mutableStateOf(locationGranted(context)) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                locGranted = locationGranted(context)
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     var query by remember { mutableStateOf("") }
     val shown = remember(query) {
         if (query.isBlank()) LocationPresets.list
@@ -433,6 +610,13 @@ private fun PlaceStep(selected: LocationPreset?, onPick: (LocationPreset) -> Uni
             compact = true,
         )
         CurrentLocationButton(lang = "id", onLocationResolved = onPick)
+        if (locGranted) {
+            Text(
+                "Izin lokasi sudah diberikan, jadi tidak ditanya lagi.",
+                color = sky.inkSoft, fontSize = 13.sp, lineHeight = 18.sp,
+                modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp),
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Text(
             "Atau pilih kota sendiri",
@@ -807,26 +991,108 @@ private fun natureColors(id: String?): Pair<Color, Color> = when (id) {
     else -> Color(0xFF33566E) to Color(0xFF16283A)
 }
 
+/**
+ * Latar video alam layar penuh untuk langkah suara latar, pola yang sama
+ * dengan pratinjau QuranVideoScreen: ExoPlayer media3 bisu dan berulang,
+ * ditempel ke TextureView dengan potong-tengah (centre-crop). Klip yang
+ * belum terunduh / gagal diputar jatuh ke gradien warna suara yang sama
+ * seperti sebelumnya. Player dilepas saat langkah ini ditinggalkan.
+ */
 @Composable
-private fun NatureStep(selectedId: String?, onPick: (String?) -> Unit) {
+private fun NatureVideoBackdrop(soundId: String?, clipVersion: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val (topTarget, bottomTarget) = natureColors(selectedId)
+    val clip = clipForNature(soundId)
+    val (topTarget, bottomTarget) = natureColors(soundId)
     val top by animateColorAsState(topTarget, tween(420), label = "natureTop")
     val bottom by animateColorAsState(bottomTarget, tween(420), label = "natureBottom")
+    var playerErrorFor by remember { mutableStateOf<String?>(null) }
+    val currentClipId by rememberUpdatedState(clip?.id)
+    val player = remember {
+        ExoPlayer.Builder(context).build().apply {
+            repeatMode = Player.REPEAT_MODE_ONE
+            volume = 0f
+        }
+    }
+    val textureView = remember { TextureView(context) }
+    DisposableEffect(player, textureView) {
+        attachNatureVideo(player, textureView) { playerErrorFor = currentClipId }
+        onDispose {
+            player.clearVideoTextureView(textureView)
+            player.release()
+        }
+    }
+    LaunchedEffect(clip?.id, clipVersion) {
+        if (clip == null || !clip.isReady(context)) {
+            player.stop()
+            player.clearMediaItems()
+            return@LaunchedEffect
+        }
+        playerErrorFor = null
+        player.setMediaItem(MediaItem.fromUri(clip.uri(context)))
+        player.volume = 0f
+        player.prepare()
+        player.play()
+    }
+    Box(modifier.background(Brush.verticalGradient(listOf(top, bottom)))) {
+        if (clip != null && clip.isReady(context) && playerErrorFor != clip.id) {
+            AndroidView(factory = { textureView }, modifier = Modifier.fillMaxSize())
+        }
+        // Scrim tipis atas-bawah supaya judul, ikon, dan tombol tetap terbaca
+        // di atas video terang sekalipun; tengahnya dibiarkan jernih.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.38f),
+                    0.32f to Color.Transparent,
+                    0.62f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = 0.48f),
+                ),
+            ),
+        )
+    }
+}
+
+/** Tempel [player] ke [view] memenuhi layar seperti centre-crop; pola attachCropped QuranVideoScreen. */
+private fun attachNatureVideo(player: ExoPlayer, view: TextureView, onError: () -> Unit) {
+    player.setVideoTextureView(view)
+    fun apply(size: VideoSize) {
+        val vw = view.width.toFloat(); val vh = view.height.toFloat()
+        if (size.width == 0 || size.height == 0 || vw == 0f || vh == 0f) return
+        val videoAspect = size.width * size.pixelWidthHeightRatio / size.height
+        val viewAspect = vw / vh
+        val (sx, sy) = if (videoAspect > viewAspect) (videoAspect / viewAspect) to 1f else 1f to (viewAspect / videoAspect)
+        view.setTransform(Matrix().apply { setScale(sx, sy, vw / 2f, vh / 2f) })
+    }
+    player.addListener(object : Player.Listener {
+        override fun onVideoSizeChanged(videoSize: VideoSize) = apply(videoSize)
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) = onError()
+    })
+    view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> apply(player.videoSize) }
+}
+
+@Composable
+private fun NatureStep(
+    selectedId: String?,
+    onPick: (String?) -> Unit,
+    downloading: Boolean,
+    downloadProgress: Float,
+    downloadFailed: Boolean,
+    onRetryDownload: () -> Unit,
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     // Contoh bunyi berhenti saat meninggalkan langkah ini; pilihannya tetap tersimpan.
     DisposableEffect(Unit) { onDispose { NatureSounds.stop() } }
 
+    // Tanpa kartu/kotak kaca: judul, ikon lingkaran, dan teks langsung di
+    // atas video layar penuh (NatureVideoBackdrop di belakang layar ini).
     Column(
-        Modifier.fillMaxSize().glassEntrance(0).clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(top.copy(alpha = 0.88f), bottom.copy(alpha = 0.94f))))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
-            .padding(horizontal = 20.dp, vertical = 22.dp),
+        Modifier.fillMaxSize().glassEntrance(0).padding(horizontal = 4.dp, vertical = 8.dp),
     ) {
         Text("Suara latar", color = Color.White, fontSize = 34.sp, lineHeight = 42.sp, fontWeight = FontWeight.Light, maxLines = 2)
         Text(
             "Teman murotal: hujan, ombak, dan suara alam lain. Ketuk ikon untuk mendengar contohnya, latarnya ikut berubah.",
-            color = Color.White.copy(alpha = 0.90f), fontSize = 15.5.sp, lineHeight = 22.sp,
+            color = Color.White.copy(alpha = 0.92f), fontSize = 15.5.sp, lineHeight = 22.sp,
             modifier = Modifier.padding(top = 6.dp),
         )
         Spacer(Modifier.weight(1f))
@@ -837,12 +1103,18 @@ private fun NatureStep(selectedId: String?, onPick: (String?) -> Unit) {
                     Column(
                         Modifier.weight(1f).pressRow({
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (on) {
-                                NatureSounds.stop()
-                                onPick(null)
-                            } else {
-                                NatureSounds.play(context, sound)
-                                onPick(sound.id)
+                            when {
+                                // Latar gagal diunduh: ketuk lagi ikon yang sama
+                                // untuk mencoba unduh lagi, bukan mematikan suara.
+                                on && downloadFailed -> onRetryDownload()
+                                on -> {
+                                    NatureSounds.stop()
+                                    onPick(null)
+                                }
+                                else -> {
+                                    NatureSounds.play(context, sound)
+                                    onPick(sound.id)
+                                }
                             }
                         }, corner = 20.dp).padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -855,7 +1127,7 @@ private fun NatureStep(selectedId: String?, onPick: (String?) -> Unit) {
                         ) {
                             Icon(
                                 natureIcon(sound.id), sound.nameId,
-                                tint = if (on) bottom else Color.White,
+                                tint = if (on) natureColors(sound.id).second else Color.White,
                                 modifier = Modifier.size(28.dp),
                             )
                         }
@@ -874,9 +1146,15 @@ private fun NatureStep(selectedId: String?, onPick: (String?) -> Unit) {
         Spacer(Modifier.weight(1f))
         val chosen = NatureSounds.ALL.firstOrNull { it.id == selectedId }
         Text(
-            if (chosen != null) "Pilihan Anda: ${chosen.nameId}. Akan berbunyi bersama murotal."
-            else "Belum ada suara latar yang dipilih.",
-            color = Color.White.copy(alpha = 0.92f), fontSize = 14.5.sp, lineHeight = 20.sp,
+            when {
+                chosen != null && downloading ->
+                    "Mengunduh latar ${chosen.nameId}… ${(downloadProgress * 100).toInt().coerceIn(0, 100)}%"
+                chosen != null && downloadFailed ->
+                    "Latar ${chosen.nameId} belum bisa diunduh. Periksa internet, lalu ketuk lagi ikonnya. Suaranya tetap berbunyi."
+                chosen != null -> "Pilihan Anda: ${chosen.nameId}. Akan berbunyi bersama murotal."
+                else -> "Belum ada suara latar yang dipilih."
+            },
+            color = Color.White.copy(alpha = 0.94f), fontSize = 14.5.sp, lineHeight = 20.sp,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         if (chosen != null) {
@@ -1047,13 +1325,47 @@ private fun ConsistencyStep(on: Boolean, goalMinutes: Int, onChange: (Boolean) -
 private fun BatteryStep(location: LocationPreset?, favCount: Int, goalMinutes: Int) {
     val sky = LocalSky.current
     val context = LocalContext.current
-    fun unrestricted(): Boolean {
-        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        return pm?.isIgnoringBatteryOptimizations(context.packageName) == true
-    }
-    var done by remember { mutableStateOf(unrestricted()) }
+    val prefs = remember(context) { onboardingPrefs(context) }
+    // Sudah diizinkan = permintaan tidak ditampilkan lagi, tinggal ringkasan
+    // dan tombol Mulai. Status dibaca ulang saat masuk langkah dan saat
+    // kembali dari pengaturan sistem.
+    var done by remember { mutableStateOf(batteryUnrestricted(context)) }
+    // Cukup diminta sekali selama onboarding (tandanya disimpan), dan
+    // launcher tidak dipicu dua kali oleh klik ganda.
+    var askedBattery by remember { mutableStateOf(prefs.getBoolean("onboarding_battery_asked", false)) }
+    var askingBattery by remember { mutableStateOf(false) }
     val askBattery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        done = unrestricted()
+        askingBattery = false
+        done = batteryUnrestricted(context)
+        askedBattery = true
+        prefs.edit().putBoolean("onboarding_battery_asked", true).apply()
+    }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                done = batteryUnrestricted(context)
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    fun launchBatteryRequest() {
+        if (done || askedBattery || askingBattery) return
+        if (batteryUnrestricted(context)) { done = true; return }
+        askingBattery = true
+        runCatching {
+            askBattery.launch(
+                Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:${context.packageName}"),
+                ),
+            )
+        }.onFailure {
+            runCatching {
+                askBattery.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }.onFailure { askingBattery = false }
+        }
     }
     Column(Modifier.fillMaxSize()) {
         Header(
@@ -1079,28 +1391,20 @@ private fun BatteryStep(location: LocationPreset?, favCount: Int, goalMinutes: I
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (done) "Sudah diizinkan. Azan dan murotal aman."
-                    else "HP akan bertanya. Pilih Izinkan.",
+                    when {
+                        done -> "Sudah diizinkan. Azan dan murotal aman."
+                        askedBattery -> "Belum diizinkan. Tidak ditanya lagi di sini; bisa diatur nanti di Pengaturan."
+                        else -> "HP akan bertanya. Pilih Izinkan."
+                    },
                     color = sky.inkSoft, fontSize = 15.sp, lineHeight = 21.sp,
                 )
-                if (!done) {
+                if (!done && !askedBattery) {
                     Spacer(Modifier.height(16.dp))
                     Box(
                         Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(27.dp))
                             .background(Color.White)
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                                runCatching {
-                                    askBattery.launch(
-                                        Intent(
-                                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                            Uri.parse("package:${context.packageName}"),
-                                        ),
-                                    )
-                                }.onFailure {
-                                    runCatching {
-                                        askBattery.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                                    }
-                                }
+                                launchBatteryRequest()
                             }
                             .padding(horizontal = 20.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center,
