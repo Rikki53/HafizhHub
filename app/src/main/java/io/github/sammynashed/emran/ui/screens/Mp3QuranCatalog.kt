@@ -15,13 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
@@ -38,14 +35,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.sammynashed.emran.data.QariPhotos
 import io.github.sammynashed.emran.data.audio.AudioDownloadWorker
 import io.github.sammynashed.emran.data.audio.AudioStore
 import io.github.sammynashed.emran.data.audio.Mp3Quran
@@ -61,10 +57,14 @@ import io.github.sammynashed.emran.ui.localization.Text
 import kotlinx.coroutines.launch
 
 /**
- * Katalog qari MP3Quran di bawah 11 qari bawaan, di layar Qari yang sama: cari nama,
- * dengar pratinjau Al-Fatihah (streaming), ketuk untuk memilih. Qari terpilih menjadi
- * qari aplikasi seperti qari bawaan — surah diputar streaming, atau diunduh per surah
- * untuk didengar tanpa internet. Daftarnya di-cache lokal oleh [Mp3Quran].
+ * Katalog qari MP3Quran di bawah qari bawaan, di layar Qari yang sama: dengar
+ * pratinjau Al-Fatihah (streaming), ketuk untuk membuka detail/memilih. Pencarian
+ * qari hanya satu, di bagian atas halaman Qari — katalog ini tidak punya kolom
+ * cari sendiri. Hanya qari berfoto yang ditampilkan di sini (avatar generik
+ * disembunyikan dari tampilan; data audionya tidak dihapus). Qari terpilih
+ * menjadi qari aplikasi seperti qari bawaan — surah diputar streaming dulu,
+ * unduh per surah hanya opsi untuk didengar tanpa internet. Daftarnya di-cache
+ * lokal oleh [Mp3Quran].
  */
 @Composable
 fun Mp3QuranCatalog(
@@ -94,7 +94,6 @@ fun Mp3QuranCatalog(
     var errorNote by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
-    var query by remember { mutableStateOf("") }
     var limit by remember { mutableIntStateOf(50) }
     var busyCode by remember { mutableStateOf<String?>(null) }
     var pickFor by remember { mutableStateOf<Pair<Mp3Reciter, List<Mp3Recitation>>?>(null) }
@@ -154,7 +153,7 @@ fun Mp3QuranCatalog(
         }
     }
 
-    Column(Modifier.fillMaxWidth().glassEntrance(2)) {
+    Column(Modifier.fillMaxWidth().glassEntrance(7)) {
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.12f)))
         Spacer(Modifier.height(14.dp))
@@ -164,9 +163,9 @@ fun Mp3QuranCatalog(
         )
         Text(
             t(
-                "مئات القرّاء للبثّ أو التنزيل. الإنترنت هنا للتلاوة فقط: بلا حساب وبلا تتبّع، وبياناتك تبقى على هاتفك.",
-                "Hundreds more voices. Tap a name to choose, tap play to hear a sample. Stream, or download per surah.",
-                "Ratusan qari tambahan. Ketuk nama untuk memilih, ketuk tombol putar untuk mendengar contohnya. Bisa didengar langsung atau diunduh per surah.",
+                "قرّاء بصورهم للبثّ أولًا، والتنزيل خيار فقط. الإنترنت هنا للتلاوة فقط: بلا حساب وبلا تتبّع، وبياناتك تبقى على هاتفك.",
+                "Reciters with photos, streaming first; downloading is only an option. Tap a name to open, tap play to hear a sample.",
+                "Qari berfoto dari katalog MP3Quran. Ketuk nama untuk membuka detailnya, ketuk tombol putar untuk mendengar contohnya. Diputar streaming dulu; unduh hanya opsi untuk tanpa internet.",
             ),
             color = inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
@@ -176,7 +175,7 @@ fun Mp3QuranCatalog(
         val chosenMp3 = remember(chosenId, changes) {
             if (chosenId.startsWith("mp3quran_")) Reciters.byId(context, chosenId) else null
         }
-        if (chosenMp3 != null) {
+        if (chosenMp3 != null && QariPhotos.hasPhoto(chosenMp3.en)) {
             val surahsHere = remember(changes, chosenMp3) { AudioStore.installedSurahs(context, chosenMp3.id).size }
             val progressFlow = remember(chosenMp3) { AudioDownloadWorker.progress(context, chosenMp3) }
             val progress by progressFlow.collectAsState(initial = null)
@@ -193,39 +192,6 @@ fun Mp3QuranCatalog(
             ReciterStorage(chosenMp3, ar, surahsHere, progress, onWhole = { onWhole(chosenMp3) }, onDelete = { onDelete(chosenMp3) })
             Spacer(Modifier.height(6.dp))
         }
-
-        // Cari nama qari (Latin atau Arab).
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(ink.copy(alpha = 0.07f)).padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.Search, null, tint = inkSoft, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text(
-                        t("ابحث عن قارئ…", "Search a reciter…", "Cari nama qari…"),
-                        color = inkSoft, fontSize = 16.sp,
-                    )
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it; limit = 50 },
-                    singleLine = true,
-                    textStyle = TextStyle(color = ink, fontSize = 16.sp),
-                    cursorBrush = SolidColor(ink),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (query.isNotEmpty()) {
-                Icon(
-                    Icons.Filled.Close, t("مسح", "Clear", "Bersihkan"), tint = inkSoft,
-                    modifier = Modifier.size(20.dp).clickable { query = "" },
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
 
         when {
             reciters == null && !failed -> Row(
@@ -255,11 +221,11 @@ fun Mp3QuranCatalog(
             }
             else -> {
                 val all = reciters.orEmpty()
-                val shown = all.filter {
-                    query.isBlank() || it.nameLatin.contains(query, ignoreCase = true) || it.nameAr.contains(query)
-                }
+                // Hanya qari berfoto yang tampil; sisanya (avatar generik) disembunyikan
+                // dari tampilan saja, data audionya tetap ada di katalog.
+                val shown = all.filter { QariPhotos.hasPhoto(it.nameLatin) }
                 Text(
-                    t("${shown.size} قارئًا", "${shown.size} reciters", "${shown.size} qari"),
+                    t("${shown.size} قارئًا بصورهم", "${shown.size} reciters with photos", "${shown.size} qari berfoto"),
                     color = inkSoft, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp),
                 )
                 if (fromFallback || errorNote != null) {
@@ -287,11 +253,12 @@ fun Mp3QuranCatalog(
                         Text(t("حاول مجددًا", "Try again", "Coba ambil lagi"), color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                shown.take(limit).forEach { reciter ->
+                shown.take(limit).forEachIndexed { rowIndex, reciter ->
                     val isChosen = chosenMp3 != null &&
                         chosenId.startsWith("mp3quran_" + reciter.code.replace('-', '_') + "_")
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                        Modifier.glassEntrance(rowIndex.coerceAtMost(8))
+                            .fillMaxWidth().heightIn(min = 64.dp)
                             .clickable { if (onOpenDetail != null) onOpenDetail(reciter) else pick(reciter, preview = false) }
                             .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -316,23 +283,6 @@ fun Mp3QuranCatalog(
                                 if (ar) reciter.nameAr else reciter.nameLatin,
                                 color = ink, fontSize = 17.sp, lineHeight = 23.sp,
                                 fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium,
-                            )
-                            Text(
-                                when {
-                                    busyCode == reciter.code ->
-                                        t("جارٍ التحميل…", "Loading…", "Memuat…")
-                                    isChosen ->
-                                        t("قارئك", "Your reciter", "Qari Anda")
-                                    reciter.recitationCount > 1 ->
-                                        t(
-                                            "${reciter.recitationCount} روايات · بثّ أو تنزيل لكل سورة",
-                                            "${reciter.recitationCount} recitations · stream or download per surah",
-                                            "${reciter.recitationCount} riwayat/gaya · streaming atau unduh per surah",
-                                        )
-                                    else ->
-                                        t("بثّ أو تنزيل لكل سورة", "Stream or download per surah", "Streaming atau unduh per surah")
-                                },
-                                color = inkSoft, fontSize = 13.sp, lineHeight = 18.sp,
                             )
                         }
                         if (isChosen) Icon(Icons.Filled.Check, contentDescription = null, tint = ink)

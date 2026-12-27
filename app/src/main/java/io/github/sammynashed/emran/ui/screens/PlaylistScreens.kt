@@ -1,7 +1,17 @@
 package io.github.sammynashed.emran.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -66,11 +77,17 @@ import io.github.sammynashed.emran.data.audio.PlaylistEntry
 import io.github.sammynashed.emran.data.audio.Playlists
 import io.github.sammynashed.emran.data.audio.ResolvedEntry
 import io.github.sammynashed.emran.data.repository.QuranRepository
+import io.github.sammynashed.emran.ui.design.Brand
 import io.github.sammynashed.emran.ui.design.GlassIconButton
+import io.github.sammynashed.emran.ui.design.InnerPage
 import io.github.sammynashed.emran.ui.design.LocalSky
+import io.github.sammynashed.emran.ui.design.PrimaryButton
+import io.github.sammynashed.emran.ui.design.Radius
 import io.github.sammynashed.emran.ui.design.ScreenHeader
+import io.github.sammynashed.emran.ui.design.SkyState
 import io.github.sammynashed.emran.ui.design.Space
 import io.github.sammynashed.emran.ui.design.glassEntrance
+import io.github.sammynashed.emran.ui.design.pressRow
 import io.github.sammynashed.emran.ui.localization.Text
 import kotlinx.coroutines.launch
 
@@ -80,14 +97,25 @@ import kotlinx.coroutines.launch
  * tombol besar untuk ibu-ibu. Isi daftar ada di [Playlists].
  */
 
-/** Warna sampul tiap daftar: gradasi alam yang tenang, teks putih di atasnya. */
-private fun coverColors(id: String): Pair<Color, Color> = when (id) {
-    "favorit" -> Color(0xFF7A3B4F) to Color(0xFFC26D8A)
-    "fokus-kerja" -> Color(0xFF1E4D4A) to Color(0xFF3E8E7E)
-    "bacaan-terindah" -> Color(0xFF2C3E6B) to Color(0xFF6A7FBF)
-    "mode-tidur" -> Color(0xFF232946) to Color(0xFF4A4E7A)
-    "doa-ruqyah" -> Color(0xFF4A5D23) to Color(0xFF8AA65A)
-    else -> Color(0xFF5B3A5E) to Color(0xFF9A6BA0) // penuh penghayatan
+/** Pelambatan yang sama dengan dorongan layar aplikasi (NavEase). */
+private val PlaylistNavEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+/**
+ * Warna sampul tiap daftar, diturunkan dari langit hidup saat ini (LocalSky)
+ * dan warna merek Emran — bukan palet gradasi asing. Tiap daftar mengambil
+ * pasangan langit yang berbeda, digelapkan ke arah ground agar tulisan putih
+ * tetap terbaca di siang hari sekalipun. Satu tema dengan seluruh aplikasi.
+ */
+private fun coverColors(id: String, sky: SkyState): Pair<Color, Color> {
+    fun shade(color: Color, towardGround: Float = 0.48f) = lerp(color, sky.ground, towardGround)
+    return when (id) {
+        "favorit" -> shade(lerp(sky.low, Brand.lampOrange, 0.38f)) to shade(lerp(sky.mid, Brand.lampOrange, 0.18f), 0.34f)
+        "fokus-kerja" -> shade(sky.far) to shade(lerp(sky.mid, sky.accent, 0.30f), 0.36f)
+        "bacaan-terindah" -> shade(lerp(sky.top, Brand.indigoLight, 0.30f)) to shade(sky.mid, 0.34f)
+        "mode-tidur" -> shade(sky.top, 0.30f) to shade(lerp(sky.top, Brand.indigoLight, 0.22f), 0.42f)
+        "doa-ruqyah" -> shade(lerp(sky.far, sky.glow, 0.30f)) to shade(lerp(sky.low, sky.accent, 0.25f), 0.38f)
+        else -> shade(lerp(sky.mid, Brand.indigoLight, 0.28f)) to shade(lerp(sky.low, Brand.lampOrange, 0.22f), 0.36f)
+    }
 }
 
 private fun coverIcon(id: String): ImageVector = when (id) {
@@ -105,65 +133,87 @@ fun PlaylistHomeScreen(
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Detail dibuka di dalam layar ini; pemutar dibuka lewat [onOpenPlayer].
+    // Satu tema: kamera lembah halaman dalam, kartu kaca naik berurutan, dan
+    // daftar <-> detail meluncur slide+fade NavEase 320 ms seperti layar lain.
+    InnerPage()
     var openId by remember { mutableStateOf<String?>(null) }
-    openId?.let { id ->
-        PlaylistDetailScreen(
-            playlistId = id,
-            onBack = { openId = null },
-            onOpenPlayer = onOpenPlayer,
-            modifier = modifier,
-        )
-        return
-    }
-    val context = LocalContext.current
-    val sky = LocalSky.current
-    val favoriteCount = remember { Playlists.favoriteSurahs(context).size }
-
-    Column(modifier.fillMaxSize().navigationBarsPadding()) {
-        ScreenHeader(
-            title = "Daftar Putar",
-            subtitle = "Pilihan lantunan dari Hafizh Hub",
-            onBack = onBack,
-            modifier = Modifier.padding(horizontal = Space.screen),
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(horizontal = Space.screen, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            itemsIndexed(Playlists.ALL) { index, playlist ->
-                val count = if (playlist.isFavorites) favoriteCount else playlist.entries.size
-                PlaylistCard(playlist, count, Modifier.glassEntrance(index)) {
-                    openId = playlist.id
+    AnimatedContent(
+        targetState = openId,
+        transitionSpec = {
+            val dir = if (targetState != null) 1 else -1
+            (slideInHorizontally(tween(320, easing = PlaylistNavEase)) { width -> dir * width / 5 } +
+                fadeIn(tween(260))) togetherWith
+                (slideOutHorizontally(tween(320, easing = PlaylistNavEase)) { width -> -dir * width / 8 } +
+                    fadeOut(tween(180)))
+        },
+        label = "playlistNav",
+        modifier = modifier.fillMaxSize(),
+    ) { id ->
+        if (id != null) {
+            PlaylistDetailScreen(
+                playlistId = id,
+                onBack = { openId = null },
+                onOpenPlayer = onOpenPlayer,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            val context = LocalContext.current
+            val sky = LocalSky.current
+            val favoriteCount = remember { Playlists.favoriteSurahs(context).size }
+            Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                ScreenHeader(
+                    title = "Daftar Putar",
+                    subtitle = "Pilihan lantunan dari Hafizh Hub",
+                    onBack = onBack,
+                    modifier = Modifier.padding(horizontal = Space.screen),
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(horizontal = Space.screen, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    itemsIndexed(Playlists.ALL) { index, playlist ->
+                        val count = if (playlist.isFavorites) favoriteCount else playlist.entries.size
+                        PlaylistCard(playlist, count, Modifier.glassEntrance(index)) {
+                            openId = playlist.id
+                        }
+                    }
                 }
+                Text(
+                    "dari Hafizh Hub",
+                    color = sky.inkSoft, fontSize = 13.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                )
             }
         }
-        Text(
-            "dari Hafizh Hub",
-            color = sky.inkSoft, fontSize = 13.sp, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-        )
     }
 }
 
 @Composable
 private fun PlaylistCard(playlist: Playlist, count: Int, modifier: Modifier, onClick: () -> Unit) {
-    val (top, bottom) = coverColors(playlist.id)
+    val sky = LocalSky.current
+    val (top, bottom) = coverColors(playlist.id, sky)
     Column(
         modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(top, bottom)))
-            .clickable { onClick() }
+            .background(Brush.verticalGradient(listOf(top, bottom)), RoundedCornerShape(Radius.panel))
+            .pressRow(onClick, corner = Radius.panel)
+            .border(1.dp, sky.ink.copy(alpha = 0.12f), RoundedCornerShape(Radius.panel))
             .padding(18.dp),
     ) {
-        Icon(coverIcon(playlist.id), null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(34.dp))
+        Box(
+            Modifier.size(44.dp).clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(coverIcon(playlist.id), null, tint = Color.White.copy(alpha = 0.94f), modifier = Modifier.size(24.dp))
+        }
         Spacer(Modifier.height(26.dp))
         Text(
             playlist.titleId, color = Color.White, fontSize = 19.sp, lineHeight = 24.sp,
-            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(4.dp))
         Text(
@@ -266,7 +316,7 @@ fun PlaylistDetailScreen(
         }
     }
 
-    val (top, bottom) = coverColors(playlist.id)
+    val (top, bottom) = coverColors(playlist.id, sky)
     LazyColumn(
         modifier.fillMaxSize().navigationBarsPadding(),
         contentPadding = PaddingValues(bottom = 24.dp),
@@ -290,7 +340,7 @@ fun PlaylistDetailScreen(
                     Spacer(Modifier.height(34.dp))
                     Text(
                         playlist.titleId, color = Color.White, fontSize = 32.sp, lineHeight = 38.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
@@ -309,7 +359,7 @@ fun PlaylistDetailScreen(
         if (entries.isEmpty()) {
             item {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = 40.dp),
+                    Modifier.fillMaxWidth().glassEntrance(0).padding(horizontal = Space.screen, vertical = 40.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(
@@ -339,20 +389,17 @@ fun PlaylistDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                PrimaryButton(
+                    label = "Putar",
+                    onClick = { playAll(shuffle = false) },
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Filled.PlayArrow,
+                )
                 Row(
-                    Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
-                        .background(sky.ink).clickable { playAll(shuffle = false) }
-                        .padding(vertical = 15.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.PlayArrow, null, tint = sky.onWhite, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Putar", color = sky.onWhite, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
-                Row(
-                    Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
-                        .background(sky.ink.copy(alpha = 0.10f)).clickable { playAll(shuffle = true) }
+                    Modifier.weight(1f)
+                        .background(sky.ink.copy(alpha = 0.10f), RoundedCornerShape(999.dp))
+                        .pressRow({ playAll(shuffle = true) }, corner = 999.dp)
+                        .border(1.dp, sky.ink.copy(alpha = 0.10f), RoundedCornerShape(999.dp))
                         .padding(vertical = 15.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
@@ -368,13 +415,23 @@ fun PlaylistDetailScreen(
             ) {
                 PlaylistFilter.entries.forEach { f ->
                     val on = filter == f
+                    val chipBg by animateColorAsState(
+                        targetValue = if (on) sky.ink else sky.ink.copy(alpha = 0.10f),
+                        animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+                        label = "playlistFilterBg",
+                    )
+                    val chipInk by animateColorAsState(
+                        targetValue = if (on) sky.onWhite else sky.ink,
+                        animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+                        label = "playlistFilterInk",
+                    )
                     Text(
                         f.label,
-                        color = if (on) sky.onWhite else sky.ink,
+                        color = chipInk,
                         fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        modifier = Modifier.clip(RoundedCornerShape(999.dp))
-                            .background(if (on) sky.ink else sky.ink.copy(alpha = 0.10f))
-                            .clickable { filter = f }
+                        modifier = Modifier.background(chipBg, RoundedCornerShape(999.dp))
+                            .pressRow({ filter = f }, corner = 999.dp)
+                            .border(1.dp, sky.ink.copy(alpha = 0.10f), RoundedCornerShape(999.dp))
                             .padding(horizontal = 14.dp, vertical = 9.dp),
                     )
                 }
@@ -397,12 +454,13 @@ fun PlaylistDetailScreen(
             }
             Row(
                 Modifier.fillMaxWidth().glassEntrance(i.coerceAtMost(8))
-                    .clickable { playOne(entry) }
+                    .pressRow({ playOne(entry) }, corner = Radius.row)
                     .padding(horizontal = Space.screen, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(38.dp).clip(CircleShape).background(sky.ink.copy(alpha = 0.08f)),
+                    Modifier.size(38.dp).clip(CircleShape).background(sky.ink.copy(alpha = 0.08f))
+                        .border(1.dp, sky.ink.copy(alpha = 0.10f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("${i + 1}", color = sky.inkSoft, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -449,14 +507,21 @@ fun PlaylistDetailScreen(
                 }
                 if (surah != null) {
                     Box(
-                        Modifier.size(46.dp).clip(CircleShape)
-                            .background(sky.ink.copy(alpha = 0.07f))
-                            .clickable(enabled = res != null && !installed) {
-                                val r = res ?: return@clickable
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                AudioDownloadWorker.enqueue(context, r.reciter, listOf(surah))
-                                note = "Mengunduh ${surahName(entry)} untuk didengar tanpa internet."
-                            },
+                        Modifier.size(46.dp)
+                            .pressRow(
+                                if (res != null && !installed) {
+                                    {
+                                        val r = res
+                                        if (r != null) {
+                                            AudioDownloadWorker.enqueue(context, r.reciter, listOf(surah))
+                                            note = "Mengunduh ${surahName(entry)} untuk didengar tanpa internet."
+                                        }
+                                    }
+                                } else null,
+                                corner = 23.dp,
+                            )
+                            .background(sky.ink.copy(alpha = 0.07f), CircleShape)
+                            .border(1.dp, sky.ink.copy(alpha = 0.10f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

@@ -4,7 +4,17 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,11 +38,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,7 +51,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,12 +69,19 @@ import io.github.sammynashed.emran.data.hadith.HadithIdBookmarks
 import io.github.sammynashed.emran.data.hadith.HadithIdItem
 import io.github.sammynashed.emran.data.hadith.HadithIdState
 import io.github.sammynashed.emran.ui.components.ItemActions
+import io.github.sammynashed.emran.ui.design.Brand
 import io.github.sammynashed.emran.ui.design.GlassDialog
 import io.github.sammynashed.emran.ui.design.GlassDivider
+import io.github.sammynashed.emran.ui.design.GlassIconButton
 import io.github.sammynashed.emran.ui.design.GlassSectionLabel
+import io.github.sammynashed.emran.ui.design.InnerPage
 import io.github.sammynashed.emran.ui.design.LocalSky
+import io.github.sammynashed.emran.ui.design.Radius
 import io.github.sammynashed.emran.ui.design.ScreenHeader
 import io.github.sammynashed.emran.ui.design.Space
+import io.github.sammynashed.emran.ui.design.glassEntrance
+import io.github.sammynashed.emran.ui.design.glassSurface
+import io.github.sammynashed.emran.ui.design.pressRow
 import io.github.sammynashed.emran.ui.localization.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -70,7 +89,12 @@ import kotlinx.coroutines.launch
 /**
  * Layar Hadis Bahasa Indonesia (bahasa aplikasi "id"): sembilan kitab dengan teks Arab +
  * terjemahan Indonesia dari Hadith API gadingnst (lihat [HadithId]). Kitab diunduh saat
- * diketuk lalu disimpan di HP, sama seperti kitab Inggris/Arab. Satu tema Emran.
+ * diketuk lalu disimpan di HP, sama seperti kitab Inggris/Arab.
+ *
+ * Satu tema Hafizh Hub/Emran: langit hidup + permukaan kaca (glassSurface),
+ * baris pressRow, bentuk Radius, dan animasi Emran — baris/kartu naik
+ * berurutan glassEntrance spring, cincin unduhan berputar halus. Tanpa
+ * TextField/progress/tombol ikon M3 generik.
  */
 
 private fun shareIdText(context: Context, book: HadithIdBook, item: HadithIdItem) {
@@ -84,6 +108,42 @@ private fun copyIdText(context: Context, book: HadithIdBook, item: HadithIdItem)
     cm.setPrimaryClip(ClipData.newPlainText("Hadis", "${item.indonesia}\n\n— ${book.title} no. ${item.number}"))
 }
 
+/**
+ * Cincin kemajuan kaca: rel tinta tipis, busur aksen langit. Tanpa [fraction]
+ * busurnya berputar (mengunduh, ukuran belum diketahui).
+ */
+@Composable
+private fun GlassProgressRing(fraction: Float?, modifier: Modifier = Modifier) {
+    val sky = LocalSky.current
+    val transition = rememberInfiniteTransition(label = "hadithDownloadSpin")
+    val spin by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+        label = "hadithDownloadAngle",
+    )
+    val rotation = if (fraction == null) spin else -90f
+    Canvas(modifier.size(24.dp)) {
+        val stroke = 3.dp.toPx()
+        val inset = stroke / 2f
+        val arcSize = Size(size.width - stroke, size.height - stroke)
+        drawArc(
+            color = sky.ink.copy(alpha = 0.16f),
+            startAngle = 0f, sweepAngle = 360f, useCenter = false,
+            topLeft = Offset(inset, inset), size = arcSize,
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+        drawArc(
+            color = sky.accent,
+            startAngle = rotation,
+            sweepAngle = if (fraction == null) 110f else 360f * fraction.coerceIn(0f, 1f),
+            useCenter = false,
+            topLeft = Offset(inset, inset), size = arcSize,
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+    }
+}
+
 @Composable
 fun HadithIdLibraryScreen(
     onBack: () -> Unit,
@@ -91,6 +151,7 @@ fun HadithIdLibraryScreen(
     onSearch: () -> Unit,
     onOpenSaved: (String, Int) -> Unit,
 ) {
+    InnerPage()
     val context = LocalContext.current
     val sky = LocalSky.current
     val scope = rememberCoroutineScope()
@@ -118,28 +179,41 @@ fun HadithIdLibraryScreen(
         ) {
             item {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onSearch() }.padding(horizontal = 4.dp),
+                    Modifier.fillMaxWidth().glassEntrance(0).heightIn(min = 56.dp)
+                        .pressRow(onSearch, corner = Radius.row).padding(horizontal = 4.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = sky.ink.copy(alpha = 0.85f), modifier = Modifier.size(23.dp))
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape)
+                            .background(sky.ink.copy(alpha = 0.08f))
+                            .border(1.dp, sky.ink.copy(alpha = 0.10f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Search, contentDescription = null, tint = sky.accent, modifier = Modifier.size(21.dp))
+                    }
                     Text("Cari hadis, atau ketik nomornya", color = sky.ink, fontSize = 18.sp, maxLines = 2)
                 }
             }
             if (bookmarks.isNotEmpty()) {
                 item { GlassSectionLabel("TERSIMPAN · ${bookmarks.size}") }
-                items(bookmarks, key = { "bm-$it" }) { key ->
+                itemsIndexed(bookmarks, key = { _, key -> "bm-$key" }) { index, key ->
                     val bookId = key.substringBefore(':')
                     val number = key.substringAfter(':').toIntOrNull() ?: 0
                     val book = HadithId.book(bookId)
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .clickable { if (HadithId.isDownloaded(context, bookId)) onOpenSaved(bookId, number) }
+                        Modifier.fillMaxWidth().glassEntrance(minOf(index + 1, 8)).heightIn(min = 56.dp)
+                            .pressRow(
+                                if (HadithId.isDownloaded(context, bookId)) {
+                                    { onOpenSaved(bookId, number) }
+                                } else null,
+                                corner = Radius.row,
+                            )
                             .padding(horizontal = 4.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        Icon(Icons.Default.Bookmark, contentDescription = null, tint = sky.inkSoft, modifier = Modifier.size(21.dp))
+                        Icon(Icons.Default.Bookmark, contentDescription = null, tint = sky.accent, modifier = Modifier.size(21.dp))
                         Text("${book?.title ?: bookId} no. $number", color = sky.ink, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     GlassDivider()
@@ -147,12 +221,13 @@ fun HadithIdLibraryScreen(
             }
             if (ready.isNotEmpty()) {
                 item { GlassSectionLabel("SIAP DIBACA") }
-                items(ready, key = { "r-${it.id}" }) { book ->
+                itemsIndexed(ready, key = { _, book -> "r-${book.id}" }) { index, book ->
                     HadithIdBookRow(
                         book = book,
                         subtitle = "Sudah di HP Anda · bisa dibaca tanpa internet",
                         state = states[book.id] ?: HadithIdState.Idle,
                         downloaded = true,
+                        enterIndex = minOf(index + 1, 8),
                         onClick = { onOpenBook(book.id) },
                         onDelete = { confirmDelete = book },
                     )
@@ -170,12 +245,13 @@ fun HadithIdLibraryScreen(
                         )
                     }
                 }
-                items(available, key = { "a-${it.id}" }) { book ->
+                itemsIndexed(available, key = { _, book -> "a-${book.id}" }) { index, book ->
                     HadithIdBookRow(
                         book = book,
                         subtitle = "Teks Arab + terjemahan Indonesia",
                         state = states[book.id] ?: HadithIdState.Idle,
                         downloaded = false,
+                        enterIndex = minOf(index + 1, 8),
                         onClick = { scope.launch { HadithId.download(context, book); refresh++ } },
                         onDelete = null,
                     )
@@ -209,14 +285,18 @@ private fun HadithIdBookRow(
     subtitle: String,
     state: HadithIdState,
     downloaded: Boolean,
+    enterIndex: Int = 0,
     onClick: () -> Unit,
     onDelete: (() -> Unit)?,
 ) {
     val sky = LocalSky.current
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().glassEntrance(enterIndex)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 68.dp)
-                .clickable(enabled = state !is HadithIdState.Downloading) { onClick() }
+                .pressRow(
+                    if (state is HadithIdState.Downloading) null else onClick,
+                    corner = Radius.row,
+                )
                 .padding(start = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -230,20 +310,23 @@ private fun HadithIdBookRow(
                         else "Mengunduh…",
                         color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp,
                     )
-                    is HadithIdState.Failed -> Text(state.note, color = Color(0xFFFF8A80), fontSize = 14.sp, lineHeight = 19.sp)
+                    is HadithIdState.Failed -> Text(state.note, color = Brand.lampOrange, fontSize = 14.sp, lineHeight = 19.sp)
                     else -> Text(subtitle, color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp)
                 }
             }
             Box(Modifier.size(48.dp), Alignment.Center) {
                 when {
                     state is HadithIdState.Downloading ->
-                        if (state.fraction >= 0) CircularProgressIndicator(
-                            progress = { state.fraction }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp, color = sky.ink,
-                        ) else CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp, color = sky.ink)
-                    !downloaded -> Icon(Icons.Default.Download, "Unduh", tint = sky.ink, modifier = Modifier.size(23.dp))
-                    onDelete != null -> IconButton(onClick = onDelete) {
-                        Icon(Icons.Default.Delete, "Hapus", tint = sky.inkSoft, modifier = Modifier.size(20.dp))
+                        GlassProgressRing(fraction = if (state.fraction >= 0) state.fraction else null)
+                    !downloaded -> Box(
+                        Modifier.size(40.dp).clip(CircleShape)
+                            .background(sky.ink.copy(alpha = 0.08f))
+                            .border(1.dp, sky.ink.copy(alpha = 0.10f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Download, "Unduh", tint = sky.accent, modifier = Modifier.size(21.dp))
                     }
+                    onDelete != null -> GlassIconButton(Icons.Default.Delete, "Hapus", onDelete)
                     else -> Unit
                 }
             }
@@ -254,6 +337,7 @@ private fun HadithIdBookRow(
 
 @Composable
 fun HadithIdReaderScreen(bookId: String, focusNumber: Int?, onBack: () -> Unit) {
+    InnerPage()
     val context = LocalContext.current
     val sky = LocalSky.current
     val book = remember(bookId) { HadithId.book(bookId) }
@@ -277,7 +361,7 @@ fun HadithIdReaderScreen(bookId: String, focusNumber: Int?, onBack: () -> Unit) 
         val list = items
         when {
             list == null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                CircularProgressIndicator(color = sky.ink)
+                GlassProgressRing(fraction = null, modifier = Modifier.size(36.dp))
             }
             list.isEmpty() -> Text(
                 "Kitab ini belum diunduh. Kembali ke daftar Hadis, lalu ketuk kitabnya untuk mengunduh.",
@@ -290,8 +374,9 @@ fun HadithIdReaderScreen(bookId: String, focusNumber: Int?, onBack: () -> Unit) 
                 contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = 168.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                items(list, key = { it.number }) { item ->
+                itemsIndexed(list, key = { _, item -> item.number }) { index, item ->
                     HadithIdCard(
+                        enterIndex = minOf(index, 8),
                         book = book,
                         item = item,
                         bookmarked = "$bookId:${item.number}" in bookmarks,
@@ -315,6 +400,7 @@ fun HadithIdReaderScreen(bookId: String, focusNumber: Int?, onBack: () -> Unit) 
 
 @Composable
 private fun HadithIdCard(
+    enterIndex: Int = 0,
     book: HadithIdBook?,
     item: HadithIdItem,
     bookmarked: Boolean,
@@ -324,11 +410,23 @@ private fun HadithIdCard(
     onShare: () -> Unit,
 ) {
     val sky = LocalSky.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp)) {
+    Column(
+        Modifier.fillMaxWidth().glassEntrance(enterIndex)
+            .then(
+                if (focused) {
+                    Modifier
+                        .background(sky.ink.copy(alpha = 0.07f), RoundedCornerShape(Radius.row))
+                        .border(1.dp, sky.accent.copy(alpha = 0.45f), RoundedCornerShape(Radius.row))
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                } else {
+                    Modifier.padding(horizontal = 4.dp, vertical = 10.dp)
+                },
+            ),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "No. ${item.number}",
-                color = sky.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, bypassNumerals = true,
+                color = sky.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, bypassNumerals = true,
             )
             Spacer(Modifier.weight(1f))
             ItemActions(bookmarked = bookmarked, onToggleBookmark = onToggleBookmark, onCopy = onCopy, onShare = onShare)
@@ -361,6 +459,7 @@ private fun HadithIdCard(
 
 @Composable
 fun HadithIdSearchScreen(onBack: () -> Unit, onOpen: (String, Int) -> Unit) {
+    InnerPage()
     val context = LocalContext.current
     val sky = LocalSky.current
     var query by remember { mutableStateOf("") }
@@ -381,29 +480,45 @@ fun HadithIdSearchScreen(onBack: () -> Unit, onOpen: (String, Int) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(title = "Cari Hadis", onBack = onBack, modifier = Modifier.padding(horizontal = Space.screen))
-        TextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text("Cari kata, atau ketik nomor hadis…", color = sky.inkSoft, fontSize = 14.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = sky.inkSoft) },
-            trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                    Icon(Icons.Default.Close, contentDescription = "Bersihkan", tint = sky.inkSoft)
+        // Kolom cari kaca: permukaan glassSurface + tepi tinta tipis, bukan TextField M3.
+        Row(
+            Modifier.fillMaxWidth().glassEntrance(0)
+                .padding(horizontal = Space.screen)
+                .glassSurface(Radius.row)
+                .border(1.dp, sky.ink.copy(alpha = 0.10f), RoundedCornerShape(Radius.row))
+                .heightIn(min = 56.dp)
+                .padding(start = 16.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.Search, contentDescription = null, tint = sky.accent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text(
+                        "Cari kata, atau ketik nomor hadis…",
+                        color = sky.inkSoft, fontSize = 15.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-            },
-            singleLine = true,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = sky.ink.copy(alpha = 0.08f),
-                unfocusedContainerColor = sky.ink.copy(alpha = 0.06f),
-                focusedTextColor = sky.ink,
-                unfocusedTextColor = sky.ink,
-                cursorColor = sky.ink,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen),
-        )
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        color = sky.ink, fontSize = 16.sp, lineHeight = 22.sp,
+                    ),
+                    cursorBrush = SolidColor(sky.accent),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                )
+            }
+            if (searching) {
+                GlassProgressRing(fraction = null, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            if (query.isNotEmpty()) {
+                GlassIconButton(Icons.Default.Close, "Bersihkan", { query = "" })
+            }
+        }
         Spacer(Modifier.height(8.dp))
         val status = when {
             downloaded == 0 -> "Belum ada kitab yang diunduh. Unduh dulu kitabnya di daftar Hadis, lalu cari di sini."
@@ -419,9 +534,11 @@ fun HadithIdSearchScreen(onBack: () -> Unit, onOpen: (String, Int) -> Unit) {
             contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = 8.dp, bottom = 168.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(hits, key = { "${it.first.id}:${it.second.number}" }) { (book, item) ->
+            itemsIndexed(hits, key = { _, hit -> "${hit.first.id}:${hit.second.number}" }) { index, (book, item) ->
                 Column(
-                    Modifier.fillMaxWidth().clickable { onOpen(book.id, item.number) }.padding(horizontal = 4.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().glassEntrance(minOf(index, 8))
+                        .pressRow({ onOpen(book.id, item.number) }, corner = Radius.row)
+                        .padding(horizontal = 4.dp, vertical = 10.dp),
                 ) {
                     Text(
                         "${book.title} · no. ${item.number}",

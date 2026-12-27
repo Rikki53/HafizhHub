@@ -4,6 +4,14 @@ import android.content.Intent
 import android.graphics.Matrix
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -42,7 +50,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -62,7 +69,10 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Water
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Forest
 import androidx.compose.material.icons.outlined.GraphicEq
@@ -182,8 +192,11 @@ private fun clipForNature(natureId: String?): VideoBackgrounds.Clip {
     val id = when (natureId) {
         "rain", "thunder" -> "alam-hujan"
         "waves" -> "alam-laut"
-        "forest", "river" -> "alam-hutan"
-        else -> "alam-langit" // wind, night, fire, dan tanpa suara
+        "forest" -> "alam-hutan"
+        "river" -> "alam-sungai"
+        "fire" -> "alam-api"
+        "wind" -> "alam-angin"
+        else -> "alam-langit" // night dan tanpa suara
     }
     return VideoBackgrounds.NATURE.firstOrNull { it.id == id } ?: VideoBackgrounds.NATURE.first()
 }
@@ -353,6 +366,11 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var showAyahWheel by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
+    // Latar dari galeri HP (video/gambar pilihan pengguna), tersimpan persisten.
+    var galleryBg by remember { mutableStateOf(prefs.getString("player_gallery_bg", null)) }
+    var galleryIsVideo by remember { mutableStateOf(prefs.getBoolean("player_gallery_video", false)) }
+    // Mode ayat (standar/sinematik): kontrol musik sembunyi otomatis, ketuk memunculkan.
+    var controlsVisible by remember { mutableStateOf(true) }
     var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(sleep) {
         while (sleep?.endsAtMs != null) { clock = System.currentTimeMillis(); delay(1_000) }
@@ -404,6 +422,13 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
 
     val ayatVisible = showAyat && now != null
+    LaunchedEffect(ayatVisible, controlsVisible) {
+        if (ayatVisible && controlsVisible) {
+            delay(3500)
+            controlsVisible = false
+        }
+        if (!ayatVisible) controlsVisible = true
+    }
     Box(modifier.fillMaxSize().background(Color(0xFF0C211C))) {
         VideoBackdrop(
             clip = clip,
@@ -411,17 +436,17 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             natureId = natureSelected?.id,
             playing = now == null || now!!.playing || naturePlaying,
             blurred = ayatVisible,
+            galleryUri = galleryBg,
+            galleryIsVideo = galleryIsVideo,
             modifier = Modifier.fillMaxSize(),
         )
 
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .padding(horizontal = 20.dp, vertical = 2.dp),
         ) {
             // Baris atas: kembali · pill suara latar (kiri) · pill surah:ayat · gear (kanan).
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                GlassCircle(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") { onBack() }
-                Spacer(Modifier.width(10.dp))
                 Row(
                     Modifier.clip(RoundedCornerShape(999.dp))
                         .background(Color.White.copy(alpha = 0.18f))
@@ -521,7 +546,13 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
 
             // Isi tengah: ayat (ق) atau alam saja.
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(
+                Modifier.weight(1f).fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                    ) { if (ayatVisible) controlsVisible = !controlsVisible },
+            ) {
                 if (ayatVisible && verses.isNotEmpty()) {
                     if (display == AyatDisplay.SINEMATIK) {
                         CinematicAyat(
@@ -554,6 +585,12 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
 
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn(tween(320)) + slideInVertically(tween(320)) { it / 3 },
+                exit = fadeOut(tween(260)) + slideOutVertically(tween(260)) { it / 3 },
+            ) {
+            Column {
             // Sepertiga bawah: avatar qari (foto Wikimedia/inisial) + nama surah + nama qari,
             // bintang dan bagikan lingkaran kaca di kanan.
             Row(
@@ -732,11 +769,24 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     Icons.AutoMirrored.Filled.FormatListBulleted, "Antrean", active = false,
                 ) { showQueue = true }
             }
+            }
+            }
         }
 
         if (showNature) {
             NatureSheet(
                 videoTick = videoTick,
+                galleryActive = galleryBg != null,
+                onGallery = { uri, isVideo ->
+                    galleryBg = uri; galleryIsVideo = isVideo
+                    prefs.edit().putString("player_gallery_bg", uri)
+                        .putBoolean("player_gallery_video", isVideo).apply()
+                    showNature = false
+                },
+                onClearGallery = {
+                    galleryBg = null
+                    prefs.edit().remove("player_gallery_bg").apply()
+                },
                 onDismiss = { showNature = false },
             )
         }
@@ -1038,8 +1088,8 @@ private fun natureIcon(id: String?): ImageVector = when (id) {
     "waves" -> Icons.Outlined.Waves
     "thunder" -> Icons.Outlined.Thunderstorm
     "fire" -> Icons.Outlined.LocalFireDepartment
-    "river" -> Icons.Outlined.Waves
-    "wind" -> Icons.Outlined.Cloud
+    "river" -> Icons.Outlined.Water
+    "wind" -> Icons.Outlined.Air
     "night" -> Icons.Outlined.Nightlight
     else -> Icons.Outlined.LocalFlorist
 }
@@ -1106,11 +1156,33 @@ private fun SheetHeader(title: String, onClose: () -> Unit) {
  * Memilih langsung mengganti suara + video latar; sinkron play/pause tetap.
  */
 @Composable
-private fun NatureSheet(videoTick: Int, onDismiss: () -> Unit) {
+private fun NatureSheet(videoTick: Int, galleryActive: Boolean, onGallery: (String, Boolean) -> Unit, onClearGallery: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val selected by NatureSounds.selected.collectAsState()
     var query by remember { mutableStateOf("") }
+    // Pemilih foto/video sistem: izin diberikan per berkas terpilih; izin media
+    // juga diminta agar akses galeri jelas bagi pengguna.
+    val pickMedia = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            val type = context.contentResolver.getType(uri).orEmpty()
+            onGallery(uri.toString(), type.startsWith("video"))
+        }
+    }
+    val mediaPerms = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        pickMedia.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo),
+        )
+    }
     PlayerSheet(onDismiss = onDismiss) {
         SheetHeader("Suara latar", onDismiss)
         Spacer(Modifier.height(16.dp))
@@ -1147,6 +1219,38 @@ private fun NatureSheet(videoTick: Int, onDismiss: () -> Unit) {
                     tint = Color.White.copy(alpha = 0.65f),
                     modifier = Modifier.size(18.dp).clip(CircleShape)
                         .clickable { query = "" }.padding(2.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(if (galleryActive) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                .clickable {
+                    mediaPerms.launch(
+                        arrayOf(
+                            android.Manifest.permission.READ_MEDIA_IMAGES,
+                            android.Manifest.permission.READ_MEDIA_VIDEO,
+                        ),
+                    )
+                }
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.PhotoLibrary, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(
+                if (galleryActive) "Latar dari galeri (aktif) — ketuk untuk ganti" else "Latar dari galeri HP",
+                color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            if (galleryActive) {
+                Text(
+                    "Hapus", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .clickable { onClearGallery() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
         }
@@ -1890,6 +1994,8 @@ private fun VideoBackdrop(
     natureId: String?,
     playing: Boolean,
     blurred: Boolean,
+    galleryUri: String? = null,
+    galleryIsVideo: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -1906,8 +2012,11 @@ private fun VideoBackdrop(
         }
     }
     DisposableEffect(Unit) { onDispose { player.release() } }
-    LaunchedEffect(clip.id, clipReady) {
-        if (clipReady) {
+    LaunchedEffect(clip.id, clipReady, galleryUri, galleryIsVideo) {
+        if (galleryUri != null && galleryIsVideo) {
+            player.setMediaItem(MediaItem.fromUri(android.net.Uri.parse(galleryUri)))
+            player.prepare()
+        } else if (clipReady && galleryUri == null) {
             player.setMediaItem(MediaItem.fromUri(clip.uri(context)))
             player.prepare()
         } else {
@@ -1915,12 +2024,30 @@ private fun VideoBackdrop(
             player.clearMediaItems()
         }
     }
-    LaunchedEffect(playing, clipReady) {
-        if (clipReady && playing) player.play() else player.pause()
+    LaunchedEffect(playing, clipReady, galleryUri) {
+        if ((clipReady || galleryUri != null) && playing) player.play() else player.pause()
     }
     Box(modifier) {
         NatureBackdrop(natureId = natureId, moving = playing, modifier = Modifier.fillMaxSize())
-        if (clipReady) {
+        if (galleryUri != null && !galleryIsVideo) {
+            val bmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, galleryUri) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(android.net.Uri.parse(galleryUri))?.use {
+                            android.graphics.BitmapFactory.decodeStream(it)
+                        }?.let { androidx.compose.ui.graphics.asImageBitmap(it) }
+                    }.getOrNull()
+                }
+            }
+            bmp?.let {
+                androidx.compose.foundation.Image(
+                    bitmap = it, contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(blurRadius.dp),
+                )
+            }
+        }
+        if (clipReady || (galleryUri != null && galleryIsVideo)) {
             AndroidView(
                 factory = { ctx -> TextureView(ctx).also { attachVideoCropped(player, it) } },
                 modifier = Modifier.fillMaxSize().blur(blurRadius.dp),

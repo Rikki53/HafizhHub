@@ -163,11 +163,11 @@ private fun batteryUnrestricted(context: Context): Boolean {
 }
 
 /** Tiga bahasa aplikasi; Indonesia bawaan terpilih, sisanya mengikuti pilihan tersimpan. */
-private class LanguageChoice(val code: String, val label: String, val desc: String)
+private class LanguageChoice(val code: String, val label: String)
 private val LANGUAGE_CHOICES = listOf(
-    LanguageChoice("id", "Bahasa Indonesia", "Semua tulisan memakai Bahasa Indonesia"),
-    LanguageChoice("en", "English", "Semua tulisan memakai Bahasa Inggris"),
-    LanguageChoice("ar", "العربية", "Semua tulisan memakai Bahasa Arab"),
+    LanguageChoice("id", "Bahasa Indonesia"),
+    LanguageChoice("en", "English"),
+    LanguageChoice("ar", "العربية"),
 )
 
 /**
@@ -180,8 +180,11 @@ private fun clipForNature(soundId: String?): VideoBackgrounds.Clip? {
     val clipId = when (soundId) {
         "rain", "thunder" -> "alam-hujan"
         "waves" -> "alam-laut"
-        "forest", "river", "fire" -> "alam-hutan"
-        "wind", "night" -> "alam-langit"
+        "forest" -> "alam-hutan"
+        "river" -> "alam-sungai"
+        "fire" -> "alam-api"
+        "wind" -> "alam-angin"
+        "night" -> "alam-langit"
         else -> return null
     }
     return VideoBackgrounds.NATURE.firstOrNull { it.id == clipId }
@@ -537,11 +540,6 @@ private fun WelcomeStep(currentLanguage: String, onLanguage: (String) -> Unit) {
                         fontSize = 21.sp, lineHeight = 26.sp,
                         fontWeight = if (on) FontWeight.Medium else FontWeight.Light,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        choice.desc,
-                        color = sky.inkSoft, fontSize = 13.5.sp, lineHeight = 18.sp, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (on) Icon(Icons.Default.Check, "Terpilih", tint = sky.ink, modifier = Modifier.size(24.dp))

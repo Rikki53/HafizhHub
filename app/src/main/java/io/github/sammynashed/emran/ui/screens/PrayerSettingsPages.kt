@@ -37,9 +37,11 @@ import io.github.sammynashed.emran.service.rememberNotificationHealth
 import io.github.sammynashed.emran.ui.design.ChoiceDialog
 import io.github.sammynashed.emran.ui.design.GlassDivider
 import io.github.sammynashed.emran.ui.design.GlassGroup
+import io.github.sammynashed.emran.ui.design.InnerPage
 import io.github.sammynashed.emran.ui.design.ScreenHeader
 import io.github.sammynashed.emran.ui.design.SettingsRow
 import io.github.sammynashed.emran.ui.design.Space
+import io.github.sammynashed.emran.ui.design.glassEntrance
 import io.github.sammynashed.emran.ui.viewmodel.PrayerViewModel
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -86,7 +88,11 @@ fun highLatitudeRules(ar: Boolean): List<Pair<String, String>> = listOf(
  */
 @Composable
 fun CalculationScreen(viewModel: PrayerViewModel, lang: String, onBack: () -> Unit) {
+    // Satu tema Hafizh Hub/Emran: kamera lembah rendah halaman dalam + baris kaca
+    // yang naik berurutan (glassEntrance spring), bukan permukaan M3 generik.
+    InnerPage()
     val ar = lang == "ar"
+    val id = lang == "id"
     val offsets by viewModel.offsets.collectAsState()
     val locationName by viewModel.locationName.collectAsState()
     val lat by viewModel.latitude.collectAsState()
@@ -104,6 +110,21 @@ fun CalculationScreen(viewModel: PrayerViewModel, lang: String, onBack: () -> Un
     var showFollow by remember { mutableStateOf(false) }
     var showIqama by remember { mutableStateOf(false) }
     var followNote by remember { mutableStateOf<String?>(null) }
+    // Bawaan Hafizh Hub: izin lokasi sudah ada + belum pernah memilih sendiri =
+    // "Ikuti lokasi saya" aktif, dan lokasi sekarang langsung dipakai.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (io.github.sammynashed.emran.data.LocationFollower.materializeDefault(context, viewModel)) {
+            val moved = io.github.sammynashed.emran.data.LocationFollower.refresh(context, viewModel, force = true)
+            followNote = when {
+                moved && id -> "Ikuti lokasi saya aktif — waktu salat mengikuti lokasi Anda sekarang."
+                moved && ar -> "تم تحديث المواقيت لموقعك الحالي"
+                moved -> "Follow my location is on — prayer times now follow where you are."
+                id -> "Ikuti lokasi saya aktif. Lokasi belum terbaca sekarang; akan dicoba lagi saat aplikasi dibuka."
+                ar -> "تعذّر تحديد موقعك الآن. سيحاول Hafizh Hub عند فتح التطبيق."
+                else -> "Follow my location is on. Couldn't find you just now; Hafizh Hub will try again when you open it."
+            }
+        }
+    }
     val askLocation = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
@@ -111,12 +132,22 @@ fun CalculationScreen(viewModel: PrayerViewModel, lang: String, onBack: () -> Un
             viewModel.setFollowLocation(true)
             scope.launch {
                 val moved = io.github.sammynashed.emran.data.LocationFollower.refresh(context, viewModel, force = true)
-                followNote = if (moved) (if (ar) "تم تحديث المواقيت لموقعك الحالي" else "Prayer times updated for where you are")
-                else (if (ar) "تعذّر تحديد موقعك الآن. سيحاول عِمران عند فتح التطبيق." else "Couldn't find you just now. Emran will try again when you open it.")
+                followNote = when {
+                    moved && id -> "Waktu salat diperbarui untuk lokasi Anda sekarang."
+                    moved && ar -> "تم تحديث المواقيت لموقعك الحالي"
+                    moved -> "Prayer times updated for where you are."
+                    id -> "Lokasi belum terbaca sekarang. Hafizh Hub akan mencoba lagi saat aplikasi dibuka."
+                    ar -> "تعذّر تحديد موقعك الآن. سيحاول Hafizh Hub عند فتح التطبيق."
+                    else -> "Couldn't find you just now. Hafizh Hub will try again when you open it."
+                }
             }
         } else {
             viewModel.setFollowLocation(false)
-            followNote = if (ar) "لم يُسمح بالموقع، فبقي الموقع كما اخترته." else "Location wasn't allowed, so your chosen place stays."
+            followNote = when {
+                id -> "Izin lokasi tidak diberikan, jadi lokasi pilihan Anda tetap dipakai."
+                ar -> "لم يُسمح بالموقع، فبقي الموقع كما اخترته."
+                else -> "Location wasn't allowed, so your chosen place stays."
+            }
         }
     }
     var showLocation by remember { mutableStateOf(false) }
@@ -155,8 +186,16 @@ fun CalculationScreen(viewModel: PrayerViewModel, lang: String, onBack: () -> Un
     CompositionLocalProvider(LocalLayoutDirection provides if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(
-                title = if (ar) "حساب المواقيت" else "Prayer calculation",
-                subtitle = if (ar) "كيف يحسب عِمران أوقات الصلاة في مكانك" else "How Emran works out prayer times where you are",
+                title = when {
+                    ar -> "حساب المواقيت"
+                    id -> "Perhitungan waktu salat"
+                    else -> "Prayer calculation"
+                },
+                subtitle = when {
+                    ar -> "كيف يحسب Hafizh Hub أوقات الصلاة في مكانك"
+                    id -> "Cara Hafizh Hub menghitung waktu salat di tempat Anda"
+                    else -> "How Hafizh Hub works out prayer times where you are"
+                },
                 onBack = onBack,
                 modifier = Modifier.padding(horizontal = Space.screen),
             )
@@ -164,11 +203,23 @@ fun CalculationScreen(viewModel: PrayerViewModel, lang: String, onBack: () -> Un
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                     .padding(horizontal = Space.screen).padding(bottom = 120.dp),
             ) {
-                GlassGroup {
+                GlassGroup(Modifier.glassEntrance(0)) {
                     SettingsRow(
-                        Icons.Default.MyLocation, if (ar) "تتبّع موقعي" else "Follow my location",
+                        Icons.Default.MyLocation,
+                        when {
+                            ar -> "تتبّع موقعي"
+                            id -> "Ikuti lokasi saya"
+                            else -> "Follow my location"
+                        },
                         onClick = { showFollow = true }, minHeight = 50.dp,
-                        value = if (follow) (if (ar) "مفعّل" else "On") else (if (ar) "متوقف" else "Off"),
+                        value = when {
+                            follow && ar -> "مفعّل"
+                            follow && id -> "Aktif"
+                            follow -> "On"
+                            ar -> "متوقف"
+                            id -> "Mati"
+                            else -> "Off"
+                        },
                     )
                     GlassDivider()
                     SettingsRow(
@@ -300,21 +351,31 @@ fun CalculationScreen(viewModel: PrayerViewModel, lang: String, onBack: () -> Un
     }
 }
 
-/** Reliable alerts: what must be on for the adhan to arrive on time even when Emran is closed. */
+/** Pengingat yang andal: yang harus menyala agar azan tiba tepat waktu walau Hafizh Hub tertutup. */
 @Composable
 fun ReliableAlertsScreen(lang: String, onBack: () -> Unit) {
+    InnerPage()
     val ar = lang == "ar"
+    val id = lang == "id"
     val health = rememberNotificationHealth()
     CompositionLocalProvider(LocalLayoutDirection provides if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(
-                title = if (ar) "وصول التنبيه" else "Reliable alerts",
-                subtitle = if (ar) "فعّلها كلها ليصلك الأذان في وقته" else "Keep all of these on so the adhan arrives on time",
+                title = when {
+                    ar -> "وصول التنبيه"
+                    id -> "Pengingat azan yang andal"
+                    else -> "Reliable alerts"
+                },
+                subtitle = when {
+                    ar -> "فعّلها كلها ليصلك الأذان في وقته"
+                    id -> "Nyalakan semuanya agar azan tiba tepat waktu"
+                    else -> "Keep all of these on so the adhan arrives on time"
+                },
                 onBack = onBack,
                 modifier = Modifier.padding(horizontal = Space.screen),
             )
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                Modifier.fillMaxSize().glassEntrance(0).verticalScroll(rememberScrollState())
                     .padding(horizontal = Space.screen).padding(bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

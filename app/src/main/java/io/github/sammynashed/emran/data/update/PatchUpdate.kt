@@ -215,20 +215,29 @@ object PatchUpdate {
     private const val KEY_PENDING = "patch_update_pending"
 
     /**
-     * Android closes the app to replace it and nothing reopens it, so without a word the user is
-     * left wondering where Emran went. After an update that Emran started itself, say it's done.
+     * Android menutup aplikasi untuk menggantinya dan tidak ada yang membukanya lagi,
+     * jadi tanpa kabar pengguna bertanya-tanya ke mana Hafizh Hub pergi. Setelah
+     * pembaruan yang dimulai aplikasi sendiri, katakan sudah selesai.
      */
     fun announceIfUpdated(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_PENDING, false)) return
         prefs.edit().putBoolean(KEY_PENDING, false).apply()
         cleanUp(context)
-        val ar = (prefs.getString("current_language", "id") ?: "id") == "ar"
+        val lang = prefs.getString("current_language", "id") ?: "id"
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        val channel = "emran_updates"
+        val channel = "hafizhhub_updates"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                android.app.NotificationChannel(channel, if (ar) "التحديثات" else "Updates", android.app.NotificationManager.IMPORTANCE_DEFAULT),
+                android.app.NotificationChannel(
+                    channel,
+                    when (lang) {
+                        "ar" -> "التحديثات"
+                        "en" -> "Updates"
+                        else -> "Pembaruan"
+                    },
+                    android.app.NotificationManager.IMPORTANCE_DEFAULT,
+                ),
             )
         }
         val open = PendingIntent.getActivity(
@@ -239,8 +248,20 @@ object PatchUpdate {
         val n = androidx.core.app.NotificationCompat.Builder(context, channel)
             .setSmallIcon(io.github.sammynashed.emran.R.drawable.ic_stat_emran)
             .setColor(io.github.sammynashed.emran.service.NOTIF_ACCENT)
-            .setContentTitle(if (ar) "تم تحديث عِمران إلى ${BuildConfig.VERSION_NAME}" else "Emran is updated to ${BuildConfig.VERSION_NAME}")
-            .setContentText(if (ar) "اضغط لفتحه. بياناتك كما هي." else "Tap to open it. Your data is as it was.")
+            .setContentTitle(
+                when (lang) {
+                    "ar" -> "تم تحديث Hafizh Hub إلى ${BuildConfig.VERSION_NAME}"
+                    "en" -> "Hafizh Hub is updated to ${BuildConfig.VERSION_NAME}"
+                    else -> "Hafizh Hub sudah diperbarui ke ${BuildConfig.VERSION_NAME}"
+                },
+            )
+            .setContentText(
+                when (lang) {
+                    "ar" -> "اضغط لفتحه. بياناتك كما هي."
+                    "en" -> "Tap to open it. Your data is as it was."
+                    else -> "Ketuk untuk membukanya. Data Anda tetap seperti semula."
+                },
+            )
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()

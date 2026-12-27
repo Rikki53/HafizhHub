@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -67,6 +68,9 @@ fun QariAvatar(name: String, size: Dp, modifier: Modifier = Modifier) {
             Image(
                 bitmap, contentDescription = name,
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                // Wajah qari umumnya di sepertiga atas foto potret: bias ke atas
+                // supaya crop lingkaran menengahkan wajah, bukan memotong dahi/dagu.
+                alignment = BiasAlignment(horizontalBias = 0f, verticalBias = -0.35f),
             )
         } else {
             Text(

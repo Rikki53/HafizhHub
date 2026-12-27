@@ -39,3 +39,15 @@ are the Commons VP9 transcodes of the originals.
 
 CC0 means the authors waived their rights; attribution above is given with
 thanks, not because the licence requires it.
+
+R5 additions (verified CC0 1.0 per Commons file page, 28 December 2026):
+- 20240616 Raindrops roof basilica Panewniki.webm (1920x1080)
+- Ocean in Sommaroy.webm (1920x1080)
+- Guide Falls.webm (3840x2160 original, 1080p transcode used)
+- Timelapse of Clouds over Bellevue Canyon.webm (1920x1080)
+- Misty river 47 seconds.webm (1920x1080)
+- Fire آتش 01.ogv (1920x1080)
+- Strandsandblasen (Wangerooge) ii.webm (1920x1080)
+- Snow falls on evergreens protected by a rocky outcrop.webm (1920x1080)
+- Mt Nimrod Scenic Reserve - Waterfall on Nimrod Stream (video).webm (1080x1920)
+Pages: https://commons.wikimedia.org/wiki/File:<name above>

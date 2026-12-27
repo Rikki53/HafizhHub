@@ -21,13 +21,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * "Follow my location": when Emran opens, and the phone has moved, the prayer times move with it.
+ * "Ikuti lokasi saya": saat Hafizh Hub dibuka dan HP sudah berpindah, waktu salat
+ * ikut berpindah.
  *
- * Deliberately modest, so it stays offline-first and private: it asks the platform's own location
- * (no Google Play Services) only while the app is on screen, at most every 20 minutes, and only
- * acts once you are 25 km from where the times were last set. Nothing is sent anywhere. Android
- * gives apps no location in the background without a far stronger permission, so a long trip is
- * picked up the next time Emran is opened (a changed time zone flags it to check straight away).
+ * Aktif secara bawaan begitu izin lokasi diberikan — pengguna tidak perlu
+ * menyalakannya sendiri di Pengaturan. Pilihan eksplisit selalu menang: sekali
+ * pengguna mematikannya sendiri, bawaan ini tidak pernah menyalakannya lagi
+ * (kuncinya adalah ada/tidaknya pref "follow_location", bukan nilainya).
+ *
+ * Sengaja sederhana agar tetap luring dan privat: hanya bertanya ke lokasi
+ * bawaan platform (tanpa Google Play Services) saat aplikasi di layar, paling
+ * sering 20 menit sekali, dan hanya bertindak setelah berpindah 25 km dari
+ * tempat waktu terakhir diatur. Tidak ada yang dikirim ke mana pun. Android
+ * tidak memberi lokasi latar tanpa izin yang jauh lebih kuat, jadi perjalanan
+ * jauh tertangkap saat Hafizh Hub berikutnya dibuka (zona waktu yang berubah
+ * menandainya untuk segera diperiksa).
  */
 object LocationFollower {
     private const val MIN_MOVE_KM = 25.0
@@ -38,24 +46,54 @@ object LocationFollower {
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /** Pernahkah pengguna memilih sendiri? Sekali memilih (termasuk mematikan), bawaan tidak ikut campur. */
+    fun explicitlyChosen(context: Context): Boolean =
+        context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE).contains("follow_location")
+
+    /**
+     * Keadaan efektif "Ikuti lokasi saya": menyala bila pengguna menyalakannya,
+     * atau — bawaan Hafizh Hub — bila izin lokasi sudah diberikan dan pengguna
+     * belum pernah memilih sendiri.
+     */
+    fun effectiveEnabled(context: Context, vm: PrayerViewModel): Boolean =
+        vm.followLocation.value || (!explicitlyChosen(context) && hasPermission(context))
+
+    /**
+     * Mewujudkan bawaan itu ke [PrayerViewModel] agar baris Pengaturan ikut
+     * menunjukkan "Aktif". Mengembalikan true hanya pada perwujudan pertama,
+     * supaya pemanggil tahu lokasi perlu diambil sekarang juga.
+     */
+    fun materializeDefault(context: Context, vm: PrayerViewModel): Boolean {
+        if (vm.followLocation.value || explicitlyChosen(context) || !hasPermission(context)) return false
+        vm.setFollowLocation(true)
+        return true
+    }
+
     /** Called when the phone's time zone changes (travel): look again at the next opportunity. */
     fun flagMoved(context: Context) {
         context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE).edit().putBoolean("follow_dirty", true).apply()
     }
 
-    /** True if the times were moved to a new place. [force] skips the throttle and the 25 km rule (the "update now" button). */
+    /**
+     * True bila waktu dipindah ke tempat baru. [force] melewati jeda dan aturan
+     * 25 km (tombol "perbarui sekarang"). Perwujudan pertama bawaan aktif juga
+     * melewatinya: izin baru diberikan berarti lokasi sekarang yang dipakai,
+     * bukan menunggu berpindah 25 km dulu.
+     */
     suspend fun refresh(context: Context, vm: PrayerViewModel, force: Boolean = false): Boolean {
-        if (!vm.followLocation.value && !force) return false
         if (!hasPermission(context)) return false
+        val firstDefault = !force && materializeDefault(context, vm)
+        val effectiveForce = force || firstDefault
+        if (!vm.followLocation.value && !effectiveForce) return false
         val prefs = context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (!force && !prefs.getBoolean("follow_dirty", false) && now - prefs.getLong("follow_checked_at", 0L) < THROTTLE_MS) return false
+        if (!effectiveForce && !prefs.getBoolean("follow_dirty", false) && now - prefs.getLong("follow_checked_at", 0L) < THROTTLE_MS) return false
 
         val fix = currentFix(context) ?: return false
         prefs.edit().putLong("follow_checked_at", now).putBoolean("follow_dirty", false).apply()
 
         val km = distanceKm(vm.latitude.value, vm.longitude.value, fix.latitude, fix.longitude)
-        if (km < MIN_MOVE_KM && !force) return false
+        if (km < MIN_MOVE_KM && !effectiveForce) return false
 
         val name = withContext(Dispatchers.IO) {
             reverseGeocode(context, fix.latitude, fix.longitude) ?: nearestKnownPlace(fix.latitude, fix.longitude)

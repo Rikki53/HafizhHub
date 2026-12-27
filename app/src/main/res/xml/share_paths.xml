@@ -4,4 +4,5 @@
     <cache-path name="share" path="share/" />
     <!-- Qur'an videos made by the video maker, handed to WhatsApp and friends. -->
     <cache-path name="video" path="video/" />
+    <files-path name="update" path="update/" />
 </paths>

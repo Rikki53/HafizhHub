@@ -14,8 +14,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -55,19 +52,22 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.sammynashed.emran.ui.design.Brand
 import io.github.sammynashed.emran.ui.design.GlassButton
 import io.github.sammynashed.emran.ui.design.GlassPanel
 import io.github.sammynashed.emran.ui.design.LocalSky
+import io.github.sammynashed.emran.ui.design.PrimaryButton
+import io.github.sammynashed.emran.ui.design.Radius
+import io.github.sammynashed.emran.ui.design.SkyState
 import io.github.sammynashed.emran.ui.design.ScreenHeader
 import io.github.sammynashed.emran.ui.design.Space
 import io.github.sammynashed.emran.ui.design.glassEntrance
@@ -223,17 +223,16 @@ fun KisahNabiScreen(onBack: () -> Unit) {
 @Composable
 private fun PopularKisahCard(kisah: KisahNabi, index: Int, started: Boolean, onOpen: () -> Unit) {
     val sky = LocalSky.current
-    val haptic = LocalHapticFeedback.current
     Column(
         Modifier
             .glassEntrance(0)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(Radius.panel))
             .background(sky.ink.copy(alpha = 0.06f))
-            .border(1.dp, sky.ink.copy(alpha = 0.10f), RoundedCornerShape(24.dp)),
+            .border(1.dp, sky.ink.copy(alpha = 0.10f), RoundedCornerShape(Radius.panel)),
     ) {
         Box(Modifier.fillMaxWidth().height(208.dp)) {
-            Canvas(Modifier.fillMaxSize()) { drawKisahCover(index, big = true) }
+            Canvas(Modifier.fillMaxSize()) { drawKisahCover(index, big = true, sky = sky) }
             Column(
                 Modifier.fillMaxSize().padding(20.dp),
                 verticalArrangement = Arrangement.Bottom,
@@ -253,7 +252,7 @@ private fun PopularKisahCard(kisah: KisahNabi, index: Int, started: Boolean, onO
                 Spacer(Modifier.height(10.dp))
                 Text(
                     kisah.nama, color = Color.White, fontSize = 29.sp, lineHeight = 36.sp,
-                    fontWeight = FontWeight.Bold, maxLines = 2,
+                    fontWeight = FontWeight.SemiBold, maxLines = 2,
                 )
                 Text(
                     kisah.judul, color = Color.White.copy(alpha = 0.88f), fontSize = 15.sp,
@@ -273,27 +272,12 @@ private fun PopularKisahCard(kisah: KisahNabi, index: Int, started: Boolean, onO
                 color = sky.inkSoft, fontSize = 12.5.sp, lineHeight = 18.sp, maxLines = 2,
             )
             Spacer(Modifier.height(14.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .clip(RoundedCornerShape(27.dp))
-                    .background(Color.White)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onOpen()
-                    }
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = sky.onWhite, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (started) "Lanjutkan" else "Mulai",
-                    color = sky.onWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                )
-            }
+            PrimaryButton(
+                label = if (started) "Lanjutkan" else "Mulai",
+                onClick = onOpen,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Default.PlayArrow,
+            )
         }
     }
 }
@@ -313,9 +297,10 @@ private fun KisahGridCard(kisah: KisahNabi, index: Int, onOpen: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(126.dp)
-                .clip(RoundedCornerShape(16.dp)),
+                .clip(RoundedCornerShape(Radius.row))
+                .border(1.dp, sky.ink.copy(alpha = 0.12f), RoundedCornerShape(Radius.row)),
         ) {
-            Canvas(Modifier.fillMaxSize()) { drawKisahCover(index, big = false) }
+            Canvas(Modifier.fillMaxSize()) { drawKisahCover(index, big = false, sky = sky) }
             Text(
                 "${index + 1}",
                 color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp,
@@ -341,24 +326,35 @@ private fun KisahGridCard(kisah: KisahNabi, index: Int, onOpen: () -> Unit) {
 
 private class KisahPalette(val top: Color, val bottom: Color, val ornament: Color)
 
-private val KISAH_PALETTES = listOf(
-    KisahPalette(Color(0xFF0E3A3A), Color(0xFF06201F), Color(0xFFE8C877)),
-    KisahPalette(Color(0xFF1D2A5E), Color(0xFF0B1230), Color(0xFFF0D9A0)),
-    KisahPalette(Color(0xFF5E1F2E), Color(0xFF2A0D16), Color(0xFFF2C894)),
-    KisahPalette(Color(0xFF14532D), Color(0xFF07271A), Color(0xFFEAD9A4)),
-    KisahPalette(Color(0xFF3B215E), Color(0xFF1B0F30), Color(0xFFE6CFF2)),
-    KisahPalette(Color(0xFF0F3D5C), Color(0xFF072236), Color(0xFFBFE3F2)),
-    KisahPalette(Color(0xFF5C3A14), Color(0xFF2E1C08), Color(0xFFF5D9A8)),
-    KisahPalette(Color(0xFF334155), Color(0xFF141E2E), Color(0xFFD8E2F0)),
-)
+/**
+ * Palet sampul diturunkan dari langit hidup (LocalSky) dan warna merek Emran,
+ * berputar delapan pasangan agar tiap nabi berbeda — bukan palet permata asing.
+ * Digelapkan ke arah ground supaya ornamen dan tulisan putih tetap terbaca
+ * di siang hari. Satu tema dengan seluruh Hafizh Hub.
+ */
+private fun kisahPalette(index: Int, sky: SkyState): KisahPalette {
+    fun shade(color: Color, towardGround: Float = 0.46f) = lerp(color, sky.ground, towardGround)
+    val ornament = lerp(sky.accent, Brand.lampOrange, 0.32f)
+    val (top, bottom) = when (index % 8) {
+        0 -> shade(lerp(sky.top, Brand.indigoLight, 0.24f)) to shade(sky.top, 0.62f)
+        1 -> shade(sky.mid) to shade(sky.top, 0.58f)
+        2 -> shade(lerp(sky.low, Brand.lampOrange, 0.34f)) to shade(lerp(sky.mid, Brand.lampOrange, 0.14f), 0.60f)
+        3 -> shade(sky.far) to shade(lerp(sky.far, sky.ground, 0.40f), 0.55f)
+        4 -> shade(lerp(sky.mid, Brand.indigoLight, 0.30f)) to shade(sky.top, 0.60f)
+        5 -> shade(lerp(sky.top, sky.accent, 0.28f)) to shade(sky.mid, 0.62f)
+        6 -> shade(lerp(sky.glow, Brand.lampOrange, 0.30f)) to shade(lerp(sky.low, Brand.lampOrange, 0.16f), 0.58f)
+        else -> shade(lerp(sky.far, Brand.indigoLight, 0.20f)) to shade(sky.ground, 0.25f)
+    }
+    return KisahPalette(top, bottom, ornament)
+}
 
 /**
  * Sampul satu kisah. Motifnya berganti-ganti (bulan sabit, ombak, lengkung pintu,
  * matahari terbit) dan warnanya berbeda per nabi, tetapi selalu ornamen dan alam —
  * tidak pernah wajah atau sosok nabi.
  */
-private fun DrawScope.drawKisahCover(index: Int, big: Boolean) {
-    val palette = KISAH_PALETTES[index % KISAH_PALETTES.size]
+private fun DrawScope.drawKisahCover(index: Int, big: Boolean, sky: SkyState) {
+    val palette = kisahPalette(index, sky)
     val w = size.width
     val h = size.height
     drawRect(Brush.verticalGradient(listOf(palette.top, palette.bottom)))
@@ -544,7 +540,7 @@ private fun KisahNabiDetail(nabi: KisahNabi, onBack: () -> Unit) {
         ) {
             // Listen / stop: big, clear buttons for older readers.
             if (ttsNoIndonesian) {
-                GlassPanel(Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+                GlassPanel(Modifier.fillMaxWidth(), cornerRadius = Radius.row) {
                     Text(
                         "Suara bahasa Indonesia belum ada di HP ini, jadi kisah belum bisa dibacakan. " +
                             "Bisa diaktifkan di Pengaturan HP, bagian Bahasa dan masukan, lalu keluaran teks ke ucapan.",
@@ -586,7 +582,7 @@ private fun KisahNabiDetail(nabi: KisahNabi, onBack: () -> Unit) {
                 Spacer(Modifier.height(Space.lg))
             }
 
-            GlassPanel(Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+            GlassPanel(Modifier.fillMaxWidth(), cornerRadius = Radius.row) {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
                     Text("Hikmah", color = sky.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))

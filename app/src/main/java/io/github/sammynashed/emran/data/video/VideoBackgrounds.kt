@@ -55,20 +55,40 @@ object VideoBackgrounds {
      */
     val NATURE = listOf(
         Clip(
-            "alam-hujan", "مطر", "Rain", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bc/20141103Regen.ogv/20141103Regen.ogv.720p.vp9.webm",
+            "alam-hujan", "مطر", "Hujan", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/67/20240616_Raindrops_roof_basilica_Panewniki.webm/20240616_Raindrops_roof_basilica_Panewniki.webm.1080p.vp9.webm",
         ),
         Clip(
-            "alam-laut", "بحر", "Sea", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/Forster_breakwater_and_beach.webm/Forster_breakwater_and_beach.webm.480p.vp9.webm",
+            "alam-laut", "بحر", "Laut", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5d/Ocean_in_Sommaroy.webm/Ocean_in_Sommaroy.webm.1080p.vp9.webm",
         ),
         Clip(
-            "alam-hutan", "غابة وشلال", "Forest waterfall", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/da/Wodogrzmoty_Mickiewicza_video.webm/Wodogrzmoty_Mickiewicza_video.webm.720p.vp9.webm",
+            "alam-hutan", "غابة وشلال", "Hutan & air terjun", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/Guide_Falls.webm/Guide_Falls.webm.1080p.vp9.webm",
         ),
         Clip(
-            "alam-langit", "سماء", "Sky", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a4/Awan_Seperti_Membentuk_Wajah.webm/Awan_Seperti_Membentuk_Wajah.webm.720p.vp9.webm",
+            "alam-langit", "سماء", "Langit", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d5/Timelapse_of_Clouds_over_Bellevue_Canyon.webm/Timelapse_of_Clouds_over_Bellevue_Canyon.webm.1080p.vp9.webm",
+        ),
+        Clip(
+            "alam-sungai", "نهر", "Sungai berkabut", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9e/Misty_river_47_seconds.webm/Misty_river_47_seconds.webm.1080p.vp9.webm",
+        ),
+        Clip(
+            "alam-api", "نار", "Api", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b8/Fire_%D8%A2%D8%AA%D8%B4_01.ogv/Fire_%D8%A2%D8%AA%D8%B4_01.ogv.1080p.vp9.webm",
+        ),
+        Clip(
+            "alam-angin", "ريح", "Angin pantai", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/79/Strandsandblasen_%28Wangerooge%29_ii.webm/Strandsandblasen_%28Wangerooge%29_ii.webm.1080p.vp9.webm",
+        ),
+        Clip(
+            "alam-salju", "ثلج", "Hutan bersalju", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e4/Snow_falls_on_evergreens_protected_by_a_rocky_outcrop.webm/Snow_falls_on_evergreens_protected_by_a_rocky_outcrop.webm.1080p.vp9.webm",
+        ),
+        Clip(
+            "alam-terjun-potret", "شلال", "Air terjun", "alam",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9f/Mt_Nimrod_Scenic_Reserve_-_Waterfall_on_Nimrod_Stream_%28video%29.webm/Mt_Nimrod_Scenic_Reserve_-_Waterfall_on_Nimrod_Stream_%28video%29.webm.1080p.vp9.webm",
         ),
     )
 

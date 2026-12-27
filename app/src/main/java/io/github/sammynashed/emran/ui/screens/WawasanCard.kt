@@ -1,10 +1,11 @@
 package io.github.sammynashed.emran.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
@@ -33,18 +32,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sammynashed.emran.data.ListenInsights
 import io.github.sammynashed.emran.ui.design.GlassPanel
+import io.github.sammynashed.emran.ui.design.PrimaryButton
+import io.github.sammynashed.emran.ui.design.Radius
 import io.github.sammynashed.emran.ui.design.LocalSky
 import io.github.sammynashed.emran.ui.design.glassEntrance
 import io.github.sammynashed.emran.ui.localization.Text
@@ -68,7 +66,6 @@ fun WawasanCard(
 ) {
     val context = LocalContext.current
     val sky = LocalSky.current
-    val haptic = LocalHapticFeedback.current
     val changes by ListenInsights.changes.collectAsState()
 
     val data = remember(changes) {
@@ -81,10 +78,17 @@ fun WawasanCard(
             val week = ListenInsights.weekStatus(context)
         }
     }
-    val fraction = (data.today.toFloat() / (data.goal * 60).coerceAtLeast(1)).coerceIn(0f, 1f)
+    val targetFraction = (data.today.toFloat() / (data.goal * 60).coerceAtLeast(1)).coerceIn(0f, 1f)
+    // Busur bergerak dengan spring kaca yang sama seperti glassEntrance,
+    // termasuk saat menit bertambah selagi murotal berbunyi.
+    val fraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+        label = "wawasanArc",
+    )
     val reached = data.today >= data.goal * 60
 
-    GlassPanel(modifier.glassEntrance(2).fillMaxWidth(), cornerRadius = 24.dp) {
+    GlassPanel(modifier.glassEntrance(2).fillMaxWidth(), cornerRadius = Radius.panel) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp)) {
             Text("Wawasan", color = sky.ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(
@@ -158,24 +162,32 @@ fun WawasanCard(
                             maxLines = 1, softWrap = false,
                         )
                         Spacer(Modifier.height(6.dp))
+                        val dayBg by animateColorAsState(
+                            targetValue = when {
+                                day.goalReached -> sky.accent
+                                day.isToday -> sky.ink.copy(alpha = 0.10f)
+                                else -> Color.Transparent
+                            },
+                            animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+                            label = "wawasanDayBg",
+                        )
+                        val dayBorder by animateColorAsState(
+                            targetValue = when {
+                                day.goalReached -> sky.accent
+                                day.isToday -> sky.accent
+                                else -> sky.ink.copy(alpha = if (day.isFuture) 0.12f else 0.22f)
+                            },
+                            animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
+                            label = "wawasanDayBorder",
+                        )
                         Box(
                             Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    when {
-                                        day.goalReached -> sky.accent
-                                        day.isToday -> sky.ink.copy(alpha = 0.10f)
-                                        else -> Color.Transparent
-                                    },
-                                )
+                                .background(dayBg)
                                 .border(
                                     width = if (day.isToday && !day.goalReached) 2.dp else 1.5.dp,
-                                    color = when {
-                                        day.goalReached -> sky.accent
-                                        day.isToday -> sky.accent
-                                        else -> sky.ink.copy(alpha = if (day.isFuture) 0.12f else 0.22f)
-                                    },
+                                    color = dayBorder,
                                     shape = CircleShape,
                                 )
                                 .semantics {
@@ -209,28 +221,12 @@ fun WawasanCard(
             }
 
             Spacer(Modifier.height(14.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .clip(RoundedCornerShape(27.dp))
-                    .background(Color.White)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onContinueListening()
-                    }
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = sky.onWhite, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    "Lanjut dengar", color = sky.onWhite, fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            PrimaryButton(
+                label = "Lanjut dengar",
+                onClick = onContinueListening,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Default.PlayArrow,
+            )
         }
     }
 }

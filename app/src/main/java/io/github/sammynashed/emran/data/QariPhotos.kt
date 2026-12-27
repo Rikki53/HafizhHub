@@ -6,6 +6,11 @@ package io.github.sammynashed.emran.data
  * persis seperti metadata berkasnya. Qari yang tidak ada di sini (atau fotonya tidak
  * ketemu di Commons, mis. Idris Abkar) tetap tampil dengan avatar inisial.
  *
+ * Hanya qari berfoto di sini yang ditampilkan di halaman Qari dan katalog
+ * tampilan (keputusan Riki 28 Des 2026): qari avatar generik/inisial tidak
+ * ditampilkan lagi di sana, tetapi data audionya tidak dihapus dan tetap bisa
+ * diputar dari tempat lain. Lihat [QariPhotos.hasPhoto].
+ *
  * Kredit wajib ditampilkan di aplikasi dengan format
  * "Foto: [atribusi], [lisensi], Wikimedia Commons" — lihat [QariPhoto.creditLine].
  * Biografi ditulis sendiri dalam bahasa Indonesia dari fakta umum (Wikipedia),
@@ -162,6 +167,9 @@ object QariPhotos {
      * daftar putar): cocok bila nama depan DAN nama belakangnya sama-sama ada, jadi
      * qari lain bermarga sama tidak ikut tertukar. Null bila bukan qari terkenal di atas.
      */
+    /** True bila qari ini punya foto bebas yang bisa ditampilkan (gerbang tampilan halaman Qari/katalog). */
+    fun hasPhoto(name: String): Boolean = forName(name)?.photoUrl != null
+
     fun forName(name: String): QariPhoto? {
         val t = tokens(name)
         if (t.isEmpty()) return null

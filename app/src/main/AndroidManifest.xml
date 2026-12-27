@@ -41,6 +41,9 @@
          teks Al-Qur'an, dzikir, lokasi, dan data pribadi tetap lokal dan tidak
          pernah dikirim ke mana pun. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Quran audio: the player runs as a media service, downloads as a data-sync job. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
