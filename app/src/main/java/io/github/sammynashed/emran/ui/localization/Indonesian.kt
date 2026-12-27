@@ -316,6 +316,7 @@ object IndonesianUi {
         // Settings (More tab)
         "Hadith" to "Hadis",
         "Prophet stories" to "Kisah Nabi",
+        "Playlists" to "Daftar Putar",
         "Simple mode" to "Mode Sederhana",
         "Listen to recitation" to "Dengar Murotal",
         "Bigger words and only the essentials" to "Tulisan lebih besar, menu seperlunya saja",

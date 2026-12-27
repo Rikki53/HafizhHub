@@ -346,6 +346,10 @@ class MainActivity : ComponentActivity() {
                                                     onOpenAyah = { surah, ayah ->
                                                         navController.navigate("ayah/$surah/$ayah") { launchSingleTop = true }
                                                     },
+                                                    onContinueListening = {
+                                                        activeTabRoute = "quran"
+                                                        navController.navigate("quran_player") { launchSingleTop = true }
+                                                    },
                                                  )
                                                  }
                                             }
@@ -376,6 +380,7 @@ class MainActivity : ComponentActivity() {
                                                     onOpenHadith = { navController.navigate("hadith") { launchSingleTop = true } },
                                                     onOpenAdhkar = { navController.navigate("adhkar") { launchSingleTop = true } },
                                                     onOpenKisahNabi = { navController.navigate("kisah_nabi") { launchSingleTop = true } },
+                                                    onOpenPlaylists = { navController.navigate("playlists") { launchSingleTop = true } },
                                                     onOpenQuran = { activeTabRoute = "quran" },
                                                     onOpenListen = {
                                                         activeTabRoute = "quran"
@@ -515,6 +520,12 @@ class MainActivity : ComponentActivity() {
                                     composable("quran_player") {
                                         io.github.sammynashed.emran.ui.screens.QuranPlayerScreen(onBack = { navController.popBackStack() })
                                     }
+                                    composable("playlists") {
+                                        io.github.sammynashed.emran.ui.screens.PlaylistHomeScreen(
+                                            onBack = { navController.popBackStack() },
+                                            onOpenPlayer = { navController.navigate("quran_player") { launchSingleTop = true } },
+                                        )
+                                    }
                                     composable("reciters") {
                                         io.github.sammynashed.emran.ui.screens.RecitersScreen(
                                             onBack = { navController.popBackStack() },
@@ -651,10 +662,27 @@ class MainActivity : ComponentActivity() {
 
                                 }
 
+                                // Mini player melayang di atas navigasi (bukan di pemutar full layar).
+                                if (currentRoute != "quran_player") {
+                                    io.github.sammynashed.emran.ui.screens.MiniPlayer(
+                                        onOpen = { navController.navigate("quran_player") { launchSingleTop = true } },
+                                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (isLandscape) 16.dp else 92.dp),
+                                    )
+                                }
+                                // Catat menit dengar untuk kartu Wawasan selama murotal berbunyi.
+                                val audioNow by io.github.sammynashed.emran.data.audio.QuranAudio.state.collectAsState()
+                                LaunchedEffect(audioNow?.playing) {
+                                    if (audioNow?.playing == true) {
+                                        while (true) {
+                                            kotlinx.coroutines.delay(5000)
+                                            io.github.sammynashed.emran.data.ListenInsights.tick(context, playing = true, seconds = 5)
+                                        }
+                                    }
+                                }
                                 if (!isLandscape) {
                                     val navAlpha by animateFloatAsState(if (dockVisible) 1f else 0f, androidx.compose.animation.core.tween(260), label = "nav")
                                     // The garden pages are full screen: the tabs leave at once instead of fading over them.
-                                    if (navAlpha > 0f && currentRoute?.startsWith("khatmah_") != true) {
+                                    if (navAlpha > 0f && currentRoute?.startsWith("khatmah_") != true && currentRoute != "quran_player") {
                                         ValleyNavBar(
                                             tabs, activeTabRoute, selectTab,
                                             Modifier.align(Alignment.BottomCenter).graphicsLayer(alpha = navAlpha),

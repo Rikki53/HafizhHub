@@ -102,6 +102,7 @@ fun FineTuneScreen(
     onOpenAdhkar: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
     onOpenKisahNabi: () -> Unit = {},
+    onOpenPlaylists: () -> Unit = {},
     // Mode Sederhana essentials, wired by MainActivity to the tabs/player/prayer times.
     onOpenQuran: () -> Unit = {},
     onOpenListen: () -> Unit = {},
@@ -279,6 +280,7 @@ fun FineTuneScreen(
                             val bigLines = if (simple) listOf(
                                 (if (ar) "القرآن" else "Quran") to onOpenQuran,
                                 (if (ar) "الاستماع" else "Listen to recitation") to onOpenListen,
+                                (if (ar) "قوائم التشغيل" else "Playlists") to onOpenPlaylists,
                                 (if (ar) "قصص الأنبياء" else "Prophet stories") to onOpenKisahNabi,
                                 (if (ar) "الأذكار" else "Adhkar") to onOpenAdhkar,
                                 (if (ar) "مواقيت الصلاة" else "Prayer times") to onOpenPrayerTimes,
@@ -287,6 +289,7 @@ fun FineTuneScreen(
                                 (if (ar) "الأذكار" else "Adhkar") to onOpenAdhkar,
                                 // Kisah Nabi (stage 6): the 25 prophets in simple Indonesian, read aloud on request.
                                 (if (ar) "قصص الأنبياء" else "Prophet stories") to onOpenKisahNabi,
+                                (if (ar) "قوائم التشغيل" else "Playlists") to onOpenPlaylists,
                                 (if (ar) "التقويم" else "Calendar") to onOpenCalendar,
                             )
                             bigLines.forEach { (name, go) ->
