@@ -113,6 +113,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
@@ -2044,7 +2045,7 @@ private fun VideoBackdrop(
                     runCatching {
                         context.contentResolver.openInputStream(android.net.Uri.parse(galleryUri))?.use {
                             android.graphics.BitmapFactory.decodeStream(it)
-                        }?.let { androidx.compose.ui.graphics.asImageBitmap(it) }
+                        }?.let { it.asImageBitmap() }
                     }.getOrNull()
                 }
             }
