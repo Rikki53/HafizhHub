@@ -196,6 +196,16 @@ fun HadithLibraryScreen(
 ) {
     val context = LocalContext.current
     val lang = LocalAppLanguage.current
+    // Bahasa Indonesia: sembilan kitab Arab + terjemahan Indonesia (gadingnst/tafsirq).
+    if (lang == "id") {
+        HadithIdLibraryScreen(
+            onBack = onBack,
+            onOpenBook = onOpenBook,
+            onSearch = onSearch,
+            onOpenSaved = { book, number -> onContinue(book, 0, number) },
+        )
+        return
+    }
     val last = remember { LastRead.get(context)?.takeIf { HadithLibrary.book(context, it.first)?.let { b -> HadithLibrary.isInstalled(context, b) } == true } }
     val states by HadithPackStore.states.collectAsState()
     // A delete does not always change the download states (a book that was never downloading stays Idle), so
@@ -411,9 +421,13 @@ private object LastRead {
 // -------------------------------------------------------------------------
 
 @Composable
-fun HadithBookScreen(bookId: String, onBack: () -> Unit, onOpenChapter: (Int) -> Unit) {
+fun HadithBookScreen(bookId: String, onBack: () -> Unit, onOpenChapter: (Int) -> Unit, focusNumber: Int? = null) {
     val context = LocalContext.current
     val lang = LocalAppLanguage.current
+    if (lang == "id") {
+        HadithIdReaderScreen(bookId = bookId, focusNumber = focusNumber, onBack = onBack)
+        return
+    }
     val book = remember(bookId) { HadithLibrary.book(context, bookId) }
     val pack by produceState<io.github.sammynashed.emran.data.hadith.HadithPack?>(null, bookId) {
         value = withContext(Dispatchers.IO) { HadithLibrary.pack(context, bookId) }
@@ -632,10 +646,15 @@ private fun searchAdhkar(folders: List<AdhkarFolder>, query: String, limit: Int 
 fun HadithSearchScreen(
     onBack: () -> Unit,
     onOpenHadith: (bookId: String, chapterId: Int, number: Int) -> Unit,
-    onOpenDhikr: (folderId: String) -> Unit
+    onOpenDhikr: (folderId: String) -> Unit,
+    onOpenIdBook: (bookId: String, number: Int) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val lang = LocalAppLanguage.current
+    if (lang == "id") {
+        HadithIdSearchScreen(onBack = onBack, onOpen = onOpenIdBook)
+        return
+    }
     var query by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<HadithHit>>(emptyList()) }
     var dhikr by remember { mutableStateOf<List<DhikrHit>>(emptyList()) }

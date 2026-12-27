@@ -553,6 +553,20 @@ object IndonesianUi {
         "No connection. Try again" to "Tidak ada internet. Coba lagi",
         "That code is damaged or cut off" to "Kode itu rusak atau terpotong",
         " and more" to " dan lainnya",
+        // Hadis (UI Inggris/Arab; layar Indonesia ada di HadithIdScreens)
+        "Ready to read" to "Siap dibaca",
+        "Download more" to "Unduh kitab lain",
+        "Fetched only when you tap, then kept on your device. Nothing runs in the background." to
+            "Diunduh hanya saat Anda mengetuk, lalu disimpan di HP Anda. Tidak ada yang berjalan di latar belakang.",
+        "Failed. Tap to retry" to "Gagal. Ketuk untuk mencoba lagi",
+        "Search, or type a hadith number" to "Cari hadis, atau ketik nomornya",
+        "Search adhkar…" to "Cari dzikir…",
+        "No results in adhkar." to "Tidak ada hasil di dzikir.",
+        "No results in hadith." to "Tidak ada hasil di hadis.",
+        "Type at least two letters." to "Ketik minimal dua huruf.",
+        "Sahih hadith only: Bukhari and Muslim, and from the Sunan what Al-Albani graded sahih and no scholar listed in our sources graded weak. Some hadith show no number until we can confirm it." to
+            "Hadis sahih saja: Bukhari dan Muslim, dan dari kitab Sunan yang dinilai sahih oleh Al-Albani dan tidak dinilai lemah oleh ulama dalam sumber kami. Sebagian hadis belum ditampilkan nomornya sampai kami yakin.",
+
     )
 
     private val prayerNames = mapOf(
@@ -671,6 +685,21 @@ object IndonesianUi {
         Regex("""^(\d+) reading now$""").matchEntire(text)?.let { return "${it.groupValues[1]} sedang membaca" }
         Regex("""^(\d+) in progress$""").matchEntire(text)?.let { return "${it.groupValues[1]} sedang berjalan" }
         Regex("""^(\d+) finished$""").matchEntire(text)?.let { return "${it.groupValues[1]} selesai" }
+Regex("""^([\d,]+) hadith$""").matchEntire(text)?.let { return "${it.groupValues[1]} hadis" }
+        Regex("""^Sahih selection, ([\d,]+) hadith$""").matchEntire(text)?.let { return "Pilihan sahih, ${it.groupValues[1]} hadis" }
+        Regex("""^Sahih selection · ([\d,]+) hadith$""").matchEntire(text)?.let { return "Pilihan sahih · ${it.groupValues[1]} hadis" }
+        Regex("""^Downloaded books use (.+)$""").matchEntire(text)?.let { return "Kitab yang diunduh memakai ${it.groupValues[1]}" }
+        Regex("""^Remove (.+)\?$""").matchEntire(text)?.let { return "Hapus ${it.groupValues[1]}?" }
+        Regex("""^This frees (.+)\. You can download it again any time; your bookmarks are kept\.$""").matchEntire(text)
+            ?.let { return "Ini membebaskan ${it.groupValues[1]}. Bisa diunduh lagi kapan saja; penanda Anda tetap ada." }
+        Regex("""^Continue · (.+)$""").matchEntire(text)?.let { return "Lanjut membaca · ${it.groupValues[1]}" }
+        Regex("""^Saved · (\d+)$""").matchEntire(text)?.let { return "Tersimpan · ${it.groupValues[1]}" }
+        Regex("""^Searching… (\d+) of (\d+) books$""").matchEntire(text)
+            ?.let { return "Mencari… ${it.groupValues[1]} dari ${it.groupValues[2]} kitab" }
+        Regex("""^Searching (\d+) of (\d+) books\. Download more from the Hadith page to widen it\.$""").matchEntire(text)
+            ?.let { return "Mencari di ${it.groupValues[1]} dari ${it.groupValues[2]} kitab. Unduh kitab lain di halaman Hadis agar hasil lebih luas." }
+        Regex("""^Hadith · (\d+)$""").matchEntire(text)?.let { return "Hadis · ${it.groupValues[1]}" }
+        Regex("""^Adhkar · (\d+)$""").matchEntire(text)?.let { return "Dzikir · ${it.groupValues[1]}" }
         Regex("""^Eid in (\d+) days$""").matchEntire(text)?.let { return "Lebaran dalam ${it.groupValues[1]} hari" }
 
         // Dates built with an English locale: "27 December", "Sunday 27 December 2026", "December 2026", "11 Rajab".

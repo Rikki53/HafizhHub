@@ -439,15 +439,26 @@ class MainActivity : ComponentActivity() {
                                              onOpenBook = { navController.navigate("hadith_book/$it") },
                                              onSearch = { navController.navigate("hadith_search") },
                                              onBookmarks = { navController.navigate("bookmarks?tab=adhkar") },
-                                             onContinue = { b, c, n -> navController.navigate("hadith_chapter/$b/$c?n=$n") }
+                                             onContinue = { b, c, n ->
+                                                 // Bahasa Indonesia: kitab dibaca utuh, langsung ke nomor hadisnya.
+                                                 if (currentLanguage == "id") navController.navigate("hadith_book/$b?n=$n")
+                                                 else navController.navigate("hadith_chapter/$b/$c?n=$n")
+                                             }
                                          )
                                      }
-                                     composable("hadith_book/{book}") { entry ->
+                                     composable(
+                                         "hadith_book/{book}?n={n}",
+                                         arguments = listOf(
+                                             androidx.navigation.navArgument("n") { type = androidx.navigation.NavType.IntType; defaultValue = -1 }
+                                         )
+                                     ) { entry ->
                                          val book = entry.arguments?.getString("book") ?: ""
+                                         val n = entry.arguments?.getInt("n") ?: -1
                                          io.github.sammynashed.emran.ui.screens.HadithBookScreen(
                                              bookId = book,
                                              onBack = { navController.popBackStack() },
-                                             onOpenChapter = { navController.navigate("hadith_chapter/$book/$it") }
+                                             onOpenChapter = { navController.navigate("hadith_chapter/$book/$it") },
+                                         focusNumber = n.takeIf { it >= 0 }
                                          )
                                      }
                                      composable(
@@ -471,7 +482,8 @@ class MainActivity : ComponentActivity() {
                                              onOpenHadith = { book, chapter, number ->
                                                  navController.navigate("hadith_chapter/$book/$chapter?n=$number")
                                              },
-                                             onOpenDhikr = { navController.navigate("adhkar_detail/$it") }
+                                             onOpenDhikr = { navController.navigate("adhkar_detail/$it") },
+                                                 onOpenIdBook = { book, number -> navController.navigate("hadith_book/$book?n=$number") }
                                          )
                                      }
                                      composable(

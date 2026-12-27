@@ -189,7 +189,7 @@ fun OpenSourceDialog(ar: Boolean, onDismiss: () -> Unit) {
         InfoCard(if (ar) "النص والخطوط" else "Text and fonts") {
             Fine(
                 if (ar) "نص المصحف وخطه: مجمع الملك فهد لطباعة المصحف الشريف. تفسير آية اليوم: المختصر في تفسير القرآن الكريم، مركز تفسير للدراسات القرآنية (QuranEnc.com). الترجمة الإنجليزية: صحيح إنترناشيونال. خطوط Amiri وNoto Naskh وReadex Pro وOutfit وScheherazade New بترخيص SIL OFL 1.1."
-                else "Muṣḥaf text and font: King Fahd Glorious Qur'an Printing Complex. Ayah-of-the-day tafsir: Al-Mukhtasar, Tafsir Center for Quranic Studies (QuranEnc.com). English translation: Saheeh International. Amiri, Noto Naskh, Readex Pro, Outfit and Scheherazade New fonts under the SIL OFL 1.1.",
+                else "Muṣḥaf text and font: King Fahd Glorious Qur'an Printing Complex. Ayah-of-the-day tafsir: Al-Mukhtasar, Tafsir Center for Quranic Studies (QuranEnc.com). English translation: Saheeh International. Indonesian hadith translation: Hadith API by gadingnst (MIT), from tafsirq.com. Reciter catalogue: MP3Quran. Amiri, Noto Naskh, Readex Pro, Outfit and Scheherazade New fonts under the SIL OFL 1.1.",
             )
         }
         InfoCard(if (ar) "مبني بـ" else "Built with") {
