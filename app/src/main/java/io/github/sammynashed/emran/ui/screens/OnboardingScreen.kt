@@ -220,7 +220,7 @@ fun OnboardingScreen(
     // onboarding dari awal dan tidak meminta izin yang sama dua kali.
     var step by rememberSaveable { mutableIntStateOf(0) }
     var location by rememberSaveable(
-        saver = listSaver<LocationPreset?, Any>(
+        stateSaver = listSaver<LocationPreset?, Any>(
             save = { if (it == null) emptyList() else listOf(it.name, it.latitude, it.longitude, it.zoneId) },
             restore = {
                 if (it.size < 4) null
