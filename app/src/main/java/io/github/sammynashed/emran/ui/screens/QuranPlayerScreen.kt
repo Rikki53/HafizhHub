@@ -262,7 +262,7 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 index = c.currentMediaItemIndex
                 itemPos = c.currentPosition
             }
-            delay(250)
+            delay(100)
         }
     }
     val lengths by produceState(emptyList<Long>(), range) {
@@ -289,7 +289,16 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         value = if (n == null || !n.reciter.startsWith("mp3quran_")) emptyList()
         else {
             val code = Mp3Quran.recitationCodeFromReciterId(context, n.reciter)
-            if (code == null) emptyList() else Mp3Quran.ayahTimings(context, code, n.surah)
+            if (code == null) emptyList() else {
+                var got = Mp3Quran.ayahTimings(context, code, n.surah)
+                var tries = 0
+                while (got.isEmpty() && tries < 3) {
+                    delay(2000L * (tries + 1))
+                    got = Mp3Quran.ayahTimings(context, code, n.surah)
+                    tries++
+                }
+                got
+            }
         }
     }
     val ayahTotal = now?.surah?.let { AudioStore.AYAH_COUNT[it - 1] } ?: 0
@@ -434,7 +443,7 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             clip = clip,
             clipReady = clipReady,
             natureId = natureSelected?.id,
-            playing = now == null || now!!.playing || naturePlaying,
+            playing = if (now != null) now!!.playing else naturePlaying,
             blurred = ayatVisible,
             galleryUri = galleryBg,
             galleryIsVideo = galleryIsVideo,
