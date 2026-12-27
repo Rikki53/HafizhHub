@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
         }
         takeUpdateFile(intent)
         io.github.sammynashed.emran.data.TimeFormat.ensureLoaded(this)
+        io.github.sammynashed.emran.data.SimpleMode.ensureLoaded(this)
         io.github.sammynashed.emran.data.HijriAdjust.ensure(applicationContext)
         // Re-arming reminders talks to the system several times; none of it is needed to draw Home.
         Thread {
@@ -125,10 +126,22 @@ class MainActivity : ComponentActivity() {
 
             val layoutDirection = if (currentLanguage == "ar") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
 
+            // Mode Sederhana (stage 7): bigger type everywhere, by raising the font scale only
+            // (dp layout is untouched, so nothing reflows except the words themselves).
+            val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+            val simpleMode = io.github.sammynashed.emran.data.SimpleMode.on
+            val density = remember(baseDensity, simpleMode) {
+                if (simpleMode) androidx.compose.ui.unit.Density(
+                    baseDensity.density,
+                    baseDensity.fontScale * io.github.sammynashed.emran.data.SimpleMode.FONT_BOOST,
+                ) else baseDensity
+            }
+
             CompositionLocalProvider(
                 LocalDockVisible provides dockVisibleState,
                 io.github.sammynashed.emran.ui.localization.LocalAppLanguage provides currentLanguage,
-                androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection
+                androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection,
+                androidx.compose.ui.platform.LocalDensity provides density
             ) {
                 MyApplicationTheme(
                     themePreset = themePreset,
@@ -363,6 +376,12 @@ class MainActivity : ComponentActivity() {
                                                     onOpenHadith = { navController.navigate("hadith") { launchSingleTop = true } },
                                                     onOpenAdhkar = { navController.navigate("adhkar") { launchSingleTop = true } },
                                                     onOpenKisahNabi = { navController.navigate("kisah_nabi") { launchSingleTop = true } },
+                                                    onOpenQuran = { activeTabRoute = "quran" },
+                                                    onOpenListen = {
+                                                        activeTabRoute = "quran"
+                                                        navController.navigate("quran_player") { launchSingleTop = true }
+                                                    },
+                                                    onOpenPrayerTimes = { navController.navigate("prayer_times") { launchSingleTop = true } },
                                                     onOpenCalendar = { navController.navigate("calendar") { launchSingleTop = true } },
                                                     onOpenAcknowledgements = { navController.navigate("testers") },
                                                     onOpenAdhanBehavior = { navController.navigate("adhan_behavior") { launchSingleTop = true } },

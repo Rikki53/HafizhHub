@@ -135,9 +135,11 @@ private fun NavItem(tab: NavTab, on: Boolean, onSelect: (String) -> Unit, modifi
     val haptic = LocalHapticFeedback.current
     val tint by animateColorAsState(sky.ink.copy(alpha = if (on) 1f else 0.66f), tween(200), label = "tab")
     val fs = LocalDensity.current.fontScale
+    // Mode Sederhana (stage 7): taller tabs with bigger icons, easier to hit.
+    val simple = io.github.sammynashed.emran.data.SimpleMode.on
     Column(
         modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = if (simple) 68.dp else 56.dp)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 if (!on) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onSelect(tab.key)
@@ -146,7 +148,7 @@ private fun NavItem(tab: NavTab, on: Boolean, onSelect: (String) -> Unit, modifi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(tab.icon, null, tint = tint, modifier = Modifier.size(26.dp))
+        Icon(tab.icon, null, tint = tint, modifier = Modifier.size(if (simple) 30.dp else 26.dp))
         Spacer(Modifier.height(5.dp))
         Text(
             tab.label, color = tint, fontSize = (13f * minOf(fs, 1.25f) / fs).sp, lineHeight = (17f * minOf(fs, 1.25f) / fs).sp,

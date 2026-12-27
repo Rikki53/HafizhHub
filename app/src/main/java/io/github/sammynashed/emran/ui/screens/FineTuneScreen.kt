@@ -102,6 +102,10 @@ fun FineTuneScreen(
     onOpenAdhkar: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
     onOpenKisahNabi: () -> Unit = {},
+    // Mode Sederhana essentials, wired by MainActivity to the tabs/player/prayer times.
+    onOpenQuran: () -> Unit = {},
+    onOpenListen: () -> Unit = {},
+    onOpenPrayerTimes: () -> Unit = {},
 ) {
     val lang = LocalAppLanguage.current
     val context = LocalContext.current
@@ -267,35 +271,56 @@ fun FineTuneScreen(
                     val full = this.maxHeight
                     val tall = full > 560.dp
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen).padding(bottom = 100.dp)) {
-                        Column(Modifier.heightIn(min = if (tall) full * 0.60f else 0.dp).padding(top = if (tall) 40.dp else 0.dp)) {
-                            listOf(
+                        // Mode Sederhana (stage 7): only the essentials stand on the sky, in big
+                        // words; the advanced lines below hide, except App (where the toggle
+                        // also lives) and the toggle line itself, so it can always be undone.
+                        val simple = io.github.sammynashed.emran.data.SimpleMode.on
+                        Column(Modifier.heightIn(min = if (tall && !simple) full * 0.60f else 0.dp).padding(top = if (tall) 40.dp else 0.dp)) {
+                            val bigLines = if (simple) listOf(
+                                (if (ar) "القرآن" else "Quran") to onOpenQuran,
+                                (if (ar) "الاستماع" else "Listen to recitation") to onOpenListen,
+                                (if (ar) "قصص الأنبياء" else "Prophet stories") to onOpenKisahNabi,
+                                (if (ar) "الأذكار" else "Adhkar") to onOpenAdhkar,
+                                (if (ar) "مواقيت الصلاة" else "Prayer times") to onOpenPrayerTimes,
+                            ) else listOf(
                                 (if (ar) "الأحاديث" else "Hadith") to onOpenHadith,
                                 (if (ar) "الأذكار" else "Adhkar") to onOpenAdhkar,
                                 // Kisah Nabi (stage 6): the 25 prophets in simple Indonesian, read aloud on request.
                                 (if (ar) "قصص الأنبياء" else "Prophet stories") to onOpenKisahNabi,
                                 (if (ar) "التقويم" else "Calendar") to onOpenCalendar,
-                            ).forEach { (name, go) ->
+                            )
+                            bigLines.forEach { (name, go) ->
                                 Text(
                                     name, color = open.ink, fontSize = cappedSp(40f, 1.15f), lineHeight = cappedSp(if (ar) 60f else 52f, 1.15f),
                                     fontWeight = FontWeight.Light, maxLines = 1,
-                                    modifier = Modifier.fillMaxWidth().pressRow(go).padding(horizontal = 4.dp, vertical = if (ar) 4.dp else 8.dp),
+                                    modifier = Modifier.fillMaxWidth().pressRow(go).padding(horizontal = 4.dp, vertical = if (ar) 4.dp else if (simple) 14.dp else 8.dp),
                                 )
                             }
                         }
-                        HubLine(
-                            if (ar) "الأذان والتذكيرات" else "Adhan and reminders",
-                            note = if (health.allGood) null else (if (ar) "يحتاج انتباهك" else "Needs attention"), warn = !health.allGood,
-                        ) { settingsPage = "reminders" }
-                        GlassDivider()
-                        HubLine(if (ar) "المواقيت" else "Prayer times", note = LocationPresets.getLocalizedName(activeLocationName, lang), onClick = onOpenCalculation)
-                        GlassDivider()
+                        if (!simple) {
+                            HubLine(
+                                if (ar) "الأذان والتذكيرات" else "Adhan and reminders",
+                                note = if (health.allGood) null else (if (ar) "يحتاج انتباهك" else "Needs attention"), warn = !health.allGood,
+                            ) { settingsPage = "reminders" }
+                            GlassDivider()
+                            HubLine(if (ar) "المواقيت" else "Prayer times", note = LocationPresets.getLocalizedName(activeLocationName, lang), onClick = onOpenCalculation)
+                            GlassDivider()
+                        }
                         HubLine(if (ar) "التطبيق" else "App") { settingsPage = "app" }
                         GlassDivider()
-                        val fresh = updateResult is UpdateChecker.Result.Available
+                        // The Mode Sederhana toggle, right here in Lainnya as well as in Settings.
                         HubLine(
-                            if (ar) "المساعدة وحول" else "Help and about",
-                            note = if (fresh) (if (ar) "تحديث جديد" else "Update") else null, warn = fresh,
-                        ) { settingsPage = "help" }
+                            if (ar) "الوضع البسيط" else "Simple mode",
+                            note = if (simple) (if (ar) "مفعّل" else "On") else (if (ar) "متوقف" else "Off"),
+                        ) { io.github.sammynashed.emran.data.SimpleMode.set(context, !simple) }
+                        if (!simple) {
+                            GlassDivider()
+                            val fresh = updateResult is UpdateChecker.Result.Available
+                            HubLine(
+                                if (ar) "المساعدة وحول" else "Help and about",
+                                note = if (fresh) (if (ar) "تحديث جديد" else "Update") else null, warn = fresh,
+                            ) { settingsPage = "help" }
+                        }
                     }
                 }
 
@@ -395,6 +420,24 @@ fun FineTuneScreen(
                                     selectedKey = lang,
                                     onSelect = { viewModel.setCurrentLanguage(it) },
                                     modifier = Modifier.width(segW(246)),
+                                )
+                            },
+                        )
+                        GlassDivider()
+                        // Mode Sederhana (stage 7): bigger type, bigger targets, essentials only.
+                        SettingsRow(
+                            icon = Icons.Outlined.Lightbulb,
+                            minHeight = 50.dp,
+                            title = if (ar) "الوضع البسيط" else "Simple mode",
+                            onClick = null,
+                            trailing = {
+                                val simple = io.github.sammynashed.emran.data.SimpleMode.on
+                                GlassSegmented(
+                                    options = listOf("off" to (if (ar) "متوقف" else "Off"), "on" to (if (ar) "مفعّل" else "On"))
+                                        .let { if (ar) it.reversed() else it },
+                                    selectedKey = if (simple) "on" else "off",
+                                    onSelect = { io.github.sammynashed.emran.data.SimpleMode.set(context, it == "on") },
+                                    modifier = Modifier.width(segW(150)),
                                 )
                             },
                         )

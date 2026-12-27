@@ -11,8 +11,8 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 3. Bahasa Indonesia: antarmuka, terjemahan ayat, tafsir ringkas (selesai)
 4. MP3Quran: katalog qari, streaming, unduh offline (selesai)
 5. Fitur Quranify: suara alam CC0, volume terpisah, mode tidur, timer (selesai)
-6. Kisah nabi bahasa Indonesia: teks dan audio
-7. Mode sederhana ibu-ibu: huruf besar, tombol besar, menu sedikit
+6. Kisah nabi bahasa Indonesia: teks dan audio (selesai)
+7. Mode sederhana ibu-ibu: huruf besar, tombol besar, menu sedikit (selesai)
 8. Cari ayat bahasa Indonesia, terakhir baca, favorit
 9. Bagikan ayat jadi gambar dan video latar alam
 10. Uji di HP, perbaiki, rilis APK
@@ -76,6 +76,37 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 - Mode tidur memakai timer yang sudah ada, kini pilihannya 5/10/15/30/45/60 menit
   atau saat surah selesai: di detik-detik terakhir murotal dan suara alam mengecil
   bersama (fade-out), lalu berhenti. Timer juga bisa dipakai untuk suara alam saja.
+
+## Kisah Nabi (tahap 6)
+
+- Menu **Kisah Nabi** di tab Lainnya: 25 nabi, tiap kisah 3-6 paragraf pendek bahasa
+  Indonesia sederhana, ditambah hikmah dan rujukan surah-ayat untuk dibaca di Al-Qur'an.
+  Teksnya ringkasan kisah yang dikenal umum, ditulis sendiri untuk Hafizh Hub (bukan
+  salinan buku/layanan berbayar), dibundel di `assets/kisah/kisah-nabi.json` — bekerja
+  tanpa internet. Catatan sumber di `assets/licenses/kisah-nabi.txt`.
+- Tombol **Dengarkan** membacakan kisah dengan suara bahasa Indonesia bawaan HP
+  (Android TextToSpeech, id-ID), ada tombol **Berhenti**. Bila HP belum punya suara
+  bahasa Indonesia, aplikasi menampilkannya dengan pesan bahasa Indonesia dan petunjuk
+  mengaktifkannya di pengaturan HP — bukan membacakan dengan aksen bahasa lain.
+- Animasi mengikuti bahasa Emran: baris masuk dengan spring `glassEntrance`, pindah ke
+  detail dengan slide+fade NavEase 320ms.
+
+## Mode Sederhana (tahap 7)
+
+- Saklar **Mode Sederhana** ada di tab Lainnya dan di Pengaturan > Aplikasi, tersimpan
+  di preferensi. Bawaan mati; belum ditawarkan di onboarding (layar awal), jadi ibu-ibu
+  perlu dibantu menyalakannya sekali — ini batasan yang disengaja agar alur awal Emran
+  tidak berubah.
+- Saat menyala: tulisan seluruh aplikasi lebih besar (skala huruf +18%, tata letak dp
+  tidak berubah), tab bawah lebih tinggi dengan ikon lebih besar, dan tab Lainnya hanya
+  menampilkan yang pokok dengan huruf besar: Al-Qur'an, Dengar Murotal, Kisah Nabi,
+  Dzikir, Jadwal Salat — ditambah Aplikasi dan saklar Mode Sederhana itu sendiri agar
+  selalu bisa dimatikan lagi. Menu lanjutan (pengingat, kalender, hadis, bantuan)
+  disembunyikan dari Lainnya selama mode ini menyala, tetapi tetap bisa dijangkau dari
+  tempat lain di aplikasi (mis. hadis lewat pencarian, kalender dari beranda).
+- Batasan jujur: yang diperbesar adalah tulisan dan target sentuh utama (tab, baris
+  menu pokok). Sebagian layar dalam (mis. pemutar, pembaca mushaf) mengikuti skala huruf
+  yang lebih besar, tetapi tombol-tombol kecil di dalamnya tidak diubah satu per satu.
 
 ## Aturan animasi
 

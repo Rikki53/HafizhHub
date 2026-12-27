@@ -272,6 +272,9 @@ object IndonesianUi {
         // Settings (More tab)
         "Hadith" to "Hadis",
         "Prophet stories" to "Kisah Nabi",
+        "Simple mode" to "Mode Sederhana",
+        "Listen to recitation" to "Dengar Murotal",
+        "Bigger words and only the essentials" to "Tulisan lebih besar, menu seperlunya saja",
         "Adhan and reminders" to "Azan dan pengingat",
         "Needs attention" to "Perlu perhatian",
         "App" to "Aplikasi",
