@@ -567,6 +567,300 @@ object IndonesianUi {
         "Sahih hadith only: Bukhari and Muslim, and from the Sunan what Al-Albani graded sahih and no scholar listed in our sources graded weak. Some hadith show no number until we can confirm it." to
             "Hadis sahih saja: Bukhari dan Muslim, dan dari kitab Sunan yang dinilai sahih oleh Al-Albani dan tidak dinilai lemah oleh ulama dalam sumber kami. Sebagian hadis belum ditampilkan nomornya sampai kami yakin.",
 
+
+        // Audit poin 10: seluruh layar (Tentang, video ayat, azan, tema, dzikir melayang, dll)
+        "A living sky that follows the prayers" to "Langit hidup yang mengikuti waktu salat",
+        "A new version" to "Versi baru",
+        "A simple, open-source Islamic companion: prayer times and adhan, the Quran and Hifz, adhkar and hadith." to "Teman Islami sederhana dan sumber terbuka: jadwal salat dan azan, Al-Qur'an dan hafalan, dzikir, dan hadis.",
+        "About the developer" to "Tentang pengembang",
+        "Adhan right on time" to "Azan tepat waktu",
+        "Already up to date" to "Sudah versi terbaru",
+        "Android didn't finish the install last time. Try again." to "Android belum menyelesaikan pemasangan sebelumnya. Coba lagi.",
+        "Built with" to "Dibuat dengan",
+        "Coordinates" to "Koordinat",
+        "Couldn't check online" to "Tidak bisa memeriksa secara daring",
+        "Couldn't open Telegram" to "Tidak bisa membuka Telegram",
+        "Couldn't update" to "Tidak bisa memperbarui",
+        "Details for a bug report" to "Rincian untuk laporan kesalahan",
+        "Device" to "Perangkat",
+        "Emran doesn't track your location or how you use it." to "Hafizh Hub tidak melacak lokasi Anda atau cara Anda menggunakannya.",
+        "Every line of Emran is public: you can read it, check what it does, and contribute." to "Setiap baris kode Emran terbuka untuk umum: Anda bisa membacanya, memeriksa cara kerjanya, dan ikut berkontribusi. Hafizh Hub dibangun dari Emran (GPL-3.0).",
+        "Everything works offline, including Hifz, tafsir and every hadith book. It only goes online when you ask it to: Check for updates, or downloading a reciter's recitation. The site and Telegram build also asks the site twice a day whether a new version exists (one small file, nothing about you); switch it off in Settings > Updates." to "Semuanya bekerja tanpa internet, termasuk hafalan, tafsir, dan semua kitab hadis yang sudah diunduh. Aplikasi hanya memakai internet saat Anda memintanya: memeriksa pembaruan, mengunduh murotal qari, katalog qari, atau kitab hadis. Versi situs dan Telegram juga menanyakan situs dua kali sehari apakah ada versi baru (satu berkas kecil, tanpa data tentang Anda); matikan di Pengaturan > Pembaruan.",
+        "Hifz: listens and reveals the words" to "Hafalan: mendengarkan dan menampilkan kata",
+        "I'm Sammy Nashed. I build apps that serve Muslims, respect their privacy, and try to be both well made and beautiful." to "Saya Sammy Nashed. Saya membuat aplikasi yang melayani umat Muslim, menghormati privasi mereka, dan berusaha dibuat dengan baik serta indah.",
+        "In Arabic and English" to "Dalam bahasa Arab, Inggris, dan Indonesia",
+        "In Hifz mode your voice is analysed on your device only. It is never sent or saved." to "Dalam mode hafalan, suara Anda dianalisis hanya di perangkat Anda. Suara itu tidak pernah dikirim atau disimpan.",
+        "Later" to "Nanti",
+        "Leave Emran?" to "Keluar dari Hafizh Hub?",
+        "Let Emran install updates (only once): turn on \"Allow from this source\", then come back and the update carries on by itself." to "Izinkan Hafizh Hub memasang pembaruan (sekali saja): nyalakan \"Izinkan dari sumber ini\", lalu kembali dan pembaruan berjalan sendiri.",
+        "Licence" to "Lisensi",
+        "Muṣḥaf text and font: King Fahd Glorious Qur'an Printing Complex. Ayah-of-the-day tafsir: Al-Mukhtasar, Tafsir Center for Quranic Studies (QuranEnc.com). English translation: Saheeh International. Indonesian hadith translation: Hadith API by gadingnst (MIT), from tafsirq.com. Reciter catalogue: MP3Quran. Amiri, Noto Naskh, Readex Pro, Outfit and Scheherazade New fonts under the SIL OFL 1.1." to "Teks dan huruf mushaf: Kompleks Percetakan Al-Qur'an Raja Fahd. Tafsir ayat hari ini: Al-Mukhtasar, Pusat Tafsir untuk Studi Al-Qur'an (QuranEnc.com). Terjemahan Inggris: Saheeh International. Terjemahan hadis Indonesia: Hadith API oleh gadingnst (MIT), dari tafsirq.com. Katalog qari: MP3Quran. Huruf Amiri, Noto Naskh, Readex Pro, Outfit, dan Scheherazade New berlisensi SIL OFL 1.1.",
+        "No account" to "Tanpa akun",
+        "No analytics, no ads" to "Tanpa analitik, tanpa iklan",
+        "No analytics, no crash reports, no adverts." to "Tanpa analitik, tanpa laporan kerusakan, tanpa iklan.",
+        "No email, no password. Open it and start." to "Tanpa email, tanpa kata sandi. Buka dan mulai.",
+        "No tracking" to "Tanpa pelacakan",
+        "Not an update file" to "Bukan berkas pembaruan",
+        "On your phone only" to "Hanya di HP Anda",
+        "One step first" to "Satu langkah dulu",
+        "Qibla compass and camera" to "Kompas kiblat dan kamera",
+        "Reading the file…" to "Membaca berkas…",
+        "Some networks block the update site. Open the channel to see whether there is a newer version, and if there is, install it over this one; your data stays." to "Sebagian jaringan memblokir situs pembaruan. Buka salurannya untuk melihat apakah ada versi lebih baru. Jika ada, pasang menimpa versi ini; data Anda tetap ada.",
+        "Star the project on GitHub ⭐" to "Beri bintang proyek ini di GitHub ⭐",
+        "Stay" to "Tetap di sini",
+        "Tap \"Update\" on Android's screen. Emran closes for a moment and comes back as the new version, with your data as it was." to "Ketuk \"Perbarui\" pada layar Android. Hafizh Hub tertutup sebentar lalu kembali sebagai versi baru, dengan data Anda seperti semula.",
+        "Tasbeeh, adhkar and hadith" to "Tasbih, dzikir, dan hadis",
+        "Text and fonts" to "Teks dan huruf",
+        "The adhan will still reach you on time." to "Azan tetap sampai kepada Anda tepat waktu.",
+        "The download stopped or arrived incomplete, so nothing in the app changed. Try again, or get the update from the channel." to "Unduhan berhenti atau tiba tidak lengkap, jadi tidak ada yang berubah di aplikasi. Coba lagi, atau ambil pembaruan dari salurannya.",
+        "The file is incomplete or damaged, so nothing in the app changed. Download it again from the channel, or get the full app." to "Berkasnya tidak lengkap atau rusak, jadi tidak ada yang berubah di aplikasi. Unduh lagi dari salurannya, atau ambil aplikasi lengkapnya.",
+        "The file is small because it carries only what's new; the rest comes from the Emran already on your phone. Your data and settings stay as they are." to "Berkasnya kecil karena hanya berisi yang baru; sisanya dari aplikasi yang sudah ada di HP Anda. Data dan pengaturan Anda tetap seperti semula.",
+        "The muṣḥaf with tajweed colours" to "Mushaf dengan warna tajwid",
+        "This file is for another version" to "Berkas ini untuk versi lain",
+        "This file isn't an Emran update. Update files end in .emran and are posted on the Emran channel." to "Berkas ini bukan pembaruan aplikasi. Berkas pembaruan berakhiran .emran dan diterbitkan di saluran resmi.",
+        "Try again" to "Coba lagi",
+        "Update file" to "Berkas pembaruan",
+        "Update now" to "Perbarui sekarang",
+        "What's between you and your Lord stays yours." to "Apa yang ada antara Anda dan Tuhan Anda tetap milik Anda.",
+        "Works fully offline" to "Bekerja penuh tanpa internet",
+        "You're free to use, study, change and share it, as long as any changed version you share stays open source under the same licence." to "Anda bebas menggunakan, mempelajari, mengubah, dan membagikannya, asalkan versi ubahan yang Anda bagikan tetap sumber terbuka dengan lisensi yang sama.",
+        "Your privacy" to "Privasi Anda",
+        "Your recitation stays on your phone" to "Bacaan Anda tetap di HP Anda",
+        "Your settings, your own dhikrs and your bookmarks stay on your device." to "Pengaturan, dzikir tulisan Anda, dan penanda Anda tetap di perangkat Anda.",
+        "Ayah videos need the nature clips that play behind the verse." to "Video ayat membutuhkan klip alam yang diputar di belakang ayat.",
+        "Background pack" to "Paket latar",
+        "Choose a background first" to "Pilih latar dulu",
+        "Couldn't download the background. Check your connection." to "Latar tidak bisa diunduh. Periksa koneksi Anda.",
+        "Couldn't download the recitation from everyayah.com. Check your connection, or try another network." to "Murotal tidak bisa diunduh dari everyayah.com. Periksa koneksi Anda, atau coba jaringan lain.",
+        "Couldn't make the video on this phone." to "Video tidak bisa dibuat di HP ini.",
+        "Couldn't play the recitation. Check your connection." to "Murotal tidak bisa diputar. Periksa koneksi Anda.",
+        "Downloading background…" to "Mengunduh latar…",
+        "Explanation under the ayah" to "Penjelasan di bawah ayat",
+        "From ayah" to "Dari ayat",
+        "Hidden" to "Disembunyikan",
+        "Make a Qur'an video" to "Buat video Al-Qur'an",
+        "Make another" to "Buat lagi",
+        "Make the video" to "Buat videonya",
+        "Making it…" to "Sedang dibuat…",
+        "No match" to "Tidak ada yang cocok",
+        "Reciter" to "Qari",
+        "Reciter's name" to "Nama qari",
+        "Saved to the gallery (Movies/Hafizh Hub)" to "Tersimpan di galeri (Movies/Hafizh Hub)",
+        "Search a surah" to "Cari surah",
+        "Shown" to "Ditampilkan",
+        "Square 1:1" to "Persegi 1:1",
+        "Surah" to "Surah",
+        "Tall 9:16" to "Tegak 9:16",
+        "Tap to download" to "Ketuk untuk mengunduh",
+        "Tap ▶ to hear your chosen ayat in each voice" to "Ketuk ▶ untuk mendengar ayat pilihan Anda dengan tiap suara",
+        "The MP4 is made on your phone. Stay on this page until it's done." to "MP4 dibuat di HP Anda. Tetap di halaman ini sampai selesai.",
+        "The recitation is longer than 5 minutes. Choose fewer ayat." to "Murotalnya lebih dari 5 menit. Pilih ayat yang lebih sedikit.",
+        "To ayah" to "Sampai ayat",
+        "Under the ayah" to "Di bawah ayat",
+        "Use Share to keep it on this phone" to "Pakai Bagikan untuk menyimpannya di HP ini",
+        "Wide 16:9" to "Lebar 16:9",
+        "Your favourite reciter, over a scene from nature" to "Qari kesukaan Anda, dengan latar pemandangan alam",
+        "Your video is ready ✓  Tap it to play" to "Video Anda siap ✓ Ketuk untuk memutar",
+        "1080p · sharper" to "1080p · lebih tajam",
+        "720p · smaller" to "720p · lebih kecil",
+        "A few seconds, as before" to "Beberapa detik, seperti sebelumnya",
+        "A fixed share of the maximum" to "Bagian tetap dari volume maksimum",
+        "A silent notification with a live countdown appears this long before each adhan and disappears when it's time." to "Notifikasi senyap dengan hitung mundur langsung muncul selama ini sebelum setiap azan dan hilang saat waktunya tiba.",
+        "Adhan length" to "Panjang azan",
+        "Adhan volume" to "Volume azan",
+        "Allow through Do Not Disturb" to "Izinkan menembus mode Jangan Ganggu",
+        "Before the adhan" to "Sebelum azan",
+        "Countdown to the adhan" to "Hitung mundur menuju azan",
+        "Days" to "Hari",
+        "During these hours the phone only vibrates, with no sound." to "Pada jam-jam ini HP hanya bergetar, tanpa suara.",
+        "Emran respects your phone: silent, vibrate and Do Not Disturb" to "Hafizh Hub menghormati HP Anda: senyap, getar, dan Jangan Ganggu",
+        "Fajr sound" to "Suara azan Subuh",
+        "Fixed level (always heard)" to "Level tetap (selalu terdengar)",
+        "Follow my phone's volume" to "Ikuti volume HP saya",
+        "For these prayers the phone vibrates with no adhan sound. Turn a prayer's adhan on or off from the Prayers screen." to "Untuk salat-salat ini HP bergetar tanpa suara azan. Nyalakan atau matikan azan tiap salat dari layar Salat.",
+        "From" to "Dari",
+        "Full" to "Penuh",
+        "How it plays" to "Cara memutarnya",
+        "None" to "Tidak ada",
+        "Opening only" to "Pembuka saja",
+        "Plays what you picked in “Fajr sound”" to "Memutar yang Anda pilih di \"Suara azan Subuh\"",
+        "Quiet hours" to "Jam tenang",
+        "Saturday" to "Sabtu",
+        "Sunday" to "Minggu",
+        "Tuesday" to "Selasa",
+        "Wednesday" to "Rabu",
+        "Thursday" to "Kamis",
+        "Test" to "Tes",
+        "The adhan" to "Azan",
+        "The adhan follows your phone's notification volume, fades in gently, and never goes past this cap." to "Azan mengikuti volume notifikasi HP Anda, masuk perlahan, dan tidak pernah melewati batas ini.",
+        "The adhan plays at this share of your phone's MAXIMUM volume, whatever your volume is set to, so it is always heard. Silent and Do Not Disturb are still respected." to "Azan diputar sebesar bagian ini dari volume MAKSIMUM HP Anda, berapa pun volume yang Anda atur, sehingga selalu terdengar. Mode senyap dan Jangan Ganggu tetap dihormati.",
+        "The slider is only a cap" to "Penggeser ini hanya batas atas",
+        "The system sound has no full adhan: pick a muezzin's voice first" to "Suara sistem tidak memiliki azan penuh: pilih suara muazin dulu",
+        "The whole adhan" to "Azan penuh",
+        "The whole adhan lasts 2 to 4½ minutes. Stop it any time from the notification or with the volume keys; silent and vibrate still win." to "Azan penuh berlangsung 2 sampai 4½ menit. Hentikan kapan saja dari notifikasi atau tombol volume; mode senyap dan getar tetap menang.",
+        "To" to "Sampai",
+        "Vibrate only" to "Getar saja",
+        "Wake me for Fajr" to "Bangunkan saya untuk Subuh",
+        "Wake-up volume (of your alarm's maximum)" to "Volume bangun (dari maksimum alarm Anda)",
+        "What plays at Fajr, including “Wake me for Fajr”. Only voices that have a recording of it are listed." to "Yang diputar saat Subuh, termasuk \"Bangunkan saya untuk Subuh\". Hanya suara yang memiliki rekamannya yang ditampilkan.",
+        "Your Fajr sound plays at the wake-up volume you pick (your alarm volume is put back afterwards), even on silent or Do Not Disturb. Turning this on also switches Fajr's adhan on." to "Suara Subuh Anda diputar pada volume bangun yang Anda pilih (volume alarm dikembalikan sesudahnya), walau HP senyap atau Jangan Ganggu. Menyalakan ini juga menyalakan azan Subuh.",
+        "“Better than sleep”" to "\"Lebih baik daripada tidur\"",
+        "“Prayer is better than sleep”" to "\"Salat lebih baik daripada tidur\"",
+        "Boreal Lights" to "Cahaya Utara",
+        "Cosmic Noir" to "Hitam Semesta",
+        "Crimson Moon" to "Bulan Merah",
+        "Expressive" to "Ekspresif",
+        "Golden Oasis" to "Oase Emas",
+        "Ice Emerald" to "Zamrud Es",
+        "Lavender Field" to "Ladang Lavender",
+        "Madinah" to "Madinah",
+        "Makkah" to "Makkah",
+        "Midnight Teal" to "Toska Tengah Malam",
+        "Nebula Spark" to "Percik Nebula",
+        "Neon Sapphire" to "Safir Neon",
+        "Pacific Sea" to "Laut Pasifik",
+        "Pine Evergreen" to "Pinus Hijau",
+        "Polar Glacier" to "Gletser Kutub",
+        "Pure Slate" to "Abu Batu Murni",
+        "Sahara Nomad" to "Pengembara Sahara",
+        "Solar Flare" to "Semburan Matahari",
+        "Sunset Rose" to "Mawar Senja",
+        "The Black Stone" to "Hajar Aswad",
+        "Tokyo Sakura" to "Sakura Tokyo",
+        "Velvet Amethyst" to "Kecubung Beludru",
+        "Al-Aqsa" to "Al-Aqsa",
+        "Assalamu Alaikum Sammy, I found an issue in Emran app: " to "Assalamu'alaikum Sammy, saya menemukan masalah di aplikasi Emran: ",
+        "Assalamu Alaikum Sammy, I would like to suggest a feature for Emran: " to "Assalamu'alaikum Sammy, saya ingin mengusulkan fitur untuk Emran: ",
+        "Every Friday at this time, with the hadith on reading al-Kahf. Tapping it opens the surah." to "Setiap Jumat pada jam ini, dengan hadis tentang membaca Al-Kahfi. Ketuk untuk membuka surahnya.",
+        "Tell me about new versions: " to "Beri tahu saya tentang versi baru: ",
+        "Adhkar it shows" to "Dzikir yang ditampilkan",
+        "A calm card floats over any app with a dhikr you chose, then leaves by itself. Drag it onto ✕ to dismiss it." to "Kartu tenang melayang di atas aplikasi apa pun berisi dzikir pilihan Anda, lalu pergi sendiri. Seret ke ✕ untuk menutupnya.",
+        "Accent" to "Aksen",
+        "Accent colour" to "Warna aksen",
+        "Allow display over other apps" to "Izinkan tampil di atas aplikasi lain",
+        "Also saved in “My adhkar”" to "Juga disimpan di \"Dzikir saya\"",
+        "Bottom" to "Bawah",
+        "Card style" to "Gaya kartu",
+        "Choose" to "Pilih",
+        "Every 15 minutes" to "Setiap 15 menit",
+        "Every 30 minutes" to "Setiap 30 menit",
+        "From bedtime to morning" to "Dari waktu tidur sampai pagi",
+        "Glory and praise be to Allah" to "Mahasuci Allah dan segala puji bagi-Nya",
+        "How often" to "Seberapa sering",
+        "It only appears while the screen is on and unlocked, never during calls or quiet hours. Tap it to read the whole dhikr with its virtue and source." to "Hanya muncul saat layar menyala dan tidak terkunci, tidak pernah saat menelepon atau jam tenang. Ketuk untuk membaca dzikir selengkapnya beserta keutamaan dan sumbernya.",
+        "Large" to "Besar",
+        "Look" to "Tampilan",
+        "Medium" to "Sedang",
+        "Needs permission" to "Butuh izin",
+        "No floating dhikr during these hours" to "Tidak ada dzikir melayang pada jam-jam ini",
+        "One permission" to "Satu izin",
+        "Required" to "Wajib",
+        "Small" to "Kecil",
+        "Stays for" to "Tampil selama",
+        "Style" to "Gaya",
+        "Tap any card to choose it" to "Ketuk kartu untuk memilihnya",
+        "Text size" to "Ukuran teks",
+        "The countdown pauses while you hold the card" to "Hitung mundur berhenti sementara saat Anda menahan kartu",
+        "The dhikr (short)" to "Dzikirnya (singkat)",
+        "Tints the glow and the time bar" to "Mewarnai cahaya dan bilah waktu",
+        "To float over other apps, Android needs the “Display over other apps” permission. Emran reads nothing from your screen; it only draws the card." to "Agar bisa melayang di atas aplikasi lain, Android membutuhkan izin \"Tampil di atas aplikasi lain\". Hafizh Hub tidak membaca apa pun dari layar Anda; ia hanya menggambar kartunya.",
+        "Top" to "Atas",
+        "Try it now" to "Coba sekarang",
+        "When and how" to "Kapan dan bagaimana",
+        "Where it appears" to "Di mana ia muncul",
+        "Your own dhikr" to "Dzikir tulisan Anda",
+        "Pick at least one dhikr" to "Pilih minimal satu dzikir",
+        "Pick from any section, then save. They take turns." to "Pilih dari bagian mana pun, lalu simpan. Dzikirnya bergantian tampil.",
+        "Tap a dhikr to pick or unpick it" to "Ketuk dzikir untuk memilih atau membatalkannya",
+        "Write your own dhikr or du'a. It shows on the floating card and stays in “My adhkar”." to "Tulis dzikir atau doa Anda sendiri. Ia tampil di kartu melayang dan tersimpan di \"Dzikir saya\".",
+        "Diyanet (Turkey)" to "Diyanet (Turki)",
+        "Dubai (UAE)" to "Dubai (UEA)",
+        "Institute of Geophysics, Tehran" to "Institut Geofisika, Teheran",
+        "JAKIM (Malaysia)" to "JAKIM (Malaysia)",
+        "Kuwait" to "Kuwait",
+        "Ministry of Awqaf, Jordan" to "Kementerian Wakaf, Yordania",
+        "Ministry of Habous, Morocco" to "Kementerian Habous, Maroko",
+        "Qatar" to "Qatar",
+        "Shia Ithna Ashari (Ja'fari)" to "Syiah Itsna Asyari (Ja'fari)",
+        "Singapore (MUIS)" to "Singapura (MUIS)",
+        "Tunisia" to "Tunisia",
+        "Egypt: Egyptian, Saudi: Umm al-Qura, and so on; elsewhere Muslim World League" to "Mesir: metode Mesir, Arab Saudi: Ummul Qura, dan seterusnya; di tempat lain Liga Muslim Dunia",
+        "How many minutes after the adhan your mosque prays" to "Berapa menit setelah azan masjid Anda salat",
+        "On Fridays no iqama is shown for midday, because it follows the khutba." to "Pada hari Jumat iqamah tengah hari tidak ditampilkan, karena mengikuti khutbah.",
+        "Pick the method for me by country" to "Pilihkan metode untuk saya menurut negara",
+        "When you travel, prayer times move to where you are, so you never need a mosque nearby to know the time. Your location is checked when you open Emran, and nothing ever leaves your phone." to "Saat Anda bepergian, jadwal salat mengikuti tempat Anda berada, jadi Anda tidak perlu masjid di dekat Anda untuk mengetahui waktunya. Lokasi Anda diperiksa saat Anda membuka Hafizh Hub, dan tidak ada data yang keluar dari HP Anda.",
+        "Nature volume" to "Volume suara alam",
+        "Recitation volume" to "Volume murotal",
+        "Plays along with the recitation, looping gently. The sleep timer fades both out together." to "Berbunyi bersama murotal dan berputar terus. Timer tidur mengecilkan keduanya lalu menghentikannya.",
+        "The sounds are CC0 and bundled in the app, so they work offline." to "Suara-suara ini gratis berlisensi CC0 dan sudah ada di dalam aplikasi, jadi bisa tanpa internet.",
+        "Turn nature sound off" to "Matikan suara alam",
+        "A one-time download, then it works offline. It stays on your phone and updates never remove it; you can delete it in Settings." to "Unduh sekali, sesudah itu bekerja tanpa internet. Ia tetap di HP Anda dan pembaruan tidak pernah menghapusnya; Anda bisa menghapusnya di Pengaturan.",
+        "Check your connection and try again. What already arrived is kept." to "Periksa koneksi Anda dan coba lagi. Yang sudah tiba tetap disimpan.",
+        "Couldn't download" to "Tidak bisa mengunduh",
+        "It works offline afterwards. You can leave the app; the download continues." to "Sesudah itu bekerja tanpa internet. Anda boleh meninggalkan aplikasi; unduhan tetap berjalan.",
+        "A quiet notification that stays in your panel, with the valley's sky at this hour" to "Notifikasi tenang yang tetap ada di panel Anda, dengan langit lembah pada jam ini",
+        "Notifications are turned off for Emran in your phone's settings, so it will not show until you allow them." to "Notifikasi Hafizh Hub dimatikan di pengaturan HP Anda, jadi tidak akan tampil sampai Anda mengizinkannya.",
+        "Show in notifications" to "Tampilkan di notifikasi",
+        "from north" to "dari utara",
+        "Change voice" to "Ganti suara",
+        "Listen now (streaming)" to "Dengarkan sekarang (streaming)",
+        "Listen to the surah" to "Dengarkan surah ini",
+        "Pause" to "Jeda",
+        "Streaming uses the internet. Download the surah to listen offline." to "Streaming memakai internet. Unduh surahnya agar bisa didengar tanpa internet.",
+        "Display" to "Tampilan",
+        "Hifz" to "Hafalan",
+        "Move bookmark" to "Pindahkan penanda",
+        "Save bookmark" to "Simpan penanda",
+        "Which ayah did you stop at?" to "Di ayat mana Anda berhenti?",
+        "Hifz mode needs a small model that checks your recitation word by word on your phone, without sending your voice to anyone." to "Mode hafalan membutuhkan model kecil yang memeriksa bacaan Anda kata demi kata di HP Anda, tanpa mengirim suara Anda ke siapa pun.",
+        "App size" to "Ukuran aplikasi",
+        "Available to download" to "Tersedia untuk diunduh",
+        "Downloaded" to "Sudah diunduh",
+        "Downloaded data" to "Data yang diunduh",
+        "Failed, tap to retry" to "Gagal, ketuk untuk mencoba lagi",
+        "Nothing yet." to "Belum ada apa-apa.",
+        "Surahs downloaded to listen offline" to "Surah yang diunduh untuk didengar tanpa internet",
+        "Tap an item to download it. Tap it while it downloads to stop." to "Ketuk item untuk mengunduhnya. Ketuk lagi saat mengunduh untuk menghentikannya.",
+        "The app itself stays light. What you download is kept here and no update removes it; only you can delete it." to "Aplikasinya sendiri tetap ringan. Yang Anda unduh disimpan di sini dan tidak ada pembaruan yang menghapusnya; hanya Anda yang bisa menghapusnya.",
+        "The app's size and what you downloaded; delete anything you don't need" to "Ukuran aplikasi dan yang Anda unduh; hapus yang tidak Anda butuhkan",
+        "This frees the space. You can download it again any time." to "Ini membebaskan ruangnya. Bisa diunduh lagi kapan saja.",
+        "A quiet reminder" to "Pengingat yang tenang",
+        "Address copied" to "Alamat tersalin",
+        "Card or PayPal" to "Kartu atau PayPal",
+        "Copy address" to "Salin alamat",
+        "Don't remind me again" to "Jangan ingatkan saya lagi",
+        "Emran is free and will stay free. If it helped you and you'd like to keep it going, here's how." to "Hafizh Hub gratis dan akan tetap gratis. Jika aplikasi ini membantu Anda dan Anda ingin mendukungnya, berikut caranya.",
+        "ShamCash (Syria)" to "ShamCash (Suriah)",
+        "Another tafsir to read offline." to "Tafsir lain untuk dibaca tanpa internet.",
+        "Add" to "Tambah",
+        "Add a person" to "Tambah orang",
+        "Assalamu Alaikum Sammy, my thoughts on Emran (my photo is attached): " to "Assalamu'alaikum Sammy, pendapat saya tentang Emran (foto saya terlampir): ",
+        "Delete this person" to "Hapus orang ini",
+        "Made better by you" to "Menjadi lebih baik karena Anda",
+        "Name" to "Nama",
+        "Role (optional)" to "Peran (boleh kosong)",
+        "Saved on this phone, then moved into the app." to "Disimpan di HP ini, lalu dimasukkan ke aplikasi.",
+        "Share your feedback" to "Bagikan masukan Anda",
+        "Tap again to delete for good" to "Ketuk lagi untuk menghapus selamanya",
+        "Thank you" to "Terima kasih",
+        "Thank you to everyone who tried Emran." to "Terima kasih kepada semua yang telah mencoba Emran.",
+        "To appear on the next update's thank-you wall, send your opinion and your photo (both are required)." to "Agar tampil di dinding terima kasih pembaruan berikutnya, kirim pendapat dan foto Anda (keduanya wajib).",
+        "What they said (optional)" to "Yang mereka katakan (boleh kosong)",
+        "Your beta feedback helps us build a calmer, more meaningful Muslim experience." to "Masukan beta Anda membantu kami membangun pengalaman Muslim yang lebih tenang dan bermakna.",
+        "This hadith is no longer in Emran: only sahih hadith remain, and some books await review." to "Hadis ini tidak lagi ada di aplikasi: hanya hadis sahih yang tersisa, dan sebagian kitab menunggu peninjauan.",
+        "Al-Mukhtasar in Interpreting the Noble Quran (Tafsir Center for Quranic Studies), via QuranEnc.com" to "Al-Mukhtasar dalam Menafsirkan Al-Qur'an yang Mulia (Pusat Tafsir untuk Studi Al-Qur'an), melalui QuranEnc.com",
+        // Audit poin 10: sisa judul bagian dan keterangan kalender/tajwid
+        "1 · AYAT AND RECITATION" to "1 · AYAT DAN MUROTAL",
+        "2 · BACKGROUND" to "2 · LATAR",
+        "3 · DESIGN" to "3 · DESAIN",
+        "4 · SAVE THE VIDEO" to "4 · SIMPAN VIDEO",
+        "Emran · now" to "Hafizh Hub · sekarang",
+        "Umm al-Qura + 1 day" to "Ummul Qura + 1 hari",
+        "Umm al-Qura · ±1 day" to "Ummul Qura · ±1 hari",
+        "Umm al-Qura − 1 day" to "Ummul Qura − 1 hari",
+        "These colours show where each rule applies in the written text, to help you learn them. They are not a judgement of how you recite." to "Warna-warna ini menunjukkan di mana tiap hukum tajwid berlaku dalam teks tertulis, untuk membantu Anda mempelajarinya. Ini bukan penilaian atas bacaan Anda.",
+        "of Ramadan" to "Ramadan",
+        "days" to "hari",
     )
 
     private val prayerNames = mapOf(
@@ -701,6 +995,81 @@ Regex("""^([\d,]+) hadith$""").matchEntire(text)?.let { return "${it.groupValues
         Regex("""^Hadith · (\d+)$""").matchEntire(text)?.let { return "Hadis · ${it.groupValues[1]}" }
         Regex("""^Adhkar · (\d+)$""").matchEntire(text)?.let { return "Dzikir · ${it.groupValues[1]}" }
         Regex("""^Eid in (\d+) days$""").matchEntire(text)?.let { return "Lebaran dalam ${it.groupValues[1]} hari" }
+
+        // Audit poin 10: templat kalimat berangka/nama di seluruh layar
+        Regex("""^Downloading… (\d+)%$""").matchEntire(text)?.let { return "Mengunduh… ${it.groupValues[1]}%" }
+        Regex("""^Preparing the update… (\d+)%$""").matchEntire(text)?.let { return "Menyiapkan pembaruan… ${it.groupValues[1]}%" }
+        Regex("""^From version (.+)$""").matchEntire(text)?.let { return "Dari versi ${it.groupValues[1]}" }
+        Regex("""^Update now \((.+)\)$""").matchEntire(text)?.let { return "Perbarui sekarang (${it.groupValues[1]})" }
+        Regex("""^Update to (.+)$""").matchEntire(text)?.let { return "Perbarui ke ${it.groupValues[1]}" }
+        Regex("""^Updating to (.+)$""").matchEntire(text)?.let { return "Memperbarui ke ${it.groupValues[1]}" }
+        Regex("""^You have Emran (.+); this file has nothing newer\.$""").matchEntire(text)
+            ?.let { return "Anda memiliki versi ${it.groupValues[1]}; berkas ini tidak lebih baru." }
+        Regex("""^This file updates (.+) to (.+), and you have (.+)\. Download the full app \(APK\) from the channel and install it over this one; your data stays\.$""").matchEntire(text)
+            ?.let { return "Berkas ini memperbarui ${it.groupValues[1]} ke ${it.groupValues[2]}, sedangkan Anda memiliki ${it.groupValues[3]}. Unduh aplikasi lengkapnya (APK) dari saluran dan pasang menimpa versi ini; data Anda tetap ada." }
+        Regex("""^(\d+) min before$""").matchEntire(text)?.let { return "${it.groupValues[1]} menit sebelum" }
+        Regex("""^(\d+) minutes before$""").matchEntire(text)?.let { return "${it.groupValues[1]} menit sebelum" }
+        Regex("""^(\d+) days$""").matchEntire(text)?.let { return "${it.groupValues[1]} hari" }
+        Regex("""^Cap (\d+)%$""").matchEntire(text)?.let { return "Batas ${it.groupValues[1]}%" }
+        Regex("""^Fixed (\d+)%$""").matchEntire(text)?.let { return "Tetap ${it.groupValues[1]}%" }
+        Regex("""^In (.+)'s voice for every prayer; Fajr follows “Fajr sound”$""").matchEntire(text)
+            ?.let { return "Dengan suara ${it.groupValues[1]} untuk setiap salat; Subuh mengikuti \"Suara azan Subuh\"" }
+        Regex("""^In (.+)'s voice, like the other prayers$""").matchEntire(text)
+            ?.let { return "Dengan suara ${it.groupValues[1]}, seperti salat lainnya" }
+        Regex("""^(\d+) of (\d+)$""").matchEntire(text)?.let { return "${it.groupValues[1]} dari ${it.groupValues[2]}" }
+        Regex("""^Repeat (\d+)×$""").matchEntire(text)?.let { return "Ulangi ${it.groupValues[1]}×" }
+        Regex("""^of (\d+)$""").matchEntire(text)?.let { return "dari ${it.groupValues[1]}" }
+        Regex("""^(\d+) days ago$""").matchEntire(text)?.let { return "${it.groupValues[1]} hari yang lalu" }
+        Regex("""^(.+) · Ayah (\d+)$""").matchEntire(text)?.let { return "${it.groupValues[1]} · Ayat ${it.groupValues[2]}" }
+        Regex("""^Page (\d+) · Juz (\d+)$""").matchEntire(text)?.let { return "Halaman ${it.groupValues[1]} · Juz ${it.groupValues[2]}" }
+        Regex("""^in (\d+) days$""").matchEntire(text)?.let { return "dalam ${it.groupValues[1]} hari" }
+        Regex("""^(\d+) done$""").matchEntire(text)?.let { return "${it.groupValues[1]} selesai" }
+        Regex("""^Round (\d+)$""").matchEntire(text)?.let { return "Putaran ${it.groupValues[1]}" }
+        Regex("""^Fri (.+)$""").matchEntire(text)?.let { return "Jum ${it.groupValues[1]}" }
+        Regex("""^(\d+) of (\d+) picked$""").matchEntire(text)?.let { return "${it.groupValues[1]} dari ${it.groupValues[2]} dipilih" }
+        Regex("""^(\d+) picked$""").matchEntire(text)?.let { return "${it.groupValues[1]} dipilih" }
+        Regex("""^Save \((\d+)\)$""").matchEntire(text)?.let { return "Simpan (${it.groupValues[1]})" }
+        Regex("""^(\d+) seconds$""").matchEntire(text)?.let { return "${it.groupValues[1]} detik" }
+        Regex("""^From (.+)$""").matchEntire(text)?.let { return "Dari ${it.groupValues[1]}" }
+        Regex("""^To (.+)$""").matchEntire(text)?.let { return "Sampai ${it.groupValues[1]}" }
+        Regex("""^(.+) finished juz (.+)$""").matchEntire(text)?.let { return "${it.groupValues[1]} menyelesaikan juz ${it.groupValues[2]}" }
+        Regex("""^(.+) took juz (.+)$""").matchEntire(text)?.let { return "${it.groupValues[1]} mengambil juz ${it.groupValues[2]}" }
+        Regex("""^(\d+) min$""").matchEntire(text)?.let { return "${it.groupValues[1]} menit" }
+        Regex("""^Download \((.+)\)$""").matchEntire(text)?.let { return "Unduh (${it.groupValues[1]})" }
+        Regex("""^Downloading (.+)$""").matchEntire(text)?.let { return "Mengunduh ${it.groupValues[1]}" }
+        Regex("""^Ayah (\d+:\d+)$""").matchEntire(text)?.let { return "Ayat ${it.groupValues[1]}" }
+        Regex("""^(.+) has no recording of this surah\. Pick another voice for it\.$""").matchEntire(text)
+            ?.let { return "Surah ini tidak ada rekamannya oleh ${it.groupValues[1]}. Pilih qari lain untuk surah ini." }
+        Regex("""^Download · (.+) MB$""").matchEntire(text)?.let { return "Unduh · ${it.groupValues[1]} MB" }
+        Regex("""^Listen from ayah (\d+)$""").matchEntire(text)?.let { return "Dengarkan dari ayat ${it.groupValues[1]}" }
+        Regex("""^(.+) · 1 to (\d+)$""").matchEntire(text)?.let { return "${it.groupValues[1]} · 1 sampai ${it.groupValues[2]}" }
+        Regex("""^Ayah (\d+)$""").matchEntire(text)?.let { return "Ayat ${it.groupValues[1]}" }
+        Regex("""^Your mark is at ayah (\d+) now; a new number replaces it\.$""").matchEntire(text)
+            ?.let { return "Tanda Anda sekarang di ayat ${it.groupValues[1]}; nomor baru akan menggantinya." }
+        Regex("""^Bookmark moved to ayah (\d+)$""").matchEntire(text)?.let { return "Penanda dipindahkan ke ayat ${it.groupValues[1]}" }
+        Regex("""^Page (\d+)$""").matchEntire(text)?.let { return "Halaman ${it.groupValues[1]}" }
+        Regex("""^About (.+): the limit is 5 minutes, choose fewer ayat\.$""").matchEntire(text)
+            ?.let { return "Sekitar ${it.groupValues[1]}: batasnya 5 menit, pilih ayat yang lebih sedikit." }
+        Regex("""^About (.+) · up to 5 minutes\. Only ayat you haven't downloaded are fetched\.$""").matchEntire(text)
+            ?.let { return "Sekitar ${it.groupValues[1]} · sampai 5 menit. Hanya ayat yang belum Anda unduh yang diambil." }
+        Regex("""^Downloading the recitation… (\d+) of (\d+)$""").matchEntire(text)
+            ?.let { return "Mengunduh murotal… ${it.groupValues[1]} dari ${it.groupValues[2]}" }
+        Regex("""^Making the video… (\d+)%$""").matchEntire(text)?.let { return "Membuat video… ${it.groupValues[1]}%" }
+        Regex("""^([+-]?\d+) min$""").matchEntire(text)?.let { return "${it.groupValues[1]} menit" }
+        Regex("""^(.+)'s recitations$""").matchEntire(text)?.let { return "Murotal ${it.groupValues[1]}" }
+        Regex("""^Delete \((.+)\)$""").matchEntire(text)?.let { return "Hapus (${it.groupValues[1]})" }
+        Regex("""^Added: (.+)$""").matchEntire(text)?.let { return "Ditambahkan: ${it.groupValues[1]}" }
+        Regex("""^Frees (.+)$""").matchEntire(text)?.let { return "Membebaskan ${it.groupValues[1]}" }
+        Regex("""^(\d+) reviews? from (\d+) (?:person|people)$""").matchEntire(text)
+            ?.let { return "${it.groupValues[1]} ulasan dari ${it.groupValues[2]} orang" }
+
+        Regex("""^Emran · (.+)$""").matchEntire(text)?.let { return "Hafizh Hub · ${it.groupValues[1]}" }
+        Regex("""^You have (v.+)$""").matchEntire(text)?.let { return "Versi Anda ${it.groupValues[1]}" }
+        Regex("""^(.+) - adhan (on|off)$""").matchEntire(text)?.let {
+            val name = prayerNames[it.groupValues[1]] ?: it.groupValues[1]
+            return "$name - azan ${if (it.groupValues[2] == "on") "menyala" else "mati"}"
+        }
+        Regex("""^Fajr \(Tomorrow\)$""").matchEntire(text)?.let { return "Subuh (Besok)" }
 
         // Dates built with an English locale: "27 December", "Sunday 27 December 2026", "December 2026", "11 Rajab".
         Regex("""^(\d+) (${months.keys.joinToString("|")})$""").matchEntire(text)

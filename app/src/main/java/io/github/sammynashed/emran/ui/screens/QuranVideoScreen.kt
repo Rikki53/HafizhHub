@@ -391,7 +391,7 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                         GlassButton(if (ar) "حفظ" else "Save", {
                             scope.launch {
                                 val ok = QuranVideoMaker.saveToGallery(context, d.file)
-                                Toast.makeText(context, if (ok) (if (ar) "حُفظ في المعرض (Movies/Emran)" else "Saved to the gallery (Movies/Emran)")
+                                Toast.makeText(context, if (ok) (if (ar) "حُفظ في المعرض (Movies/Hafizh Hub)" else "Saved to the gallery (Movies/Hafizh Hub)")
                                 else (if (ar) "استخدم «مشاركة» لحفظه على هذا الهاتف" else "Use Share to keep it on this phone"), Toast.LENGTH_LONG).show()
                             }
                         }, filled = true, modifier = Modifier.weight(1f))
