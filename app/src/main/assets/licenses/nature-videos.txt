@@ -1,0 +1,41 @@
+Nature video backgrounds for ayah videos (stage 9).
+
+These clips are NOT bundled in the app. Each is downloaded on demand, only when
+the user picks it in the video maker, into the app cache. All four are CC0
+(public domain dedication) from Wikimedia Commons; licence and authorship were
+verified per file through the Commons API on 27 December 2026. The download URLs
+are the Commons VP9 transcodes of the originals.
+
+1. Hujan (rain)
+   File: 20141103Regen.ogv - "Rain in a park in Hockenheim, Germany"
+   Author: AnRo0002 - Licence: CC0
+   Page: https://commons.wikimedia.org/wiki/File:20141103Regen.ogv
+   Download: https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bc/20141103Regen.ogv/20141103Regen.ogv.720p.vp9.webm
+   (1280x720 original, about 21 s, 720p transcode about 6.7 MB)
+
+2. Laut (sea)
+   File: Forster breakwater and beach.webm - "Panoramic view of Forster
+   Breakwater stretching toward Forster Beach"
+   Author: JaredMcKenzie - Licence: CC0
+   Page: https://commons.wikimedia.org/wiki/File:Forster_breakwater_and_beach.webm
+   Download: https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/Forster_breakwater_and_beach.webm/Forster_breakwater_and_beach.webm.480p.vp9.webm
+   (1920x1080 original, about 18 s, 480p transcode about 2.4 MB; no 720p
+   transcode exists for this file)
+
+3. Hutan & air terjun (forest waterfall)
+   File: Wodogrzmoty Mickiewicza video.webm - the Mickiewicz Falls on the trail
+   to Morskie Oko, Tatra Mountains
+   Author: Cybularny - Licence: CC0
+   Page: https://commons.wikimedia.org/wiki/File:Wodogrzmoty_Mickiewicza_video.webm
+   Download: https://upload.wikimedia.org/wikipedia/commons/transcoded/d/da/Wodogrzmoty_Mickiewicza_video.webm/Wodogrzmoty_Mickiewicza_video.webm.720p.vp9.webm
+   (1280x720 original, about 16 s, 720p transcode about 5.1 MB)
+
+4. Langit (sky)
+   File: Awan Seperti Membentuk Wajah.webm - "Clouds Like Forming a Face"
+   Author: AdesiNR - Licence: CC0
+   Page: https://commons.wikimedia.org/wiki/File:Awan_Seperti_Membentuk_Wajah.webm
+   Download: https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a4/Awan_Seperti_Membentuk_Wajah.webm/Awan_Seperti_Membentuk_Wajah.webm.720p.vp9.webm
+   (720x1280 vertical original, about 9 s, 720p transcode about 0.6 MB)
+
+CC0 means the authors waived their rights; attribution above is given with
+thanks, not because the licence requires it.

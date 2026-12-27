@@ -14,7 +14,7 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 6. Kisah nabi bahasa Indonesia: teks dan audio (selesai)
 7. Mode sederhana ibu-ibu: huruf besar, tombol besar, menu sedikit (selesai)
 8. Cari ayat bahasa Indonesia, terakhir baca, favorit (selesai)
-9. Bagikan ayat jadi gambar dan video latar alam
+9. Bagikan ayat jadi gambar dan video latar alam (selesai)
 10. Uji di HP, perbaiki, rilis APK
 
 ## Bahasa Indonesia (tahap 3)
@@ -126,6 +126,24 @@ Yang ditambah tahap ini:
   "Terakhir dibaca · halaman X dari 604" di atas tombol Lanjut membaca.
 - **Favorit ayat** adalah bookmark yang sudah ada itu (satu sistem untuk penanda berhenti
   dan ayat tersimpan), jadi tidak dibuat sistem kedua yang membingungkan.
+
+## Bagikan ayat: gambar & video latar alam (tahap 9)
+
+- Layar **Buat video Al-Qur'an** kini punya kategori latar **Alam**: Hujan, Laut,
+  Hutan & air terjun, dan Langit. Keempatnya video CC0 dari Wikimedia Commons
+  (lisensi dan pembuat diverifikasi per berkas lewat API Commons, tercatat di
+  `assets/licenses/nature-videos.txt`), **tidak dibundel** — diunduh sekali saat
+  dipilih (0,6-6,7 MB) ke cache HP, lalu dipakai sebagai latar video ayat dengan teks
+  ayat + terjemahan Kemenag (pilihan penjelasan bawaan bahasa Indonesia memang sudah
+  Terjemahan Kemenag). Layar video sekarang bisa dibuka tanpa paket latar lama;
+  latar paket tetap ada dan ditawarkan unduhannya saat diketuk.
+- Batasan jujur: berkas unduhan adalah transcode VP9 (`.webm`) dari Commons —
+  kebanyakan HP bisa memutar dan merendernya, tetapi HP lama tanpa dekoder VP9 akan
+  gagal membuat video dengan latar ini (pesan gagal yang sudah ada tetap tampil;
+  latar paket lama tetap jalan). Klip alam ini juga tidak dipotong melingkar sehalus
+  klip paket, jadi sambungan saat klip berulang bisa terlihat.
+- **Gambar ayat** yang dibagikan (dari ayat hari ini dan layar penjelasan ayat) kini
+  memuat terjemahan Indonesia (Kemenag) di atas tafsirnya, bukan tafsir saja.
 
 ## Aturan animasi
 

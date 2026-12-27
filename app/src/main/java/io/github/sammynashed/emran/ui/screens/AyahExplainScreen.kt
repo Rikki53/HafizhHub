@@ -119,7 +119,12 @@ fun AyahExplainScreen(
                                 context,
                                 ShareCard.Content(
                                     arabic = p.arabic,
-                                    english = p.explanation,
+                                    // Stage 9: the shared picture carries the translation
+                                    // (Kemenag for Indonesian) above the tafsir, not tafsir alone.
+                                    english = if (ar) p.explanation else listOfNotNull(
+                                        p.translation?.takeIf { it.isNotBlank() },
+                                        p.explanation?.takeIf { it.isNotBlank() },
+                                    ).joinToString("\n\n").ifBlank { null },
                                     quran = true,
                                     source = if (ar) "القرآن الكريم · سورة ${p.surahAr} · $surah:$ayah"
                                     else "Qur'an · ${p.surahEn} $surah:$ayah · " + io.github.sammynashed.emran.data.TafsirLibrary.let { l ->

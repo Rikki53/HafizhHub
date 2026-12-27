@@ -156,7 +156,11 @@ fun AyahOfTheDay(ayah: DailyAyah?, ar: Boolean, onOpen: (surah: Int, ayah: Int) 
                         context,
                         io.github.sammynashed.emran.ui.share.ShareCard.Content(
                             arabic = ayah.text,
-                            english = if (ar) ayah.tafsirAr else if (lang == "id") ayah.tafsirId else ayah.tafsirEn,
+                            // Stage 9: translation first (Kemenag for Indonesian), then the tafsir.
+                            english = if (ar) ayah.tafsirAr else listOfNotNull(
+                                (if (lang == "id") ayah.indonesian else ayah.english)?.takeIf { it.isNotBlank() },
+                                (if (lang == "id") ayah.tafsirId else ayah.tafsirEn)?.takeIf { it.isNotBlank() },
+                            ).joinToString("\n\n").ifBlank { null },
                             quran = true,
                             source = if (ar) "القرآن الكريم · سورة ${ayah.surahAr} · ${ayah.surah}:${ayah.ayah}"
                             else "Qur'an · ${ayah.surahEn} ${ayah.surah}:${ayah.ayah} · " + io.github.sammynashed.emran.data.TafsirLibrary.let { l ->

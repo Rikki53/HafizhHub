@@ -275,6 +275,12 @@ object IndonesianUi {
         "Simple mode" to "Mode Sederhana",
         "Listen to recitation" to "Dengar Murotal",
         "Bigger words and only the essentials" to "Tulisan lebih besar, menu seperlunya saja",
+        // Nature video backgrounds (stage 9)
+        "Nature" to "Alam",
+        "Rain" to "Hujan",
+        "Sea" to "Laut",
+        "Forest waterfall" to "Hutan & air terjun",
+        "Sky" to "Langit",
         "Adhan and reminders" to "Azan dan pengingat",
         "Needs attention" to "Perlu perhatian",
         "App" to "Aplikasi",

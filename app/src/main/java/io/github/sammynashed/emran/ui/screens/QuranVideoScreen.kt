@@ -128,16 +128,18 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
     val scope = rememberCoroutineScope()
     val view = LocalView.current
 
-    // The nature clips are an optional pack: the first time, offer the download and stay until it is there.
+    // The pack clips are optional. Stage 9 nature clips (hujan/laut/hutan/langit) download
+    // one at a time into the cache, so the screen works even before the pack is fetched;
+    // tapping a pack clip without the pack offers the pack download instead.
     val packChanges by io.github.sammynashed.emran.data.packs.Packs.changes.collectAsState()
     val bgReady = remember(packChanges) { io.github.sammynashed.emran.data.packs.Packs.isInstalled(context, "video-bg") }
-    if (!bgReady) {
+    var showPack by remember { mutableStateOf(false) }
+    if (showPack && !bgReady) {
         PackDownloadDialog(
             packId = "video-bg", ar = ar,
             why = if (ar) "تحتاج فيديوهات الآيات إلى مقاطع الطبيعة التي تُعرض خلف الآية." else "Ayah videos need the nature clips that play behind the verse.",
-            onReady = {}, onDismiss = onBack,
+            onReady = { showPack = false }, onDismiss = { showPack = false },
         )
-        return
     }
 
     val chapters by produceState<List<QuranChapter>>(emptyList()) {
@@ -149,7 +151,16 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
     var from by remember { mutableIntStateOf(startAyah ?: prefs.getInt("from", 1)) }
     var to by remember { mutableIntStateOf(if (startAyah != null) startAyah else prefs.getInt("to", 5)) }
     var reciterId by remember { mutableStateOf(prefs.getString("reciter", null) ?: Reciters.chosen(context).id) }
-    var clipId by remember { mutableStateOf(prefs.getString("clip", null) ?: VideoBackgrounds.ALL.first().id) }
+    var clipId by remember {
+        mutableStateOf(
+            prefs.getString("clip", null)
+                ?: if (io.github.sammynashed.emran.data.packs.Packs.isInstalled(context, "video-bg")) "desert-sunset" else "alam-langit"
+        )
+    }
+    // Stage 9: one nature clip downloading at a time, with its progress for the tile label.
+    var downloadingId by remember { mutableStateOf<String?>(null) }
+    var downloadProgress by remember { mutableStateOf(0f) }
+    var clipVersion by remember { mutableIntStateOf(0) }
     var category by remember { mutableStateOf("all") }
     var explainId by remember { mutableStateOf(prefs.getString("explain", null)?.takeIf { QuranVideoMaker.explainAvailable(context, it) } ?: QuranVideoMaker.defaultExplain(lang)) }
     var showReciter by remember { mutableStateOf(prefs.getBoolean("show_reciter", true)) }
@@ -167,6 +178,32 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
     }
     val reciter = reciters.firstOrNull { it.id == reciterId } ?: reciters.first()
     val clip = VideoBackgrounds.byId(clipId)
+    val clipReady = remember(clip.id, clipVersion, bgReady) { clip.isReady(context) }
+
+    fun chooseClip(c: VideoBackgrounds.Clip) {
+        when {
+            c.isReady(context) -> clipId = c.id
+            c.downloadable -> {
+                if (downloadingId != null) return
+                clipId = c.id
+                downloadingId = c.id
+                downloadProgress = 0f
+                scope.launch {
+                    val ok = VideoBackgrounds.download(context.applicationContext, c) { p -> downloadProgress = p }
+                    downloadingId = null
+                    clipVersion++
+                    if (!ok) Toast.makeText(
+                        context,
+                        if (ar) "تعذّر تنزيل الخلفية. تأكد من الاتصال بالإنترنت."
+                        else if (lang == "id") "Latar belum bisa diunduh. Periksa koneksi internet, lalu coba lagi."
+                        else "Couldn't download the background. Check your connection.",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+            else -> showPack = true
+        }
+    }
     val aspect = QuranVideoMaker.Aspect.of(aspectKey)
 
     fun saveChoices() {
@@ -244,7 +281,9 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
     }
     DisposableEffect(Unit) { onDispose { player.release() } }
     val done = work as? Work.Done
-    LaunchedEffect(clip.id, done?.file) {
+    LaunchedEffect(clip.id, done?.file, clipVersion) {
+        // A nature clip that is still downloading has no file yet: preview stays dark until it lands.
+        if (done == null && !clip.isReady(context)) { player.stop(); return@LaunchedEffect }
         val uri = done?.file?.let { android.net.Uri.fromFile(it).toString() } ?: clip.uri(context)
         player.setMediaItem(MediaItem.fromUri(uri))
         player.volume = if (done != null) 1f else 0f
@@ -411,10 +450,26 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                 val shown = VideoBackgrounds.ALL.filter { category == "all" || it.category == category }
                 shown.chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pair.forEach { c -> ClipTile(c, c.id == clip.id, ar, Modifier.weight(1f)) { if (!busy) clipId = c.id } }
+                        pair.forEach { c ->
+                            val status = when {
+                                downloadingId == c.id -> (if (lang == "id") "Mengunduh " else "Downloading ") +
+                                    "${(downloadProgress * 100).toInt()}%"
+                                c.isReady(context) -> null
+                                c.downloadable -> if (lang == "id") "Ketuk untuk unduh" else "Tap to download"
+                                else -> if (lang == "id") "Paket latar" else "Background pack"
+                            }
+                            ClipTile(c, c.id == clip.id, ar, Modifier.weight(1f), status = status, lang = lang) {
+                                if (!busy) chooseClip(c)
+                            }
+                        }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
+                if (lang == "id") Text(
+                    "Latar Hujan, Laut, Hutan, dan Langit diunduh sekali saat dipilih (lisensi bebas CC0 dari Wikimedia Commons), lalu tersimpan di HP.",
+                    color = sky.inkSoft, fontSize = 13.sp, lineHeight = 19.sp,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                )
 
                 // ---- 3. design
                 Spacer(Modifier.height(Space.sm))
@@ -445,11 +500,13 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                 GlassButton(
                     when {
                         busy -> if (ar) "جارٍ الإنشاء…" else "Making it…"
+                        downloadingId != null -> if (lang == "id") "Mengunduh latar…" else "Downloading background…"
+                        !clipReady -> if (lang == "id") "Pilih latar dulu" else "Choose a background first"
                         work is Work.Done -> if (ar) "أنشئ فيديو آخر" else "Make another"
                         else -> if (ar) "إنشاء الفيديو" else "Make the video"
                     },
                     {
-                        if (busy || tooLong || chapter == null) return@GlassButton
+                        if (busy || tooLong || chapter == null || !clipReady) return@GlassButton
                         if (work is Work.Done) work = Work.Idle
                         make()
                     },
@@ -613,10 +670,19 @@ private fun WorkCard(work: Work, ar: Boolean, onCancel: () -> Unit, onRetry: () 
 }
 
 @Composable
-private fun ClipTile(clip: VideoBackgrounds.Clip, selected: Boolean, ar: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ClipTile(
+    clip: VideoBackgrounds.Clip,
+    selected: Boolean,
+    ar: Boolean,
+    modifier: Modifier,
+    status: String? = null,
+    lang: String = "en",
+    onClick: () -> Unit,
+) {
     val sky = LocalSky.current
     val context = LocalContext.current
-    val thumb by produceState<Bitmap?>(null, clip.id) {
+    // Re-read the thumbnail once a download lands (status clears), not just on first show.
+    val thumb by produceState<Bitmap?>(null, clip.id, status) {
         value = withContext(Dispatchers.IO) { VideoBackgrounds.thumbnail(context.applicationContext, clip) }
     }
     val shape = RoundedCornerShape(18.dp)
@@ -638,6 +704,10 @@ private fun ClipTile(clip: VideoBackgrounds.Clip, selected: Boolean, ar: Boolean
         Text(
             clip.name(ar), color = sky.ink, fontSize = 14.sp, maxLines = 1, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        )
+        if (status != null) Text(
+            status, color = sky.inkSoft, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
         )
     }
 }
