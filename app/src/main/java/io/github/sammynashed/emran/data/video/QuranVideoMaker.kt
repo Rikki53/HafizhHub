@@ -274,16 +274,18 @@ object QuranVideoMaker {
         val range = when {
             ar && spec.from == spec.to -> "الآية ${VideoCard.arabicDigits(spec.from)}"
             ar -> "الآيات ${VideoCard.arabicDigits(spec.from)} – ${VideoCard.arabicDigits(spec.to)}"
+            spec.lang == "id" && spec.from == spec.to -> "Ayat ${spec.from}"
+            spec.lang == "id" -> "Ayat ${spec.from}–${spec.to}"
             spec.from == spec.to -> "Ayah ${spec.from}"
-            else -> "Ayat ${spec.from}–${spec.to}"
+            else -> "Ayahs ${spec.from}–${spec.to}"
         }
         return VideoCard.Style(
             surahTitle = if (ar) "سورة $surahAr" else "Surah $surahEn",
             rangeLine = range,
             explainLabel = explainLabel(spec.explainId, ar),
-            reciterLine = if (!spec.showReciter) null else if (ar) "بصوت ${spec.reciter.ar}" else "Recited by ${spec.reciter.en}",
-            signaturePrefix = if (ar) "صُنع بتطبيق" else "Made with",
-            signatureName = if (ar) "عِمران" else "Emran",
+            reciterLine = if (!spec.showReciter) null else if (ar) "بصوت ${spec.reciter.ar}" else if (spec.lang == "id") "Dibacakan oleh ${spec.reciter.en}" else "Recited by ${spec.reciter.en}",
+            signaturePrefix = when (spec.lang) { "ar" -> "صُنع بتطبيق"; "id" -> "Dibuat dengan"; else -> "Made with" },
+            signatureName = "Hafizh Hub",
         )
     }
 
@@ -370,14 +372,14 @@ object QuranVideoMaker {
 
     // ------------------------------------------------------------------ hand it over
 
-    /** Copies the video into the gallery (Movies/Emran). Android 10+ only; older phones use Share. */
+    /** Copies the video into the gallery (Movies/Hafizh Hub). Android 10+ only; older phones use Share. */
     suspend fun saveToGallery(context: Context, file: File): Boolean = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext false
         val r = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Emran")
+            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Hafizh Hub")
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
         val uri = r.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: return@withContext false
@@ -388,14 +390,14 @@ object QuranVideoMaker {
         }.getOrElse { r.delete(uri, null, null); false }
     }
 
-    /** Shares the MP4 with the same caption as the Ayah of the Day card: "Get Emran" and the channel link. */
+    /** Shares the MP4 with the same caption as the Ayah of the Day card: "Get Hafizh Hub" and the channel link. */
     fun shareIntent(context: Context, file: File, lang: String): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.share", file)
         return Intent.createChooser(
             Intent(Intent.ACTION_SEND).setType("video/mp4")
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .putExtra(Intent.EXTRA_TEXT, io.github.sammynashed.emran.ui.share.ShareCard.downloadCaption(lang))
-                .apply { clipData = android.content.ClipData.newRawUri("Emran", uri) }
+                .apply { clipData = android.content.ClipData.newRawUri("Hafizh Hub", uri) }
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
             null,
         )

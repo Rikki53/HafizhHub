@@ -62,7 +62,7 @@ object ShareCard {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_TEXT, if (withCaption) caption(content, lang) else downloadCaption(lang))
-            clipData = ClipData.newRawUri("Emran", uri)
+            clipData = ClipData.newRawUri("Hafizh Hub", uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -70,14 +70,15 @@ object ShareCard {
 
     /** Just the invitation; the picture already carries the words. */
     fun downloadCaption(lang: String): String =
-        (if (lang == "ar") "حمّل عِمران" else "Get Emran") + "\n" + APP_URL
+        (when (lang) { "ar" -> "حمّل Hafizh Hub"; "id" -> "Unduh Hafizh Hub"; else -> "Get Hafizh Hub" }) + "\n" + APP_URL
 
     /** What Emran is and where to get it. The picture already carries the words. */
     fun pitchCaption(lang: String): String {
-        val pitch = if (lang == "ar")
-            "مواقيت الصلاة والقبلة والقرآن والأذكار والأحاديث في تطبيق عِمران — مجاني ومفتوح المصدر ويعمل دون إنترنت."
-        else
-            "Prayer times, Qibla, Quran, adhkar and hadith in Emran — free, open source and fully offline."
+        val pitch = when (lang) {
+            "ar" -> "مواقيت الصلاة والقبلة والقرآن والأذكار والأحاديث في تطبيق Hafizh Hub — مجاني ومفتوح المصدر ويعمل دون إنترنت."
+            "id" -> "Jadwal salat, kiblat, Al-Qur'an, dzikir, dan hadis dalam Hafizh Hub — gratis, sumber terbuka, dan bisa dipakai tanpa internet."
+            else -> "Prayer times, Qibla, Quran, adhkar and hadith in Hafizh Hub — free, open source and fully offline."
+        }
         return "$pitch\n$APP_URL"
     }
 
@@ -85,10 +86,11 @@ object ShareCard {
     fun caption(content: Content, lang: String): String {
         val snippet = (if (lang == "ar" || content.english.isNullOrBlank()) content.arabic else content.english)
             .replace(Regex("\\s+"), " ").trim().let { if (it.length > 220) it.take(217).trimEnd() + "…" else it }
-        val pitch = if (lang == "ar")
-            "مواقيت الصلاة والقبلة والقرآن والأذكار والأحاديث في تطبيق عِمران — مجاني ومفتوح المصدر ويعمل دون إنترنت."
-        else
-            "Prayer times, Qibla, Quran, adhkar and hadith in Emran — free, open source and fully offline."
+        val pitch = when (lang) {
+            "ar" -> "مواقيت الصلاة والقبلة والقرآن والأذكار والأحاديث في تطبيق Hafizh Hub — مجاني ومفتوح المصدر ويعمل دون إنترنت."
+            "id" -> "Jadwal salat, kiblat, Al-Qur'an, dzikir, dan hadis dalam Hafizh Hub — gratis, sumber terbuka, dan bisa dipakai tanpa internet."
+            else -> "Prayer times, Qibla, Quran, adhkar and hadith in Hafizh Hub — free, open source and fully offline."
+        }
         return "$snippet\n— ${content.source}\n\n$pitch\n$APP_URL"
     }
 
@@ -186,10 +188,10 @@ object ShareCard {
         val cx = W / 2f
         drawLauncherIcon(c, cx, 150f, 150f)
         val name = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE; typeface = ui; textSize = 46f; textAlign = Paint.Align.CENTER
-            if (!arabicUi) letterSpacing = 0.28f
+            color = Color.WHITE; typeface = ui; textSize = 40f; textAlign = Paint.Align.CENTER
+            letterSpacing = 0.18f
         }
-        c.drawText(if (arabicUi) "عِمران" else "EMRAN", cx, 296f, name)
+        c.drawText("HAFIZH HUB", cx, 296f, name)
     }
 
     private fun layout(text: String, paint: TextPaint, width: Int, rtl: Boolean, maxLines: Int = Int.MAX_VALUE, spacingAdd: Float = 0f, mult: Float = 1f): StaticLayout =
