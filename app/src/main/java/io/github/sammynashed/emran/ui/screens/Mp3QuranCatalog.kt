@@ -81,8 +81,8 @@ fun Mp3QuranCatalog(
     val ar = lang == "ar"
     val context = LocalContext.current
     val sky = LocalSky.current
-    val ink = if (dark) androidx.compose.ui.graphics.Color.White else ink
-    val inkSoft = if (dark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f) else inkSoft
+    val ink = if (dark) androidx.compose.ui.graphics.Color.White else sky.ink
+    val inkSoft = if (dark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f) else sky.inkSoft
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     fun t(arText: String, enText: String, idText: String) = when (lang) {
