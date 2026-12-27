@@ -1036,7 +1036,7 @@ private fun ConsistencyStep(on: Boolean, goalMinutes: Int, onChange: (Boolean) -
         Text(
             "Boleh dilewati — ketuk Lewati dulu di bawah.",
             color = sky.inkSoft, fontSize = 14.sp,
-            modifier = Modifier.padding(horizontal = 6.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 12.dp),
         )
     }
 }
