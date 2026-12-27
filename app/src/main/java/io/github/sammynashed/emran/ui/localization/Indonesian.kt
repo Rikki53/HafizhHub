@@ -192,7 +192,7 @@ object IndonesianUi {
         // Qur'an home and reader
         "Continue reading" to "Lanjut membaca",
         "Start reading" to "Mulai membaca",
-        "Listen" to "Dengarkan",
+        "Listen" to "Qari",
         "Reciters" to "Qari",
         "Saved" to "Tersimpan",
         "Khatmah" to "Khataman",
@@ -472,7 +472,7 @@ object IndonesianUi {
         "Add from your downloads" to "Tambah dari unduhan Anda",
         "Add a surah" to "Tambah surah",
         "To add more surahs, download them first from Listen in the reader." to
-            "Untuk menambah surah lain, unduh dulu lewat tombol Dengarkan di mushaf.",
+            "Untuk menambah surah lain, unduh dulu lewat tombol Qari di mushaf.",
         "Remove" to "Hapus dari antrean",
         "Play/pause" to "Putar/jeda",
         "Previous ayah" to "Ayat sebelumnya",
@@ -948,7 +948,7 @@ object IndonesianUi {
         Regex("""^Every surah downloaded in this voice leaves your phone \((.+)\)\. You can download them again any time\.$""").matchEntire(text)
             ?.let { return "Semua surah yang diunduh dengan suara ini dihapus dari HP Anda (${it.groupValues[1]}). Bisa diunduh lagi kapan saja." }
         Regex("""^No surahs downloaded in (.+)'s voice yet\. Download from Listen in the reader, or from Reciters\.$""").matchEntire(text)
-            ?.let { return "Belum ada surah yang diunduh dengan suara ${it.groupValues[1]}. Unduh lewat tombol Dengarkan di mushaf, atau dari halaman Qari." }
+            ?.let { return "Belum ada surah yang diunduh dengan suara ${it.groupValues[1]}. Unduh lewat tombol Qari di mushaf, atau dari halaman Qari." }
         Regex("""^Recited by (.+) · streaming or downloaded$""").matchEntire(text)
             ?.let { return "Dibacakan oleh ${it.groupValues[1]} · streaming atau dari unduhan" }
         Regex("""^Recited by (.+)$""").matchEntire(text)

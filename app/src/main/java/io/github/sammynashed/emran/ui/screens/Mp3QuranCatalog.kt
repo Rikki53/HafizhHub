@@ -4,6 +4,7 @@ import android.media.MediaPlayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,8 +54,6 @@ import io.github.sammynashed.emran.data.audio.Mp3Reciter
 import io.github.sammynashed.emran.data.audio.Reciter
 import io.github.sammynashed.emran.data.audio.Reciters
 import io.github.sammynashed.emran.ui.design.GlassDialog
-import io.github.sammynashed.emran.ui.design.GlassDivider
-import io.github.sammynashed.emran.ui.design.GlassIconButton
 import io.github.sammynashed.emran.ui.design.LocalSky
 import io.github.sammynashed.emran.ui.design.glassEntrance
 import io.github.sammynashed.emran.ui.localization.LocalAppLanguage
@@ -73,11 +72,17 @@ fun Mp3QuranCatalog(
     onChoose: (Reciter) -> Unit,
     onWhole: (Reciter) -> Unit,
     onDelete: (Reciter) -> Unit,
+    /** Ketuk baris qari membuka halaman detailnya; null = perilaku lama (langsung memilih). */
+    onOpenDetail: ((Mp3Reciter) -> Unit)? = null,
+    /** true di halaman Qari yang gelap: teks putih, bukan warna langit. */
+    dark: Boolean = false,
 ) {
     val lang = LocalAppLanguage.current
     val ar = lang == "ar"
     val context = LocalContext.current
     val sky = LocalSky.current
+    val ink = if (dark) androidx.compose.ui.graphics.Color.White else ink
+    val inkSoft = if (dark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f) else inkSoft
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     fun t(arText: String, enText: String, idText: String) = when (lang) {
@@ -151,11 +156,11 @@ fun Mp3QuranCatalog(
 
     Column(Modifier.fillMaxWidth().glassEntrance(2)) {
         Spacer(Modifier.height(10.dp))
-        GlassDivider()
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.12f)))
         Spacer(Modifier.height(14.dp))
         Text(
             t("كتالوج MP3Quran", "MP3Quran catalogue", "Katalog qari MP3Quran"),
-            color = sky.ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+            color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
         )
         Text(
             t(
@@ -163,7 +168,7 @@ fun Mp3QuranCatalog(
                 "Hundreds more voices. Tap a name to choose, tap play to hear a sample. Stream, or download per surah.",
                 "Ratusan qari tambahan. Ketuk nama untuk memilih, ketuk tombol putar untuk mendengar contohnya. Bisa didengar langsung atau diunduh per surah.",
             ),
-            color = sky.inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
+            color = inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
         )
 
@@ -177,13 +182,13 @@ fun Mp3QuranCatalog(
             val progress by progressFlow.collectAsState(initial = null)
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (ar) chosenMp3.ar else chosenMp3.en, color = sky.ink, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text(if (ar) chosenMp3.ar else chosenMp3.en, color = ink, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     Text(
                         t("قارئك · من كتالوج MP3Quran", "Your reciter · from the MP3Quran catalogue", "Qari Anda · dari katalog MP3Quran"),
-                        color = sky.inkSoft, fontSize = 14.sp,
+                        color = inkSoft, fontSize = 14.sp,
                     )
                 }
-                Icon(Icons.Filled.Check, contentDescription = null, tint = sky.ink)
+                Icon(Icons.Filled.Check, contentDescription = null, tint = ink)
             }
             ReciterStorage(chosenMp3, ar, surahsHere, progress, onWhole = { onWhole(chosenMp3) }, onDelete = { onDelete(chosenMp3) })
             Spacer(Modifier.height(6.dp))
@@ -192,30 +197,30 @@ fun Mp3QuranCatalog(
         // Cari nama qari (Latin atau Arab).
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(sky.ink.copy(alpha = 0.07f)).padding(horizontal = 14.dp, vertical = 12.dp),
+                .background(ink.copy(alpha = 0.07f)).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Search, null, tint = sky.inkSoft, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Search, null, tint = inkSoft, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
                         t("ابحث عن قارئ…", "Search a reciter…", "Cari nama qari…"),
-                        color = sky.inkSoft, fontSize = 16.sp,
+                        color = inkSoft, fontSize = 16.sp,
                     )
                 }
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it; limit = 50 },
                     singleLine = true,
-                    textStyle = TextStyle(color = sky.ink, fontSize = 16.sp),
-                    cursorBrush = SolidColor(sky.ink),
+                    textStyle = TextStyle(color = ink, fontSize = 16.sp),
+                    cursorBrush = SolidColor(ink),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (query.isNotEmpty()) {
                 Icon(
-                    Icons.Filled.Close, t("مسح", "Clear", "Bersihkan"), tint = sky.inkSoft,
+                    Icons.Filled.Close, t("مسح", "Clear", "Bersihkan"), tint = inkSoft,
                     modifier = Modifier.size(20.dp).clickable { query = "" },
                 )
             }
@@ -228,11 +233,11 @@ fun Mp3QuranCatalog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                CircularProgressIndicator(color = sky.ink, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                CircularProgressIndicator(color = ink, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     t("جارٍ جلب قائمة القرّاء…", "Fetching the reciter list…", "Mengambil daftar qari…"),
-                    color = sky.inkSoft, fontSize = 14.sp,
+                    color = inkSoft, fontSize = 14.sp,
                 )
             }
             failed -> Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
@@ -242,10 +247,10 @@ fun Mp3QuranCatalog(
                         "The catalogue could not be fetched. Check your internet, then try again.",
                         "Katalog tidak bisa diambil. Periksa internet Anda, lalu coba lagi.",
                     ),
-                    color = sky.inkSoft, fontSize = 14.sp, lineHeight = 20.sp,
+                    color = inkSoft, fontSize = 14.sp, lineHeight = 20.sp,
                 )
                 TextButton(onClick = { reload++ }) {
-                    Text(t("حاول مجددًا", "Try again", "Coba lagi"), color = sky.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t("حاول مجددًا", "Try again", "Coba lagi"), color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             else -> {
@@ -255,7 +260,7 @@ fun Mp3QuranCatalog(
                 }
                 Text(
                     t("${shown.size} قارئًا", "${shown.size} reciters", "${shown.size} qari"),
-                    color = sky.inkSoft, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp),
+                    color = inkSoft, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp),
                 )
                 if (fromFallback || errorNote != null) {
                     val reason = when (errorNote) {
@@ -275,11 +280,11 @@ fun Mp3QuranCatalog(
                             "Part of the list did not arrive ($reason).",
                             "Sebagian daftar belum sampai ($reason).",
                         ),
-                        color = sky.inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
+                        color = inkSoft, fontSize = 13.5.sp, lineHeight = 19.sp,
                         modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
                     )
                     TextButton(onClick = { reload++ }) {
-                        Text(t("حاول مجددًا", "Try again", "Coba ambil lagi"), color = sky.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(t("حاول مجددًا", "Try again", "Coba ambil lagi"), color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 shown.take(limit).forEach { reciter ->
@@ -287,20 +292,29 @@ fun Mp3QuranCatalog(
                         chosenId.startsWith("mp3quran_" + reciter.code.replace('-', '_') + "_")
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                            .clickable { pick(reciter, preview = false) }
+                            .clickable { if (onOpenDetail != null) onOpenDetail(reciter) else pick(reciter, preview = false) }
                             .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        GlassIconButton(
-                            icon = if (playing == reciter.code) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = t("استماع", "Preview", "Dengarkan contoh"),
-                            onClick = { pick(reciter, preview = true) },
-                        )
+                        Box(
+                            Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(ink.copy(alpha = 0.08f))
+                                .clickable { pick(reciter, preview = true) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                if (playing == reciter.code) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                t("استماع", "Preview", "Dengarkan contoh"),
+                                tint = ink, modifier = Modifier.size(24.dp),
+                            )
+                        }
                         Spacer(Modifier.width(8.dp))
+                        io.github.sammynashed.emran.ui.design.QariAvatar(reciter.nameLatin, 44.dp)
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 if (ar) reciter.nameAr else reciter.nameLatin,
-                                color = sky.ink, fontSize = 17.sp, lineHeight = 23.sp,
+                                color = ink, fontSize = 17.sp, lineHeight = 23.sp,
                                 fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium,
                             )
                             Text(
@@ -318,18 +332,18 @@ fun Mp3QuranCatalog(
                                     else ->
                                         t("بثّ أو تنزيل لكل سورة", "Stream or download per surah", "Streaming atau unduh per surah")
                                 },
-                                color = sky.inkSoft, fontSize = 13.sp, lineHeight = 18.sp,
+                                color = inkSoft, fontSize = 13.sp, lineHeight = 18.sp,
                             )
                         }
-                        if (isChosen) Icon(Icons.Filled.Check, contentDescription = null, tint = sky.ink)
+                        if (isChosen) Icon(Icons.Filled.Check, contentDescription = null, tint = ink)
                     }
-                    GlassDivider()
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.12f)))
                 }
                 if (shown.size > limit) {
                     TextButton(onClick = { limit += 50 }, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             t("عرض المزيد", "Show more", "Tampilkan lebih banyak"),
-                            color = sky.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                            color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
@@ -356,7 +370,7 @@ fun Mp3QuranCatalog(
                             listOf(recitation.riwayahAr, styleLabel(recitation.style, lang))
                                 .filter { it.isNotBlank() }.joinToString(" · ")
                                 .ifBlank { recitation.code },
-                            color = sky.ink, fontSize = 16.sp, fontWeight = FontWeight.Medium,
+                            color = ink, fontSize = 16.sp, fontWeight = FontWeight.Medium,
                         )
                         Text(
                             t(
@@ -364,7 +378,7 @@ fun Mp3QuranCatalog(
                                 "${recitation.surahs.size} surahs",
                                 "${recitation.surahs.size} surah tersedia",
                             ),
-                            color = sky.inkSoft, fontSize = 13.sp,
+                            color = inkSoft, fontSize = 13.sp,
                         )
                     }
                 }

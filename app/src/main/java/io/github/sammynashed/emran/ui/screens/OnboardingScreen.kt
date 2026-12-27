@@ -194,7 +194,7 @@ private fun clipForNature(soundId: String?): VideoBackgrounds.Clip? {
  *   2. Izin lokasi untuk jadwal salat dan kiblat, metode Kemenag; boleh dilewati
  *      (sementara Jakarta) atau pilih kota sendiri.
  *   3. Gaya azan: izin notifikasi, suara azan, dan cara azan sampai.
- *   4. Qari favorit dari katalog MP3Quran (avatar inisial, bukan foto).
+ *   4. Qari favorit dari katalog MP3Quran (foto Wikimedia Commons untuk qari terkenal, inisial untuk yang lain).
  *   5. Suara latar alam di atas video alam layar penuh, dengan contoh bunyi.
  *   6. Target dengar harian.
  *   7. Pengingat konsistensi, boleh dilewati.
@@ -791,36 +791,6 @@ private fun ReminderStep(
 
 // ---- 4. Qari favorit MP3Quran ---------------------------------------------------------------------
 
-private val AVATAR_COLORS = listOf(
-    Color(0xFF14532D) to Color(0xFF0E3A3A),
-    Color(0xFF1D2A5E) to Color(0xFF3B215E),
-    Color(0xFF5E1F2E) to Color(0xFF5C3A14),
-    Color(0xFF0F3D5C) to Color(0xFF14532D),
-    Color(0xFF3B215E) to Color(0xFF5E1F2E),
-    Color(0xFF5C3A14) to Color(0xFF14532D),
-)
-
-private fun qariInitials(name: String): String {
-    val words = name.split(Regex("[^A-Za-z]+")).filter { it.isNotBlank() }
-    return words.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "Q" }
-}
-
-@Composable
-private fun QariAvatar(name: String, size: androidx.compose.ui.unit.Dp) {
-    val colors = AVATAR_COLORS[(name.hashCode() and Int.MAX_VALUE) % AVATAR_COLORS.size]
-    Box(
-        Modifier.size(size).clip(CircleShape)
-            .background(Brush.linearGradient(listOf(colors.first, colors.second))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            qariInitials(name), color = Color.White,
-            fontSize = if (size > 40.dp) 16.sp else 12.sp,
-            fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-        )
-    }
-}
-
 @Composable
 private fun QariStep(
     catalog: Mp3Catalog?,
@@ -883,7 +853,7 @@ private fun QariStep(
                             .padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        QariAvatar(name, 30.dp)
+                        io.github.sammynashed.emran.ui.design.QariAvatar(name, 30.dp)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             name, color = sky.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium,
@@ -932,7 +902,7 @@ private fun QariStep(
                         .heightIn(min = 66.dp).padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    QariAvatar(reciter.nameLatin, 46.dp)
+                    io.github.sammynashed.emran.ui.design.QariAvatar(reciter.nameLatin, 46.dp)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(

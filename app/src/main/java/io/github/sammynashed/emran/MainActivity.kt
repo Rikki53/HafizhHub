@@ -529,6 +529,9 @@ class MainActivity : ComponentActivity() {
                                     composable("reciters") {
                                         io.github.sammynashed.emran.ui.screens.RecitersScreen(
                                             onBack = { navController.popBackStack() },
+                                            onOpenPlayer = {
+                                                navController.navigate("quran_player") { launchSingleTop = true }
+                                            },
                                         )
                                     }
 

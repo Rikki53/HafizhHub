@@ -153,7 +153,7 @@ import kotlin.math.sin
 /**
  * Pemutar Al-Qur'an Hafizh Hub, tata letaknya mengikuti patokan Quranify yang
  * dipilih Riki: video alam layar penuh sesuai suara latar, pill suara latar
- * kiri atas, gear kanan atas, pemutar di sepertiga bawah (avatar inisial qari,
+ * kiri atas, gear kanan atas, pemutar di sepertiga bawah (avatar qari (foto Wikimedia/inisial),
  * nama surah + qari, bintang + bagikan, 1x/prev/play/next/..., progress tipis
  * putih, waktu berjalan dan sisa, ikon bawah volume/ق/suara latar/antrean).
  *
@@ -477,7 +477,7 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     when {
                         reciter.wholeSurah -> "Dibacakan ${reciter.en}"
                         downloaded.isEmpty() ->
-                            "Belum ada surah unduhan dengan suara ${reciter.en}. Unduh dari menu Dengarkan di mushaf, atau dari halaman Qari."
+                            "Belum ada surah unduhan dengan suara ${reciter.en}. Unduh dari menu Qari di mushaf, atau dari halaman Qari."
                         else -> "Dibacakan ${reciter.en}"
                     },
                     color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp,
@@ -554,28 +554,17 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
 
-            // Sepertiga bawah: avatar inisial qari + nama surah + nama qari,
+            // Sepertiga bawah: avatar qari (foto Wikimedia/inisial) + nama surah + nama qari,
             // bintang dan bagikan lingkaran kaca di kanan.
             Row(
                 Modifier.fillMaxWidth().glassEntrance(0),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier.size(54.dp).clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF2E7D6B), Color(0xFF12312B)),
-                            ),
-                        )
-                        .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        reciterInitials(reciter.en),
-                        color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
-                }
+                // Foto Wikimedia Commons untuk qari terkenal, inisial untuk yang lain.
+                io.github.sammynashed.emran.ui.design.QariAvatar(
+                    reciter.en, 54.dp,
+                    Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -588,6 +577,13 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp),
                     )
+                    // Kredit foto qari (lisensi bebas Wikimedia Commons), kecil di bawah nama.
+                    io.github.sammynashed.emran.data.QariPhotos.forName(reciter.en)?.creditLine?.let { credit ->
+                        Text(
+                            credit, color = Color.White.copy(alpha = 0.55f), fontSize = 10.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 val isFav = n.surah in favorites
                 GlassCircle(
@@ -848,15 +844,6 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             },
             onDismiss = { showSleep = false },
         )
-    }
-}
-
-private fun reciterInitials(en: String): String {
-    val words = en.split(' ', '-').filter { it.isNotBlank() }
-    return when {
-        words.isEmpty() -> "Q"
-        words.size == 1 -> words[0].take(1).uppercase()
-        else -> (words.first().take(1) + words.last().take(1)).uppercase()
     }
 }
 

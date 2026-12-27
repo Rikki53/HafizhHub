@@ -407,7 +407,14 @@ fun PlaylistDetailScreen(
                 ) {
                     Text("${i + 1}", color = sky.inkSoft, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(12.dp))
+                // Foto qari (Wikimedia Commons) atau inisial, di samping nomor urut.
+                if (entry.dzikir == null) {
+                    io.github.sammynashed.emran.ui.design.QariAvatar(
+                        res?.reciter?.en ?: entry.reciterName, 38.dp,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
