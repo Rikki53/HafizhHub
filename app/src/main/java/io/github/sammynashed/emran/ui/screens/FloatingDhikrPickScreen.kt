@@ -89,8 +89,8 @@ fun FloatingDhikrPickScreen(onBack: () -> Unit, viewModel: AdhkarViewModel = vie
     Column(Modifier.fillMaxSize().padding(horizontal = Space.screen)) {
         ScreenHeader(
             title = when {
-                folder != null -> if (ar) folder.titleAr else folder.titleEn
-                category != null -> if (ar) category.titleAr else category.titleEn
+                folder != null -> folder.titleFor(lang)
+                category != null -> category.titleFor(lang)
                 else -> if (ar) "الأذكار التي تظهر" else "Adhkar it shows"
             },
             subtitle = when {
@@ -182,7 +182,7 @@ fun FloatingDhikrPickScreen(onBack: () -> Unit, viewModel: AdhkarViewModel = vie
                             val n = chapters.sumOf { countIn(it) }
                             AdhkarFolderWidget(
                                 folder = AdhkarFolder(
-                                    id = "category-${cat.id}", titleEn = cat.titleEn, titleAr = cat.titleAr,
+                                    id = "category-${cat.id}", titleEn = cat.titleEn, titleAr = cat.titleAr, titleId = cat.titleId,
                                     icon = cat.icon, color = cat.color, items = emptyList(),
                                 ),
                                 lang = lang,

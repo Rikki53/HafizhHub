@@ -32,10 +32,24 @@ object FloatingDhikr {
      * sources as Home ▸ Adhkar) or from the user's "أذكاري". [folderId] is its section there, so a tap on
      * the card opens that very dhikr.
      */
-    data class Dhikr(val id: String, val ar: String, val en: String, val sourceAr: String?, val sourceEn: String?, val folderId: String)
+    data class Dhikr(val id: String, val ar: String, val en: String, val sourceAr: String?, val sourceEn: String?, val folderId: String, val idText: String = "") {
+        /** Terjemahan dalam bahasa aplikasi. */
+        fun textFor(lang: String): String = if (lang == "id") idText.ifBlank { en } else en
+        fun sourceFor(lang: String): String? = when (lang) {
+            "ar" -> sourceAr
+            "id" -> sourceEn?.replace("Hisn al-Muslim, ch.", "Hisnul Muslim, bab") ?: sourceAr
+            else -> sourceEn ?: sourceAr
+        }
+    }
 
     /** A section of the library as the picker lists it. */
-    class Section(val id: String, val titleAr: String, val titleEn: String, val items: List<Dhikr>)
+    class Section(val id: String, val titleAr: String, val titleEn: String, val items: List<Dhikr>, val titleId: String = "") {
+        fun titleFor(lang: String): String = when (lang) {
+            "ar" -> titleAr
+            "id" -> titleId.ifBlank { titleEn }
+            else -> titleEn
+        }
+    }
 
     @Volatile private var library: List<Section>? = null
 
@@ -53,9 +67,10 @@ object FloatingDhikr {
                 if (ar.isBlank()) return@mapNotNull null
                 Dhikr(id, ar, it.optString("textEn").ifBlank { ar },
                     it.optString("sourceAr").ifBlank { it.optString("source") }.ifBlank { null },
-                    it.optString("source").ifBlank { null }, f.getString("id"))
+                    it.optString("source").ifBlank { null }, f.getString("id"),
+                    it.optString("textId"))
             }
-            Section(f.getString("id"), f.optString("titleAr"), f.optString("titleEn"), list)
+            Section(f.getString("id"), f.optString("titleAr"), f.optString("titleEn"), list, f.optString("titleId"))
         }.filter { it.items.isNotEmpty() }
     }.getOrElse { android.util.Log.e("FloatingDhikr", "adhkar.json", it); emptyList() }.also { library = it }
 
@@ -153,7 +168,7 @@ object FloatingDhikr {
             val id = item.id ?: return@mapNotNull null
             Dhikr(id, item.textAr, MyAdhkar.translationOf(item).ifBlank { item.textAr }, item.sourceAr, item.source, MyAdhkar.FOLDER_ID)
         }
-        val own = if (mine.isEmpty()) emptyList() else listOf(Section(MyAdhkar.FOLDER_ID, "أذكاري", "My adhkar", mine))
+        val own = if (mine.isEmpty()) emptyList() else listOf(Section(MyAdhkar.FOLDER_ID, "أذكاري", "My adhkar", mine, "Dzikir saya"))
         return own + bundled(c)
     }
 

@@ -45,6 +45,8 @@ object MyAdhkar {
         items = load(context),
         subtitleEn = "Your own words of remembrance",
         subtitleAr = "أذكار تكتبها بنفسك",
+        titleId = "Dzikir saya",
+        subtitleId = "Dzikir dan doa tulisan Anda sendiri",
     )
 
     /**

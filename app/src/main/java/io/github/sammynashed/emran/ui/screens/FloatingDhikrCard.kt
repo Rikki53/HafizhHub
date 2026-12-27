@@ -247,7 +247,7 @@ fun FloatingDhikrCard(
                         }
                         Column(Modifier.weight(1f).graphicsLayer { alpha = textIn; translationY = (1f - textIn) * 8.dp.toPx() }) {
                             Text(
-                                if (ar) "عِمران · ذِكْر" else "Emran · Dhikr",
+                                when (lang) { "ar" -> "Hafizh Hub · ذِكْر"; "id" -> "Hafizh Hub · Dzikir"; else -> "Hafizh Hub · Dhikr" },
                                 color = inkSoft, fontSize = (11 * k).sp, fontWeight = FontWeight.Medium,
                                 fontFamily = ReadexFontFamily,
                                 style = TextStyle(shadow = shadowText),
@@ -259,12 +259,12 @@ fun FloatingDhikrCard(
                                 style = TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl, shadow = shadowText),
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            if (!ar && dhikr.en != dhikr.ar) Text(
-                                dhikr.en, color = inkEn, fontSize = (12.5 * k).sp, lineHeight = (17 * k).sp,
+                            if (!ar && dhikr.textFor(lang) != dhikr.ar) Text(
+                                dhikr.textFor(lang), color = inkEn, fontSize = (12.5 * k).sp, lineHeight = (17 * k).sp,
                                 fontFamily = InterFontFamily, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 style = TextStyle(shadow = shadowText),
                             )
-                            val src = if (ar) dhikr.sourceAr else dhikr.sourceEn ?: dhikr.sourceAr
+                            val src = dhikr.sourceFor(lang)
                             if (!src.isNullOrBlank()) {
                                 Spacer(Modifier.height(3.dp))
                                 Text(

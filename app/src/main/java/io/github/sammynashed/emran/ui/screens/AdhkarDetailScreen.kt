@@ -96,7 +96,7 @@ import io.github.sammynashed.emran.ui.viewmodel.AdhkarViewModel
 
 /** The dhikr and its source, as copied: what gets shared stays traceable. */
 private fun AdhkarItem.copyText(lang: String) = buildString {
-    append(if (lang == "ar") textAr else textEn)
+    append(textFor(lang))
     sourceFor(lang)?.takeIf { it.isNotBlank() }?.let { append("\n\n— ").append(it) }
 }
 
@@ -110,7 +110,7 @@ private fun shareDhikr(context: Context, folderId: String, title: String, item: 
     io.github.sammynashed.emran.ui.share.PaperShare.shareDhikr(
         context, folderId, title,
         arabic = item.textAr,
-        english = item.textEn.takeIf { it != item.textAr },
+        english = item.textFor(lang).takeIf { it != item.textAr },
         source = item.sourceFor(lang)?.takeIf { it.isNotBlank() },
         lang = lang,
         plainText = item.copyText(lang),
@@ -129,7 +129,7 @@ fun AdhkarDetailScreen(
     val sky = LocalSky.current
     val folders by viewModel.folders.collectAsState()
     val folder = folders.find { it.id == folderId }
-    val title = if (lang == "ar") folder?.titleAr ?: "" else folder?.titleEn ?: ""
+    val title = folder?.titleFor(lang) ?: ""
     var selectedItem by remember { mutableStateOf<AdhkarItem?>(null) }
     val context = LocalContext.current
     val bookmarks by HadithBookmarks.all.collectAsState()
@@ -232,7 +232,7 @@ fun AdhkarDetailScreen(
             dismissLabel = if (lang == "ar") "إلغاء" else "Cancel",
         ) {
             Text(
-                text = if (lang == "ar") item.textAr else item.textEn,
+                text = item.textFor(lang),
                 color = sky.inkSoft, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -313,7 +313,7 @@ private fun DhikrReader(
         dismissLabel = if (ar) "إغلاق" else "Close",
     ) {
         Text(
-            text = if (ar) item.textAr else item.textEn,
+            text = item.textFor(lang),
             color = sky.ink,
             fontSize = if (ar) 23.sp else 17.sp,
             lineHeight = if (ar) 40.sp else 27.sp,
@@ -433,7 +433,7 @@ fun AdhkarMasbaha(
                 val room = this
                 val numeralH = if (wide) 0.dp else 92.dp
                 val numeralW = if (wide) 130.dp else 0.dp
-                val text = if (item == null) "" else if (ar) item.textAr else item.textEn
+                val text = item?.textFor(lang) ?: ""
                 val measurer = rememberTextMeasurer()
                 val density = LocalDensity.current
                 val family = if (ar) HafsFontFamily else null
@@ -558,9 +558,9 @@ fun AdhkarListItem(
                 }
             }
             Column(Modifier.padding(end = 12.dp)) {
-                // One language only: Arabic script in Arabic, English in English.
+                // One language only: Arabic script in Arabic, translation in English/Indonesian.
                 Text(
-                    text = if (ar) item.textAr else item.textEn,
+                    text = item.textFor(lang),
                     color = sky.ink,
                     fontSize = if (ar) 21.sp else 17.sp,
                     lineHeight = if (ar) 36.sp else 26.sp,

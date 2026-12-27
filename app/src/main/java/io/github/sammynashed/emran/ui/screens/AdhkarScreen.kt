@@ -130,7 +130,7 @@ fun AdhkarScreen(
                     val n = hisn.count { it.category == cat.id }
                     AdhkarFolderWidget(
                         folder = AdhkarFolder(
-                            id = "category-${cat.id}", titleEn = cat.titleEn, titleAr = cat.titleAr,
+                            id = "category-${cat.id}", titleEn = cat.titleEn, titleAr = cat.titleAr, titleId = cat.titleId,
                             icon = cat.icon, color = cat.color, items = emptyList(),
                         ),
                         lang = lang,
@@ -201,7 +201,7 @@ fun AdhkarFolderWidget(
         ) {
             Icon(adhkarIcon(folder.icon), contentDescription = null, tint = sky.ink.copy(alpha = 0.85f), modifier = Modifier.size(23.dp))
             Text(
-                text = if (lang == "ar") folder.titleAr else folder.titleEn, color = sky.ink, fontSize = 18.sp, lineHeight = 25.sp,
+                text = folder.titleFor(lang), color = sky.ink, fontSize = 18.sp, lineHeight = 25.sp,
                 maxLines = titleLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 18.dp, end = 12.dp),
             )
             Text(countLabel ?: adhkarCountLabel(folder.items.size, lang), color = sky.inkSoft, fontSize = 14.sp, maxLines = 1)
@@ -226,7 +226,7 @@ fun AdhkarCategoryScreen(
 
     Column(Modifier.fillMaxSize().padding(horizontal = Space.screen)) {
         ScreenHeader(
-            title = if (lang == "ar") category?.titleAr.orEmpty() else category?.titleEn.orEmpty(),
+            title = category?.titleFor(lang).orEmpty(),
             subtitle = chapterCountLabel(chapters.size, lang),
             onBack = onNavigateBack,
         )

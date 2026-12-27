@@ -633,7 +633,7 @@ private fun searchAdhkar(folders: List<AdhkarFolder>, query: String, limit: Int 
     val out = ArrayList<DhikrHit>()
     for (f in folders) for (i in f.items) {
         val hay = if (arabic) ArabicText.normalize(i.textAr)
-        else "${i.textEn} ${i.transliteration.orEmpty()} ${i.source.orEmpty()}".lowercase()
+        else "${i.textEn} ${i.textId.orEmpty()} ${i.transliteration.orEmpty()} ${i.source.orEmpty()}".lowercase()
         if (words.all { hay.contains(it) }) {
             out += DhikrHit(f, i)
             if (out.size >= limit) return out
@@ -769,8 +769,8 @@ fun HadithSearchScreen(
                 if (tab == "adhkar") {
                     items(dhikr) { d ->
                         ResultCard(
-                            title = if (lang == "ar") d.folder.titleAr else d.folder.titleEn,
-                            body = if (lang == "ar") AnnotatedString(d.item.textAr) else highlight(d.item.textEn, words, LocalSky.current.ink),
+                            title = d.folder.titleFor(lang),
+                            body = if (lang == "ar") AnnotatedString(d.item.textAr) else highlight(d.item.textFor(lang), words, LocalSky.current.ink),
                             arabic = lang == "ar",
                             onClick = { onOpenDhikr(d.folder.id) }
                         )

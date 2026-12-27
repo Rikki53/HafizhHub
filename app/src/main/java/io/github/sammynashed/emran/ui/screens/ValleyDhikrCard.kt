@@ -128,8 +128,8 @@ fun ValleyDhikrCard(
     val sky = skyNow()
     val widthDp = with(density) { widthPx.toDp() }
     val clickable = Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap)
-    val src = if (ar) dhikr.sourceAr else dhikr.sourceEn ?: dhikr.sourceAr
-    val en = if (!ar && dhikr.en != dhikr.ar) dhikr.en else null
+    val src = dhikr.sourceFor(lang)
+    val en = if (!ar && dhikr.textFor(lang) != dhikr.ar) dhikr.textFor(lang) else null
     // Words on open sky: white, or navy on a bright day sky (the app's own rule for words high in the sky).
     val skyInk = if (sky.darkInk > .5f) NAVY else Color.White
     val skyShadow = if (sky.darkInk > .5f) Shadow(Color.White.copy(alpha = .35f), Offset(0f, 1f), 10f) else Shadow(Color.Black.copy(alpha = .45f), Offset(0f, 2f), 14f)

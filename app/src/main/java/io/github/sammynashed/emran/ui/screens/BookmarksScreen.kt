@@ -122,9 +122,9 @@ fun BookmarksScreen(
                     val cat = categories.firstOrNull { it.id == folder.category }
                     val row = SavedItem(
                         b,
-                        tag = cleanTag(if (ar) folder.titleAr else folder.titleEn),
+                        tag = cleanTag(folder.titleFor(lang)),
                         tagColor = hex(cat?.color ?: folder.color),
-                        body = if (ar) item.textAr else item.textEn,
+                        body = item.textFor(lang),
                         arabic = ar,
                     )
                     if (folder.isHisn && cat != null) byCategory.getValue(cat.id) += row else daily += row
@@ -152,7 +152,7 @@ fun BookmarksScreen(
                 if (daily.isNotEmpty()) add(Section(if (ar) "الأذكار اليومية" else "Daily adhkar", daily))
                 byCategory.forEach { (id, list) ->
                     val c = categories.first { it.id == id }
-                    if (list.isNotEmpty()) add(Section(if (ar) c.titleAr else c.titleEn, list))
+                    if (list.isNotEmpty()) add(Section(c.titleFor(lang), list))
                 }
                 if (hadith.isNotEmpty()) add(Section(if (ar) "الأحاديث" else "Hadith", hadith))
             }

@@ -40,15 +40,34 @@ data class AdhkarItem(
     val source: String? = null,
     val sourceAr: String? = null,
 
+    /** Terjemahan Bahasa Indonesia dari [textEn] (Hafizh Hub); null pada data lama. */
+    val textId: String? = null,
+
     /** The reward or benefit reported for this dhikr, where one is narrated. */
     val virtue: String? = null,
-    val virtueAr: String? = null
+    val virtueAr: String? = null,
+    /** Keutamaan dalam Bahasa Indonesia; null pada data lama. */
+    val virtueId: String? = null
 ) {
-    fun sourceFor(lang: String): String? =
-        if (lang == "ar") sourceAr ?: source else source
+    /** Teks terjemahan dalam bahasa aplikasi; Arab memakai [textAr] di layar. */
+    fun textFor(lang: String): String = when (lang) {
+        "ar" -> textAr
+        "id" -> textId?.takeIf { it.isNotBlank() } ?: textEn
+        else -> textEn
+    }
 
-    fun virtueFor(lang: String): String? =
-        if (lang == "ar") virtueAr ?: virtue else virtue
+    fun sourceFor(lang: String): String? = when (lang) {
+        "ar" -> sourceAr ?: source
+        // "Hisn al-Muslim, ch. 24" -> "Hisnul Muslim, bab 24"; nama kitab/nomor tetap.
+        "id" -> source?.replace("Hisn al-Muslim, ch.", "Hisnul Muslim, bab")
+        else -> source
+    }
+
+    fun virtueFor(lang: String): String? = when (lang) {
+        "ar" -> virtueAr ?: virtue
+        "id" -> virtueId?.takeIf { it.isNotBlank() } ?: virtue
+        else -> virtue
+    }
 }
 
 @JsonClass(generateAdapter = true)
@@ -69,10 +88,25 @@ data class AdhkarFolder(
      * for the verified kind.
      */
     val group: String? = null,
+    /** Judul Bahasa Indonesia; null pada data lama. */
+    val titleId: String? = null,
+    val subtitleId: String? = null,
     /** For `group == "hisn"`: the [AdhkarCategory] this chapter is listed under. */
     val category: String? = null
 ) {
     val isHisn: Boolean get() = group == "hisn"
+
+    fun titleFor(lang: String): String = when (lang) {
+        "ar" -> titleAr
+        "id" -> titleId?.takeIf { it.isNotBlank() } ?: titleEn
+        else -> titleEn
+    }
+
+    fun subtitleFor(lang: String): String? = when (lang) {
+        "ar" -> subtitleAr ?: subtitleEn
+        "id" -> subtitleId?.takeIf { it.isNotBlank() } ?: subtitleEn
+        else -> subtitleEn
+    }
 }
 
 /** A themed bundle of Hisn al-Muslim chapters ("Food & Fasting", "Travel & Hajj", ...). */
@@ -82,8 +116,16 @@ data class AdhkarCategory(
     val titleEn: String,
     val titleAr: String,
     val icon: String,
-    val color: String
-)
+    val color: String,
+    /** Judul Bahasa Indonesia; null pada data lama. */
+    val titleId: String? = null
+) {
+    fun titleFor(lang: String): String = when (lang) {
+        "ar" -> titleAr
+        "id" -> titleId?.takeIf { it.isNotBlank() } ?: titleEn
+        else -> titleEn
+    }
+}
 
 @JsonClass(generateAdapter = true)
 data class AdhkarRoot(
