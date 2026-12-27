@@ -58,6 +58,21 @@ object PrayerTimeCalculator {
 
     val DEFAULT_ZONE: ZoneId = ZoneId.of(DEFAULT_ZONE_ID)
 
+    /** Indonesia's own zones, west to east. */
+    private val INDONESIAN_ZONES = setOf("Asia/Jakarta", "Asia/Pontianak", "Asia/Makassar", "Asia/Jayapura")
+
+    /**
+     * The method a fresh install starts with, before the person picks one: Kemenag for an
+     * Indonesian reader or a place in Indonesia, Muslim World League elsewhere. Only ever
+     * a default — a stored choice always wins over this.
+     */
+    fun defaultMethodName(language: String?, zoneId: String?, locationName: String?): String =
+        if (language == "id" || zoneId in INDONESIAN_ZONES || locationName?.endsWith("Indonesia") == true) {
+            CalculationMethod.KEMENAG.name
+        } else {
+            CalculationMethod.MWL.name
+        }
+
     /** The standard depression of the sun's upper limb at sunrise/sunset, including refraction. */
     private const val SUNRISE_ANGLE = 0.833
 

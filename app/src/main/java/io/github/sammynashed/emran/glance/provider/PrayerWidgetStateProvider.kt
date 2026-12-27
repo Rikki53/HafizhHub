@@ -103,7 +103,12 @@ class PrayerWidgetStateProvider(private val context: Context) {
         try {
             val lat = prefs.getFloat("latitude", 36.2021f).toDouble()
             val lon = prefs.getFloat("longitude", 37.1343f).toDouble()
-            val methodStr = prefs.getString("calculation_method", "MWL") ?: "MWL"
+            val methodStr = prefs.getString("calculation_method", null)
+                ?: PrayerTimeCalculator.defaultMethodName(
+                    prefs.getString("current_language", "id"),
+                    prefs.getString("zone_id", null),
+                    prefs.getString("location_name", null),
+                )
             val schoolStr = prefs.getString("asr_school", "SHAFII") ?: "SHAFII"
             val ruleStr = prefs.getString("high_latitude_rule", "AUTOMATIC") ?: "AUTOMATIC"
             locationName = prefs.getString("location_name", "Aleppo") ?: "Aleppo"

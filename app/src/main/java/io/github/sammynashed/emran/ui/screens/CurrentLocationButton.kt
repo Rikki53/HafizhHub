@@ -225,7 +225,7 @@ fun CurrentLocationButton(
                 text = if (lang == "ar") {
                     "خدمة الموقع مغلقة على الجهاز. شغّلها ثم يتابع عمران تلقائيًا."
                 } else {
-                    "Location is switched off on this device. Turn it on and Emran will carry on by itself."
+                    "Location is switched off on this device. Turn it on and Hafizh Hub will carry on by itself."
                 },
                 color = sky.inkSoft,
                 fontSize = 14.sp,

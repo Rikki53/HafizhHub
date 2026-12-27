@@ -127,7 +127,16 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
 
     val currentDate = MutableStateFlow(LocalDate.now())
 
-    val calculationMethod = MutableStateFlow(preferences.getString("calculation_method", "MWL") ?: "MWL")
+    // A stored choice always wins; with none stored yet (fresh install), an Indonesian
+    // reader starts on Kemenag instead of Muslim World League.
+    val calculationMethod = MutableStateFlow(
+        preferences.getString("calculation_method", null)
+            ?: PrayerTimeCalculator.defaultMethodName(
+                preferences.getString("current_language", "id"),
+                preferences.getString("zone_id", null),
+                preferences.getString("location_name", null),
+            )
+    )
     val asrSchool = MutableStateFlow(preferences.getString("asr_school", "SHAFII") ?: "SHAFII")
 
     /**
@@ -566,7 +575,13 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
         // can pick another method again in Settings afterwards.
         if (!preferences.getBoolean("method_mwl_default_v1", false)) {
             preferences.edit().putBoolean("method_mwl_default_v1", true).apply()
-            if (calculationMethod.value == "EGYPTIAN") setCalculationMethod("MWL")
+            if (calculationMethod.value == "EGYPTIAN") setCalculationMethod(
+                PrayerTimeCalculator.defaultMethodName(
+                    preferences.getString("current_language", "id"),
+                    preferences.getString("zone_id", null),
+                    preferences.getString("location_name", null),
+                )
+            )
         }
         // Earlier builds let the user switch launcher icons; make sure the one entry left is on.
         run {

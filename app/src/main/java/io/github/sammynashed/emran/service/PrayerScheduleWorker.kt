@@ -33,7 +33,12 @@ class PrayerScheduleWorker(
                 ?: PrayerTimeCalculator.DEFAULT_ZONE_ID
             val zone = PrayerTimeCalculator.safeZone(zoneIdString)
 
-            val methodStr = preferences.getString("calculation_method", "MWL") ?: "MWL"
+            val methodStr = preferences.getString("calculation_method", null)
+                ?: PrayerTimeCalculator.defaultMethodName(
+                    preferences.getString("current_language", "id"),
+                    zoneIdString,
+                    preferences.getString("location_name", null),
+                )
             val schoolStr = preferences.getString("asr_school", "SHAFII") ?: "SHAFII"
             val ruleStr = preferences.getString("high_latitude_rule", "AUTOMATIC") ?: "AUTOMATIC"
 

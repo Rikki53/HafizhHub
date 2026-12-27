@@ -66,7 +66,12 @@ object PrayerStatus {
         val lat = p.getFloat("latitude", 36.2021f).toDouble()
         val lon = p.getFloat("longitude", 37.1343f).toDouble()
         val zoneId = p.getString("zone_id", null) ?: PrayerTimeCalculator.DEFAULT_ZONE_ID
-        val method = runCatching { PrayerTimeCalculator.CalculationMethod.valueOf(p.getString("calculation_method", "MWL") ?: "MWL") }.getOrDefault(PrayerTimeCalculator.CalculationMethod.MWL)
+        val method = runCatching {
+            PrayerTimeCalculator.CalculationMethod.valueOf(
+                p.getString("calculation_method", null)
+                    ?: PrayerTimeCalculator.defaultMethodName(p.getString("current_language", "id"), zoneId, p.getString("location_name", null))
+            )
+        }.getOrDefault(PrayerTimeCalculator.CalculationMethod.MWL)
         val school = runCatching { PrayerTimeCalculator.AsrSchool.valueOf(p.getString("asr_school", "SHAFII") ?: "SHAFII") }.getOrDefault(PrayerTimeCalculator.AsrSchool.SHAFII)
         val rule = runCatching { PrayerTimeCalculator.HighLatitudeRule.valueOf(p.getString("high_latitude_rule", "AUTOMATIC") ?: "AUTOMATIC") }.getOrDefault(PrayerTimeCalculator.HighLatitudeRule.AUTOMATIC)
         val offsets = runBlocking { AppDatabase.getDatabase(c).prayerDao().getAllOffsets().first() }.associate { it.prayerKey to it.offsetMinutes }

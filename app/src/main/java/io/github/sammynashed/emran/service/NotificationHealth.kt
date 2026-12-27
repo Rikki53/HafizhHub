@@ -222,23 +222,23 @@ enum class OemFamily {
 
     /** One short line of what to do, in order. */
     fun steps(ar: Boolean): List<String> = when (this) {
-        XIAOMI, VIVO -> if (ar) listOf("اضغط «افتح الإعداد» أدناه.", "ابحث عن «عِمران» في القائمة.", "شغّل المفتاح الذي بجانبه.")
-        else listOf("Tap “Open the setting” below.", "Find “Emran” in the list.", "Switch it on.")
-        OPPO_FAMILY -> if (ar) listOf("اضغط «افتح الإعداد» أدناه.", "ابحث عن «عِمران».", "شغّل «السماح بالتشغيل التلقائي» و«السماح بالنشاط في الخلفية».")
-        else listOf("Tap “Open the setting” below.", "Find “Emran”.", "Switch on “Allow auto-launch” and “Allow background activity”.")
-        HUAWEI_FAMILY -> if (ar) listOf("اضغط «افتح الإعداد» أدناه.", "ابحث عن «عِمران» وأوقف «الإدارة التلقائية».", "شغّل المفاتيح الثلاثة: التشغيل التلقائي، والتشغيل الثانوي، والعمل في الخلفية.")
-        else listOf("Tap “Open the setting” below.", "Find “Emran” and turn off “Manage automatically”.", "Turn on all three switches: Auto-launch, Secondary launch and Run in background.")
-        TRANSSION -> if (ar) listOf("اضغط «افتح الإعداد» أدناه (وإن لم يُفتح شيء فافتح تطبيق Phone Master).", "اختر «إدارة التشغيل التلقائي».", "شغّل «عِمران».")
-        else listOf("Tap “Open the setting” below (if nothing opens, open the Phone Master app).", "Choose “Auto-start management”.", "Switch on “Emran”.")
-        ASUS -> if (ar) listOf("افتح «مدير الجوال» ثم «مدير التشغيل التلقائي».", "ابحث عن «عِمران».", "اسمح له بالتشغيل.")
-        else listOf("Open Mobile Manager, then Auto-start manager.", "Find “Emran”.", "Allow it.")
-        SAMSUNG -> if (ar) listOf("اضغط «افتح الإعداد» أدناه.", "افتح «التطبيقات التي لا تنام أبدًا» وأضف «عِمران».", "وأوقف «إيقاف التطبيقات غير المستخدمة».")
-        else listOf("Tap “Open the setting” below.", "Open “Never sleeping apps” and add “Emran”.", "Also switch off “Put unused apps to sleep”.")
+        XIAOMI, VIVO -> if (ar) listOf("اضغط «افتح الإعداد» أدناه.", "ابحث عن «Hafizh Hub» في القائمة.", "شغّل المفتاح الذي بجانبه.")
+        else listOf("Tap “Open the setting” below.", "Find “Hafizh Hub” in the list.", "Switch it on.")
+        OPPO_FAMILY -> if (ar) listOf("اضغط «افتح الإعداد» أدناه.", "ابحث عن «Hafizh Hub».", "شغّل «السماح بالتشغيل التلقائي» و«السماح بالنشاط في الخلفية».")
+        else listOf("Tap “Open the setting” below.", "Find “Hafizh Hub”.", "Switch on “Allow auto-launch” and “Allow background activity”.")
+        HUAWEI_FAMILY -> if (ar) listOf("اضغط «افتح الإعداد» أدناه.", "ابحث عن «Hafizh Hub» وأوقف «الإدارة التلقائية».", "شغّل المفاتيح الثلاثة: التشغيل التلقائي، والتشغيل الثانوي، والعمل في الخلفية.")
+        else listOf("Tap “Open the setting” below.", "Find “Hafizh Hub” and turn off “Manage automatically”.", "Turn on all three switches: Auto-launch, Secondary launch and Run in background.")
+        TRANSSION -> if (ar) listOf("اضغط «افتح الإعداد» أدناه (وإن لم يُفتح شيء فافتح تطبيق Phone Master).", "اختر «إدارة التشغيل التلقائي».", "شغّل «Hafizh Hub».")
+        else listOf("Tap “Open the setting” below (if nothing opens, open the Phone Master app).", "Choose “Auto-start management”.", "Switch on “Hafizh Hub”.")
+        ASUS -> if (ar) listOf("افتح «مدير الجوال» ثم «مدير التشغيل التلقائي».", "ابحث عن «Hafizh Hub».", "اسمح له بالتشغيل.")
+        else listOf("Open Mobile Manager, then Auto-start manager.", "Find “Hafizh Hub”.", "Allow it.")
+        SAMSUNG -> if (ar) listOf("اضغط «افتح الإعداد» أدناه.", "افتح «التطبيقات التي لا تنام أبدًا» وأضف «Hafizh Hub».", "وأوقف «إيقاف التطبيقات غير المستخدمة».")
+        else listOf("Tap “Open the setting” below.", "Open “Never sleeping apps” and add “Hafizh Hub”.", "Also switch off “Put unused apps to sleep”.")
     }
 
     fun title(ar: Boolean): String = when (this) {
-        SAMSUNG -> if (ar) "ألا يوقف هاتفك عِمران" else "Don't let your phone put Emran to sleep"
-        else -> if (ar) "السماح لعِمران بالتشغيل التلقائي" else "Let Emran start by itself"
+        SAMSUNG -> if (ar) "ألا يوقف هاتفك Hafizh Hub" else "Don't let your phone put Hafizh Hub to sleep"
+        else -> if (ar) "السماح لHafizh Hub بالتشغيل التلقائي" else "Let Hafizh Hub start by itself"
     }
 
     companion object {

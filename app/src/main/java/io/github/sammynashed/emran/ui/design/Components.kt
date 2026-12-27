@@ -186,7 +186,10 @@ fun PrimaryButton(label: String, onClick: () -> Unit, modifier: Modifier = Modif
             Icon(icon, null, tint = sky.onWhite, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
         }
-        Text(label, color = sky.onWhite, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(
+            label, color = sky.onWhite, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+            softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -359,8 +362,14 @@ fun RichRow(
         Icon(icon, contentDescription = null, tint = accent ?: sky.ink.copy(alpha = 0.85f), modifier = Modifier.size(25.dp))
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = sky.ink, fontSize = 17.sp, maxLines = 1)
-            if (subtitle != null) Text(subtitle, color = sky.inkSoft, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2)
+            Text(
+                title, color = sky.ink, fontSize = 17.sp, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) Text(
+                subtitle, color = sky.inkSoft, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
         }
         if (trailing != null) trailing()
         else if (onClick != null) {
@@ -407,8 +416,23 @@ fun GlassSegmented(
                     .clip(RoundedCornerShape(17.dp))
                     .background(Color.White),
             )
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val lang = io.github.sammynashed.emran.ui.localization.LocalAppLanguage.current
             Row(Modifier.fillMaxSize()) {
                 options.forEachIndexed { i, (key, label) ->
+                    // Measure the words actually shown (Indonesian labels are longer than the
+                    // English they replace), and shrink the type just enough that the label
+                    // stays on one line inside its cell — Mode Sederhana included.
+                    val shown = if (lang == "id") io.github.sammynashed.emran.ui.localization.IndonesianUi.translate(label) else label
+                    val labelSp = remember(shown, cell, density.fontScale) {
+                        val avail = (cell - with(density) { 14.dp.toPx() }).coerceAtLeast(1f)
+                        val width = measurer.measure(
+                            androidx.compose.ui.text.AnnotatedString(shown),
+                            androidx.compose.ui.text.TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                        ).size.width.toFloat()
+                        if (width <= avail) 14f else (14f * avail / width).coerceAtLeast(10f)
+                    }
                     Box(
                         Modifier
                             .weight(1f)
@@ -423,12 +447,17 @@ fun GlassSegmented(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            label,
+                            shown,
                             // The label darkens as the white pill slides under it.
                             color = androidx.compose.ui.graphics.lerp(sky.inkSoft, sky.onWhite, (1f - abs(pos - i)).coerceIn(0f, 1f)),
-                            fontSize = 14.sp,
+                            fontSize = labelSp.sp,
                             fontWeight = if (i == selIndex) FontWeight.SemiBold else FontWeight.Medium,
                             bypassNumerals = true,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }
                 }

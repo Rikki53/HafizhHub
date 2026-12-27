@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -29,8 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.sammynashed.emran.data.hadith.Bookmark
+import io.github.sammynashed.emran.data.hadith.HadithBookmarks
 import io.github.sammynashed.emran.data.repository.QuranRepository
 import io.github.sammynashed.emran.ui.design.GlassPanel
 import io.github.sammynashed.emran.ui.design.LocalSky
@@ -53,6 +54,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private class PickRow(val surah: Int, val ayah: Int, val text: String, val plain: String, val surahAr: String, val surahEn: String)
+
+/** A well-loved ayah offered before anything is typed, so the screen never opens empty. */
+private class Suggestion(val surah: Int, val ayah: Int, val id: String, val en: String, val ar: String)
+
+private val SUGGESTIONS = listOf(
+    Suggestion(2, 255, "Ayat Kursi · Al-Baqarah 2:255", "Ayat al-Kursi · Al-Baqarah 2:255", "آية الكرسي · البقرة 255"),
+    Suggestion(18, 10, "Al-Kahfi 18:10", "Al-Kahf 18:10", "الكهف 10"),
+    Suggestion(67, 1, "Al-Mulk 67:1", "Al-Mulk 67:1", "الملك 1"),
+    Suggestion(55, 13, "Ar-Rahman 55:13", "Ar-Rahman 55:13", "الرحمن 13"),
+    Suggestion(112, 1, "Al-Ikhlas 112:1", "Al-Ikhlas 112:1", "الإخلاص 1"),
+)
 
 /**
  * "Choose an ayah": any ayah of the Qur'an can be today's ayah, with its explanation.
@@ -67,7 +79,8 @@ fun AyahPickerScreen(
     onPick: (surah: Int, ayah: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val ar = LocalAppLanguage.current == "ar"
+    val lang = LocalAppLanguage.current
+    val ar = lang == "ar"
     val sky = LocalSky.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -75,8 +88,14 @@ fun AyahPickerScreen(
     var query by remember {
         mutableStateOf(if (io.github.sammynashed.emran.BuildConfig.DEBUG) io.github.sammynashed.emran.ui.design.SkyDebug.searchQuery else "")
     }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // No autofocus: the suggestions below are the first thing to tap, and a keyboard
+    // opening over them would hide exactly what a first-time reader needs.
+    val bookmarks by HadithBookmarks.all.collectAsState()
+    LaunchedEffect(Unit) { HadithBookmarks.ensureLoaded(context) }
+    // Where she last stopped reading ("Saya berhenti di sini"), newest first.
+    val lastRead = remember(bookmarks) {
+        bookmarks.filterIsInstance<Bookmark.AyahRef>().maxByOrNull { it.savedAt }
+    }
 
     val index by produceState<List<PickRow>>(emptyList()) {
         value = withContext(Dispatchers.IO) {
@@ -120,7 +139,7 @@ fun AyahPickerScreen(
                         singleLine = true,
                         textStyle = TextStyle(color = sky.ink, fontSize = 17.sp),
                         cursorBrush = SolidColor(sky.ink),
-                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -141,22 +160,63 @@ fun AyahPickerScreen(
             verticalArrangement = Arrangement.spacedBy(0.dp),
             contentPadding = PaddingValues(bottom = 124.dp),
         ) {
-            items(hits, key = { "${it.surah}:${it.ayah}" }) { h ->
-                io.github.sammynashed.emran.ui.design.GlassDivider()
-                Column(Modifier.fillMaxWidth().pressRow({ onPick(h.surah, h.ayah) })) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
-                        Text(
-                            if (ar) "سورة ${h.surahAr} · الآية ${h.ayah}" else "${h.surahEn} ${h.surah}:${h.ayah}",
-                            color = sky.inkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            h.text, color = sky.ink, fontSize = 22.sp, lineHeight = 38.sp,
-                            fontFamily = MushafFontFamily, textAlign = TextAlign.Start, bypassNumerals = true,
-                            maxLines = 3, overflow = TextOverflow.Ellipsis,
-                        )
+            if (query.isBlank()) {
+                // Nothing typed yet: where she last stopped, then well-loved ayat to tap.
+                // A suggestion picks exactly like a search result.
+                if (lastRead != null) {
+                    item(key = "last-read-label") { SectionLabel(if (ar) "آخر ما قرأت" else "Last read") }
+                    item(key = "last-read") {
+                        val row = index.firstOrNull { it.surah == lastRead.surah && it.ayah == lastRead.ayah }
+                        PickRowView(
+                            title = row?.let { if (ar) "سورة ${it.surahAr} · الآية ${it.ayah}" else "${it.surahEn} ${it.surah}:${it.ayah}" }
+                                ?: "${lastRead.surah}:${lastRead.ayah}",
+                            arabic = row?.text,
+                        ) { onPick(lastRead.surah, lastRead.ayah) }
                     }
                 }
+                item(key = "popular-label") { SectionLabel(if (ar) "آيات محبوبة" else "Popular ayat") }
+                items(SUGGESTIONS, key = { "s${it.surah}:${it.ayah}" }) { s ->
+                    val row = index.firstOrNull { it.surah == s.surah && it.ayah == s.ayah }
+                    PickRowView(
+                        title = when (lang) { "ar" -> s.ar; "id" -> s.id; else -> s.en },
+                        arabic = row?.text,
+                    ) { onPick(s.surah, s.ayah) }
+                }
+            } else {
+                items(hits, key = { "${it.surah}:${it.ayah}" }) { h ->
+                    PickRowView(
+                        title = if (ar) "سورة ${h.surahAr} · الآية ${h.ayah}" else "${h.surahEn} ${h.surah}:${h.ayah}",
+                        arabic = h.text,
+                    ) { onPick(h.surah, h.ayah) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text, color = LocalSky.current.inkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 6.dp, top = 14.dp, bottom = 4.dp),
+    )
+}
+
+/** One tappable ayah: its name, then the Arabic itself once the index has loaded. */
+@Composable
+private fun PickRowView(title: String, arabic: String?, onClick: () -> Unit) {
+    val sky = LocalSky.current
+    io.github.sammynashed.emran.ui.design.GlassDivider()
+    Column(Modifier.fillMaxWidth().pressRow(onClick)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
+            Text(title, color = sky.inkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            if (arabic != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    arabic, color = sky.ink, fontSize = 22.sp, lineHeight = 38.sp,
+                    fontFamily = MushafFontFamily, textAlign = TextAlign.Start, bypassNumerals = true,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -189,7 +249,9 @@ private fun search(raw: String, index: List<PickRow>, surahs: List<Triple<Int, S
     if (name.isEmpty() && num != null) return index.filter { it.surah == num }.take(300)
     if (name.isNotEmpty()) {
         val arName = normalizeArabic(name).removePrefix("سوره").trim().removePrefix("ال")
+        // Indonesian spelling ("Al-Kahfi") finds the same surah as the transliteration ("Al-Kahf").
         val enName = name.lowercase().filter { it.isLetter() }.removePrefix("surah").removePrefix("sura")
+            .replace("alkahfi", "alkahf").replace("kahfi", "kahf")
         val surah = surahs.firstOrNull { (_, a, e) ->
             (arName.length >= 2 && a == arName) || (enName.length >= 3 && (e == enName || e.removePrefix("al") == enName.removePrefix("al")))
         } ?: surahs.firstOrNull { (_, a, e) ->

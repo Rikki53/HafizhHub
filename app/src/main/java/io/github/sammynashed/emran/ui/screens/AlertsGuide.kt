@@ -79,7 +79,7 @@ fun AlertsGuide(ar: Boolean, onDone: () -> Unit, modifier: Modifier = Modifier) 
                 )
                 Text(
                     if (ar) "هاتفك يحاول توفير البطارية بإيقاف التطبيقات التي لم تفتحها منذ فترة. إذا حدث هذا لِعمران فقد لا يُسمع الأذان. تحتاج دقيقة واحدة فقط، ومرة واحدة."
-                    else "Your phone tries to save battery by switching off apps you haven't opened for a while. If that happens to Emran, the adhan may not ring. This takes one minute, and you only do it once.",
+                    else "Your phone tries to save battery by switching off apps you haven't opened for a while. If that happens to Hafizh Hub, the adhan may not ring. This takes one minute, and you only do it once.",
                     color = sky.inkSoft, fontSize = 17.sp, lineHeight = 25.sp,
                 )
 
@@ -105,13 +105,13 @@ fun AlertsGuide(ar: Boolean, onDone: () -> Unit, modifier: Modifier = Modifier) 
                     }
                 }
 
-                // Every phone: don't limit Emran's battery. One system question, one tap.
+                // Every phone: don't limit Hafizh Hub's battery. One system question, one tap.
                 io.github.sammynashed.emran.ui.design.GlassDivider()
                     Column(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (ar) "لا تقيّد بطارية عِمران" else "Don't limit Emran's battery",
+                                if (ar) "لا تقيّد بطارية Hafizh Hub" else "Don't limit Hafizh Hub's battery",
                                 color = sky.ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                             )
                             if (health.batteryUnrestricted) Icon(Icons.Default.Check, null, tint = sky.ink, modifier = Modifier.size(22.dp))
@@ -176,6 +176,11 @@ private fun GuideButton(label: String, filled: Boolean, onClick: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (filled) dialogPanelColor() else sky.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(
+            label, color = if (filled) dialogPanelColor() else sky.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 18.dp),
+        )
     }
 }

@@ -94,6 +94,7 @@ import io.github.sammynashed.emran.ui.viewmodel.PrayerViewModel
 private const val STEPS = 4
 
 private val METHODS = listOf(
+    Triple("KEMENAG", "Kemenag (Indonesia)", "إندونيسيا (وزارة الشؤون الدينية)"),
     Triple("EGYPTIAN", "Egyptian General Authority", "الهيئة العامة المصرية للمساحة"),
     Triple("UMM_AL_QURA", "Umm Al-Qura (Mecca)", "جامعة أم القرى (مكة)"),
     Triple("MWL", "Muslim World League", "رابطة العالم الإسلامي"),
@@ -133,7 +134,15 @@ fun OnboardingScreen(
 
     var step by remember { mutableStateOf(0) }
     var location by remember { mutableStateOf<LocationPreset?>(null) }
+    // Kemenag for an Indonesian reader or a place in Indonesia, MWL elsewhere — until the
+    // person picks a method themselves on the review step, which then sticks.
     var method by remember { mutableStateOf("MWL") }
+    var methodPicked by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(currentLanguage, location) {
+        if (!methodPicked) method = io.github.sammynashed.emran.data.PrayerTimeCalculator.defaultMethodName(
+            currentLanguage, location?.zoneId, location?.name,
+        )
+    }
     var school by remember { mutableStateOf("SHAFII") }
     var sound by remember { mutableStateOf("default") }
     // How the adhan should behave: follow the phone (default), a quiet day, or wake me for Fajr.
@@ -174,7 +183,7 @@ fun OnboardingScreen(
                         0 -> WelcomeStep(ar, currentLanguage, onLanguageSelect)
                         1 -> PlaceStep(ar, currentLanguage, location) { location = it }
                         2 -> ReminderStep(ar, notifications, asked, sound, { sound = it }, behavior, { behavior = it })
-                        else -> ReviewStep(ar, currentLanguage, location, method, school, if (notifications) sound else null, { method = it }, { school = it })
+                        else -> ReviewStep(ar, currentLanguage, location, method, school, if (notifications) sound else null, { method = it; methodPicked = true }, { school = it })
                     }
                 }
             }
@@ -188,7 +197,7 @@ fun OnboardingScreen(
                     label = when (step) {
                         0 -> if (ar) "ابدأ" else "Get started"
                         2 -> if (toAllow) (if (ar) "السماح بالإشعارات" else "Allow notifications") else if (ar) "متابعة" else "Continue"
-                        STEPS - 1 -> if (ar) "ابدأ باستخدام عِمران" else "Start using Emran"
+                        STEPS - 1 -> if (ar) "ابدأ باستخدام Hafizh Hub" else "Start using Hafizh Hub"
                         else -> if (ar) "متابعة" else "Continue"
                     },
                     enabled = !needsPlace,
@@ -224,12 +233,14 @@ fun OnboardingScreen(
 private fun WelcomeStep(ar: Boolean, currentLanguage: String, onLanguage: (String) -> Unit) {
     val sky = LocalSky.current
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val open = io.github.sammynashed.emran.ui.design.LocalOpenSky.current
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(28.dp))
         Text(
-            if (ar) "عِمران" else "Emran", color = open.ink, fontSize = cappedSp(if (ar) 64f else 68f, 1.1f), lineHeight = cappedSp(if (ar) 92f else 76f, 1.1f),
-            fontWeight = FontWeight.Light, letterSpacing = if (ar) 0.sp else (-2).sp, modifier = Modifier.padding(horizontal = 4.dp),
+            if (ar) "عِمران" else "Hafizh Hub", color = open.ink, fontSize = cappedSp(if (ar) 64f else 54f, 1.1f), lineHeight = cappedSp(if (ar) 92f else 64f, 1.1f),
+            fontWeight = FontWeight.Light, letterSpacing = if (ar) 0.sp else (-1.5).sp, maxLines = 1, softWrap = false,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp),
         )
         Text(
             if (ar) "الصلاة والقرآن والأذكار\nبهدوء، ودون إنترنت" else "Prayer, Quran and dhikr,\nquietly and offline.",
@@ -250,7 +261,35 @@ private fun WelcomeStep(ar: Boolean, currentLanguage: String, onLanguage: (Strin
                 if (on) Icon(Icons.Default.Check, null, tint = sky.ink, modifier = Modifier.size(24.dp))
             }
         }
-        Spacer(Modifier.height(20.dp))
+        // Mode Sederhana, offered right away: bigger words and only the essentials. The same
+        // preference as Settings, and the type grows the moment it is switched on.
+        GlassDivider()
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    if (ar) "الوضع البسيط" else "Simple mode",
+                    color = sky.ink, fontSize = 19.sp, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (ar) "كلمات أكبر، والأساسيات فقط" else "Bigger words and only the essentials",
+                    color = sky.inkSoft, fontSize = 14.sp, lineHeight = 19.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val simple = io.github.sammynashed.emran.data.SimpleMode.on
+            GlassSegmented(
+                options = listOf("off" to (if (ar) "متوقف" else "Off"), "on" to (if (ar) "مفعّل" else "On"))
+                    .let { if (ar) it.reversed() else it },
+                selectedKey = if (simple) "on" else "off",
+                onSelect = { io.github.sammynashed.emran.data.SimpleMode.set(context, it == "on") },
+                modifier = Modifier.width(150.dp),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -374,7 +413,7 @@ private fun ReminderStep(
     Column(Modifier.fillMaxSize()) {
         Header(
             if (ar) "التذكيرات" else "Reminders",
-            if (ar) "ينبّهك عِمران عند كل صلاة، دون أن يرسل شيئًا إلى أي مكان." else "Emran tells you at each prayer, and sends nothing anywhere.",
+            if (ar) "ينبّهك Hafizh Hub عند كل صلاة، دون أن يرسل شيئًا إلى أي مكان." else "Hafizh Hub tells you at each prayer, and sends nothing anywhere.",
         )
         if (!granted) {
             if (asked) Text(
@@ -533,6 +572,10 @@ private fun BigButton(label: String, enabled: Boolean, onClick: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = dialogPanelColor(), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            label, color = dialogPanelColor(), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 18.dp),
+        )
     }
 }

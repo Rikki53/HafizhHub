@@ -144,6 +144,8 @@ fun GlassButton(label: String, onClick: () -> Unit, filled: Boolean, modifier: M
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
 }

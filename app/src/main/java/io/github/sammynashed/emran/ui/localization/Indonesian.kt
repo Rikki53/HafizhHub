@@ -93,7 +93,7 @@ object IndonesianUi {
         // Onboarding
         "Get started" to "Mulai",
         "Allow notifications" to "Izinkan notifikasi",
-        "Start using Emran" to "Mulai menggunakan Hafizh Hub",
+        "Start using Hafizh Hub" to "Mulai menggunakan Hafizh Hub",
         "Not now" to "Nanti saja",
         "Prayer, Quran and dhikr,\nquietly and offline." to "Salat, Al-Qur'an, dan dzikir,\ndengan tenang, tanpa internet.",
         "Where are you?" to "Anda di mana?",
@@ -103,15 +103,16 @@ object IndonesianUi {
         "Search a city…" to "Cari kota…",
         "No matches" to "Tidak ada yang cocok",
         "Reminders" to "Pengingat",
-        "Emran tells you at each prayer, and sends nothing anywhere." to
+        "Hafizh Hub tells you at each prayer, and sends nothing anywhere." to
             "Hafizh Hub memberi tahu Anda setiap waktu salat, dan tidak mengirim apa pun ke mana pun.",
         "Not allowed. You can turn them on later in the phone's settings." to
             "Belum diizinkan. Anda bisa mengaktifkannya nanti di pengaturan HP.",
         "Choose the adhan" to "Pilih suara azan",
         "How should the adhan reach you?" to "Bagaimana azan sebaiknya terdengar?",
-        "My phone" to "Ikuti HP saya",
-        "Quiet day" to "Siang yang tenang",
-        "Wake me" to "Bangunkan saya",
+        // Segmented labels: short on purpose, so each fits one line even in Mode Sederhana.
+        "My phone" to "Ikuti HP",
+        "Quiet day" to "Siang tenang",
+        "Wake me" to "Bangunkan",
         "Dhuhr and Asr only vibrate; the rest play the adhan. Silent is always respected." to
             "Zuhur dan Asar hanya bergetar; yang lain memutar azan. Mode senyap selalu dihormati.",
         "Fajr plays in full at alarm volume, even on silent. Change it any time in Settings." to
@@ -141,9 +142,52 @@ object IndonesianUi {
             "Lokasi tidak ditemukan. Coba di tempat yang lebih terbuka, atau pilih kota di bawah.",
         "Location permission denied. You can pick your city from the list instead." to
             "Izin lokasi ditolak. Anda bisa memilih kota dari daftar.",
-        "Location is switched off on this device. Turn it on and Emran will carry on by itself." to
+        "Location is switched off on this device. Turn it on and Hafizh Hub will carry on by itself." to
             "Lokasi di HP ini mati. Nyalakan, dan aplikasi akan melanjutkan sendiri.",
         "Turn on location" to "Nyalakan lokasi",
+        "Greg." to "Masehi",
+
+        // Last onboarding screen (AlertsGuide): keep the phone from switching the app off.
+        "One last small step" to "Satu langkah kecil lagi",
+        "Your phone tries to save battery by switching off apps you haven't opened for a while. If that happens to Hafizh Hub, the adhan may not ring. This takes one minute, and you only do it once." to
+            "HP Anda menghemat baterai dengan mematikan aplikasi yang lama tidak dibuka. Kalau Hafizh Hub ikut dimatikan, azan bisa tidak berbunyi. Ini hanya semenit, dan cukup sekali saja.",
+        "Let Hafizh Hub start by itself" to "Izinkan Hafizh Hub berjalan sendiri",
+        "Don't let your phone put Hafizh Hub to sleep" to "Jangan biarkan HP menidurkan Hafizh Hub",
+        "Tap “Open the setting” below." to "Ketuk “Buka pengaturan” di bawah.",
+        "Find “Hafizh Hub” in the list." to "Cari “Hafizh Hub” di daftar.",
+        "Switch it on." to "Nyalakan tombolnya.",
+        "Find “Hafizh Hub”." to "Cari “Hafizh Hub”.",
+        "Switch on “Allow auto-launch” and “Allow background activity”." to
+            "Nyalakan “Izinkan mulai otomatis” dan “Izinkan aktivitas di latar belakang”.",
+        "Find “Hafizh Hub” and turn off “Manage automatically”." to
+            "Cari “Hafizh Hub”, lalu matikan “Kelola otomatis”.",
+        "Turn on all three switches: Auto-launch, Secondary launch and Run in background." to
+            "Nyalakan ketiga tombolnya: mulai otomatis, mulai sekunder, dan berjalan di latar belakang.",
+        "Tap “Open the setting” below (if nothing opens, open the Phone Master app)." to
+            "Ketuk “Buka pengaturan” di bawah (kalau tidak ada yang terbuka, buka aplikasi Phone Master).",
+        "Choose “Auto-start management”." to "Pilih “Pengelolaan mulai otomatis”.",
+        "Switch on “Hafizh Hub”." to "Nyalakan “Hafizh Hub”.",
+        "Open Mobile Manager, then Auto-start manager." to "Buka Mobile Manager, lalu pengelola mulai otomatis.",
+        "Allow it." to "Izinkan.",
+        "Open “Never sleeping apps” and add “Hafizh Hub”." to
+            "Buka “Aplikasi yang tidak pernah tidur”, lalu tambahkan “Hafizh Hub”.",
+        "Also switch off “Put unused apps to sleep”." to
+            "Matikan juga “Tidurkan aplikasi yang tidak dipakai”.",
+        "Don't limit Hafizh Hub's battery" to "Jangan batasi baterai Hafizh Hub",
+        "Your phone will ask. Choose “Allow”." to "HP akan bertanya. Pilih “Izinkan”.",
+        "Ask now" to "Minta sekarang",
+        "I've done it" to "Sudah saya nyalakan",
+        "Later, from Settings" to "Nanti saja, dari Pengaturan",
+
+        // Choose an ayah for the home screen (AyahPickerScreen).
+        "Choose an ayah" to "Pilih ayat",
+        "It becomes today's ayah until midnight" to "Menjadi ayat hari ini sampai tengah malam",
+        "Surah and ayah number, or words from it" to "Surah, nomor ayat, atau kata-katanya",
+        "e.g. 2:255 · Al-Kahf 10 · Kahf" to "Contoh: 2:255 · Al-Kahfi 10 · Al-Kahfi",
+        "Loading…" to "Memuat…",
+        "Nothing found. Try a surah and ayah number." to "Tidak ditemukan. Coba nama surah dan nomor ayatnya.",
+        "Last read" to "Terakhir dibaca",
+        "Popular ayat" to "Ayat pilihan",
 
         // Qur'an home and reader
         "Continue reading" to "Lanjut membaca",
@@ -380,7 +424,7 @@ object IndonesianUi {
             "Mencegah Android membekukan aplikasi di latar belakang",
         "Without it your phone may stop Emran, and the adhan won't ring" to
             "Tanpa ini HP mungkin menghentikan aplikasi, dan azan tidak berbunyi",
-        "Open the setting" to "Buka pengaturan itu",
+        "Open the setting" to "Buka pengaturan",
         "I've already done this" to "Saya sudah melakukan ini",
         "Send a test alert" to "Kirim peringatan uji",
         "Test alert sent" to "Peringatan uji terkirim",
@@ -471,6 +515,7 @@ object IndonesianUi {
         words[text]?.let { return it }
         duration(text)?.let { return it }
 
+        Regex("""^near (.+)$""").matchEntire(text)?.let { return "dekat ${it.groupValues[1]}" }
         Regex("""^in (.+)$""").matchEntire(text)?.let { duration(it.groupValues[1])?.let { d -> return "dalam $d" } }
         Regex("""^iqama in (.+)$""").matchEntire(text)?.let { duration(it.groupValues[1])?.let { d -> return "iqamah dalam $d" } }
         Regex("""^(.+) ago$""").matchEntire(text)?.let { duration(it.groupValues[1])?.let { d -> return "$d yang lalu" } }
