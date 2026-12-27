@@ -1,6 +1,7 @@
 package io.github.sammynashed.emran.ui.screens
 
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -161,6 +162,9 @@ private fun QuranPlayerContent(onBack: () -> Unit, modifier: Modifier) {
     var showQueue by remember { mutableStateOf(false) }
     var showRepeat by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
+    var showNature by remember { mutableStateOf(false) }
+    val natureSelected by io.github.sammynashed.emran.data.audio.NatureSounds.selected.collectAsState()
+    val naturePlaying by io.github.sammynashed.emran.data.audio.NatureSounds.playing.collectAsState()
     val sleep by QuranAudio.sleep.collectAsState()
     var clock by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(sleep) { while (sleep?.endsAtMs != null) { clock = System.currentTimeMillis(); kotlinx.coroutines.delay(1_000) } }
@@ -180,11 +184,32 @@ private fun QuranPlayerContent(onBack: () -> Unit, modifier: Modifier) {
             title = if (ar) "مشغّل القرآن" else "Qur'an player",
             onBack = onBack,
             actions = {
+                // Suara alam dan timer tidur juga berguna sebelum murotal dimulai
+                // (mis. hujan saja untuk tidur), jadi selalu tampil.
+                GlassIconButton(Icons.Outlined.LocalFlorist, if (ar) "أصوات الطبيعة" else "Nature sounds", { showNature = true })
+                GlassIconButton(Icons.Outlined.Bedtime, if (ar) "مؤقّت النوم" else "Sleep timer", { showSleep = true })
                 // Ends the recitation for good: the queue is cleared and the notification goes.
-                if (now != null) GlassIconButton(Icons.Outlined.Bedtime, if (ar) "مؤقّت النوم" else "Sleep timer", { showSleep = true })
                 if (now != null) GlassIconButton(Icons.Filled.Stop, if (ar) "إيقاف التلاوة" else "Stop the recitation", { QuranAudio.stop() })
             },
         )
+
+        // Suara alam yang sedang berbunyi, dikatakan apa adanya; ketuk untuk mengatur.
+        if (naturePlaying && natureSelected != null) {
+            val lang = LocalAppLanguage.current
+            Row(
+                Modifier.padding(bottom = 6.dp).clip(RoundedCornerShape(14.dp)).background(sky.accent.copy(alpha = 0.16f))
+                    .clickable { showNature = true }.padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.LocalFlorist, null, tint = sky.ink, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    (if (ar) "صوت الطبيعة: " else if (lang == "id") "Suara alam: " else "Nature sound: ") +
+                        (when (lang) { "ar" -> natureSelected!!.nameAr; "id" -> natureSelected!!.nameId; else -> natureSelected!!.nameEn }),
+                    color = sky.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
 
         val n = now
         if (n == null) {
@@ -202,6 +227,16 @@ private fun QuranPlayerContent(onBack: () -> Unit, modifier: Modifier) {
                 },
                 color = sky.inkSoft, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             )
+            sleep?.endsAtMs?.let { endsAt ->
+                val mins = ((endsAt - clock + 59_999) / 60_000).coerceAtLeast(1)
+                Text(
+                    if (ar) "يتوقف الصوت بعد $mins د" else "Stops in $mins min",
+                    color = sky.inkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 10.dp).clip(RoundedCornerShape(14.dp))
+                        .background(sky.ink.copy(alpha = 0.08f)).clickable { showSleep = true }
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                )
+            }
             androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(pickable.size) { i ->
                     val s = pickable[i]
@@ -309,13 +344,19 @@ private fun QuranPlayerContent(onBack: () -> Unit, modifier: Modifier) {
         }
     }
 
+    if (showNature) {
+        NatureSoundsDialog(onDismiss = { showNature = false })
+    }
+
     if (showSleep) {
         val key = when { sleep == null -> "off"; sleep?.surah != null -> "surah"; else -> "" }
         io.github.sammynashed.emran.ui.design.ChoiceDialog(
             title = if (ar) "مؤقّت النوم" else "Sleep timer",
-            subtitle = if (ar) "تخفت التلاوة رويدًا ثم تتوقف" else "The recitation fades out gently, then pauses",
+            subtitle = if (ar) "تخفت التلاوة وصوت الطبيعة رويدًا ثم يتوقفان" else "The recitation and nature sound fade out gently, then stop",
             options = listOf(
                 "off" to (if (ar) "بلا مؤقّت" else "Off"),
+                "5" to (if (ar) "بعد ٥ دقائق" else "In 5 minutes"),
+                "10" to (if (ar) "بعد ١٠ دقائق" else "In 10 minutes"),
                 "15" to (if (ar) "بعد ١٥ دقيقة" else "In 15 minutes"),
                 "30" to (if (ar) "بعد ٣٠ دقيقة" else "In 30 minutes"),
                 "45" to (if (ar) "بعد ٤٥ دقيقة" else "In 45 minutes"),

@@ -10,7 +10,7 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
 2. Rebrand Hafizh Hub (tahap ini)
 3. Bahasa Indonesia: antarmuka, terjemahan ayat, tafsir ringkas (selesai)
 4. MP3Quran: katalog qari, streaming, unduh offline (selesai)
-5. Fitur Quranify: suara alam CC0, volume terpisah, mode tidur, timer
+5. Fitur Quranify: suara alam CC0, volume terpisah, mode tidur, timer (selesai)
 6. Kisah nabi bahasa Indonesia: teks dan audio
 7. Mode sederhana ibu-ibu: huruf besar, tombol besar, menu sedikit
 8. Cari ayat bahasa Indonesia, terakhir baca, favorit
@@ -60,6 +60,22 @@ Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisens
   opsional dari Emran). Tanpa akun, tanpa pelacakan, tanpa iklan; jadwal salat,
   mushaf, dzikir, lokasi, dan data pribadi tetap di HP dan tidak dikirim ke mana pun.
   Suara alam (tahap 5) dibundel di aplikasi, jadi tidak butuh internet.
+
+## Suara alam & mode tidur (tahap 5)
+
+- Delapan suara alam dibundel di aplikasi (`assets/nature/`, total di bawah 15 MB):
+  hujan, hutan & burung, ombak laut, petir & badai, api perapian, sungai, angin, dan
+  malam (jangkrik). Semuanya CC0 dari Freesound — sumber, pembuat, dan lisensinya
+  tercatat di `assets/licenses/nature-sounds.txt` — dipotong dan disambung melingkar
+  supaya berputar terus dengan halus, volumenya diseragamkan. Karena dibundel, suara
+  alam bekerja tanpa internet.
+- Di layar Pemutar Al-Qur'an, tombol daun membuka pilihan suara alam: ketuk satu suara
+  untuk memutarnya bersama murotal (berulang terus), ketuk lagi untuk mematikan.
+  Volume murotal dan volume suara alam diatur sendiri-sendiri dengan dua penggeser,
+  dan pilihan volume tersimpan.
+- Mode tidur memakai timer yang sudah ada, kini pilihannya 5/10/15/30/45/60 menit
+  atau saat surah selesai: di detik-detik terakhir murotal dan suara alam mengecil
+  bersama (fade-out), lalu berhenti. Timer juga bisa dipakai untuk suara alam saja.
 
 ## Aturan animasi
 

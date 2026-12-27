@@ -44,6 +44,27 @@ object QuranAudio {
     val state = MutableStateFlow<Now?>(null)
     val repeat = MutableStateFlow(Repeat.OFF)
 
+    /** Volume murotal 0..1, terpisah dari volume suara alam ([NatureSounds]). */
+    val volume = MutableStateFlow(1f)
+    private var fadeFactor = 1f
+
+    fun loadVolume(context: Context) {
+        volume.value = context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
+            .getFloat("murotal_volume", 1f).coerceIn(0f, 1f)
+        applyVolume()
+    }
+
+    fun setVolume(context: Context, value: Float) {
+        volume.value = value.coerceIn(0f, 1f)
+        context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
+            .edit().putFloat("murotal_volume", volume.value).apply()
+        applyVolume()
+    }
+
+    private fun applyVolume() {
+        runCatching { controllerOrNull()?.volume = volume.value * fadeFactor }
+    }
+
     private var controller: MediaController? = null
     /** The connected controller, for screens that show position and the queue. */
     fun controllerOrNull(): MediaController? = controller?.takeIf { it.isConnected }
@@ -63,6 +84,7 @@ object QuranAudio {
                 runCatching { future.get() }
                     .onSuccess {
                         controller = it
+                        loadVolume(app)
                         it.repeatMode = if (repeat.value == Repeat.AYAH) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
                         cont.resume(it)
                     }
@@ -206,19 +228,28 @@ object QuranAudio {
     fun sleepAtEndOfSurah() { val s = state.value?.surah ?: return; startSleep(Sleep(surah = s)) }
     fun cancelSleep() {
         sleepJob?.cancel(); sleepJob = null; sleep.value = null
-        runCatching { controllerOrNull()?.volume = 1f }
+        fadeFactor = 1f
+        applyVolume()
+        NatureSounds.setFadeFactor(1f)
     }
 
     private fun startSleep(s: Sleep) {
         sleepJob?.cancel()
-        runCatching { controllerOrNull()?.volume = 1f }
+        fadeFactor = 1f
+        applyVolume()
+        NatureSounds.setFadeFactor(1f)
         sleep.value = s
         sleepJob = sleepScope.launch {
             if (s.endsAtMs != null) {
                 while (true) {
                     val left = s.endsAtMs - System.currentTimeMillis()
                     if (left <= 0) break
-                    if (left <= FADE_MS) runCatching { controllerOrNull()?.volume = (left.toFloat() / FADE_MS).coerceIn(0f, 1f) }
+                    if (left <= FADE_MS) {
+                        // Murotal dan suara alam mengecil bersama, lalu berhenti.
+                        fadeFactor = (left.toFloat() / FADE_MS).coerceIn(0f, 1f)
+                        applyVolume()
+                        NatureSounds.setFadeFactor(fadeFactor)
+                    }
                     delay(if (left <= FADE_MS) 150 else minOf(left - FADE_MS, 1_000))
                 }
             } else {
@@ -231,7 +262,10 @@ object QuranAudio {
                     done
                 }
             }
-            runCatching { controllerOrNull()?.pause(); controllerOrNull()?.volume = 1f }
+            runCatching { controllerOrNull()?.pause() }
+            NatureSounds.pauseForSleep()
+            fadeFactor = 1f
+            applyVolume()
             sleep.value = null
         }
     }

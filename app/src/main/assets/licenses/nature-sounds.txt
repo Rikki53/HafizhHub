@@ -1,0 +1,43 @@
+Suara alam Hafizh Hub (assets/nature/*.mp3)
+===========================================
+
+Semua suara berlisensi CC0 1.0 Universal (domain publik,
+https://creativecommons.org/publicdomain/zero/1.0/), diverifikasi dari halaman
+sumbernya di Freesound pada 27 Desember 2026. Berkas yang dibundel adalah pratinjau
+Freesound yang dipotong, disambung melingkar (crossfade) agar bisa berputar terus,
+diseragamkan volumenya (loudnorm), dan dikompres menjadi MP3 80 kbps. Atribusi tidak
+diwajibkan CC0, tetapi dicantumkan di sini sebagai terima kasih.
+
+1. rain.mp3 — Hujan
+   "Soft Rain Ambience" oleh visionear
+   https://freesound.org/people/visionear/sounds/573335/ — CC0
+
+2. forest.mp3 — Hutan & burung
+   "Bird ambience. Coniferous forest dawn chorus." oleh SamsterBirdies
+   https://freesound.org/people/SamsterBirdies/sounds/745273/ — CC0
+   (Usulan awal lextrack/272417 sudah dihapus di Freesound, diganti berkas ini.)
+
+3. waves.mp3 — Ombak laut
+   "Zen Ocean Waves, Ocean Waves Ambience" oleh INNORECORDS
+   https://freesound.org/people/INNORECORDS/sounds/456899/ — CC0
+
+4. thunder.mp3 — Petir & badai
+   "Rainstorm and Thunder" oleh Durkhelek
+   https://freesound.org/people/Durkhelek/sounds/275346/ — CC0
+
+5. fire.mp3 — Api perapian
+   "fire crackles" oleh florianreichelt
+   https://freesound.org/people/florianreichelt/sounds/563766/ — CC0
+   (Usulan awal mlsulli/234856 hanya 15 detik dan sangat pelan, diganti berkas ini.)
+
+6. river.mp3 — Sungai
+   "River" oleh Antonio_Lai
+   https://freesound.org/people/Antonio_Lai/sounds/517419/ — CC0
+
+7. wind.mp3 — Angin
+   "Looping Gentle Wind Ambience on an Open Desert Plain" oleh dhallcomposer
+   https://freesound.org/people/dhallcomposer/sounds/697217/ — CC0
+
+8. night.mp3 — Malam (jangkrik)
+   "cricket" oleh FunkApache
+   https://freesound.org/people/FunkApache/sounds/393389/ — CC0
