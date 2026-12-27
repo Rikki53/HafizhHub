@@ -1,3 +1,28 @@
+# Hafizh Hub
+
+Aplikasi Al-Quran bahasa Indonesia untuk ibu-ibu: mushaf, murotal banyak qari, suara alam, kisah nabi, dan mode sederhana. Gratis, tanpa iklan, tanpa akun.
+
+Fork dari [Emran](https://github.com/SammyNashed/Emran) oleh SammyNashed, lisensi GPL-3.0 dipertahankan. Kredit penuh untuk Emran.
+
+## Rencana
+
+1. Fork Emran (selesai)
+2. Rebrand Hafizh Hub (tahap ini)
+3. Bahasa Indonesia: antarmuka, terjemahan ayat, tafsir ringkas
+4. MP3Quran: 246 qari, unduh offline
+5. Fitur Quranify: suara alam CC0, volume terpisah, mode tidur, timer
+6. Kisah nabi bahasa Indonesia: teks dan audio
+7. Mode sederhana ibu-ibu: huruf besar, tombol besar, menu sedikit
+8. Cari ayat bahasa Indonesia, terakhir baca, favorit
+9. Bagikan ayat jadi gambar dan video latar alam
+10. Uji di HP, perbaiki, rilis APK
+
+## Aturan animasi
+
+Animasi wajib ada dan satu tema dengan Emran, tidak melenceng. Semua fitur baru memakai bahasa animasi Emran yang sama: transisi slide+fade NavEase 300-320ms, CameraEase, spring glassEntrance, dialog spring, tween 120-500ms.
+
+---
+
 <p align="center">
   🌐 <strong>English</strong> · <a href="README.ar.md">العربية</a>
 </p>

@@ -164,7 +164,7 @@
         <receiver
             android:name=".glance.PrayerRowWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Prayer Row">
+            android:label="Hafizh Hub · Prayer Row">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -176,7 +176,7 @@
         <receiver
             android:name=".glance.MonthCalligraphyWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Month · Arabic">
+            android:label="Hafizh Hub · Month · Arabic">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -188,7 +188,7 @@
         <receiver
             android:name=".glance.MonthElegantWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Month · Elegant">
+            android:label="Hafizh Hub · Month · Elegant">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -200,7 +200,7 @@
         <receiver
             android:name=".glance.DateCompactWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Date">
+            android:label="Hafizh Hub · Date">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -212,7 +212,7 @@
         <receiver
             android:name=".glance.DateBannerWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Date Banner">
+            android:label="Hafizh Hub · Date Banner">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -224,7 +224,7 @@
         <receiver
             android:name=".glance.DualBannerWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Hijri + Gregorian">
+            android:label="Hafizh Hub · Hijri + Gregorian">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -236,7 +236,7 @@
         <receiver
             android:name=".glance.DateClockWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Date + Clock">
+            android:label="Hafizh Hub · Date + Clock">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -248,7 +248,7 @@
         <receiver
             android:name=".glance.CalendarWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Calendar">
+            android:label="Hafizh Hub · Calendar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -260,7 +260,7 @@
         <receiver
             android:name=".glance.YearDotsWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Year Dots">
+            android:label="Hafizh Hub · Year Dots">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -272,7 +272,7 @@
         <receiver
             android:name=".glance.ClockArabicWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Clock · Arabic">
+            android:label="Hafizh Hub · Clock · Arabic">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -284,7 +284,7 @@
         <receiver
             android:name=".glance.DayArabicWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Day · Arabic">
+            android:label="Hafizh Hub · Day · Arabic">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -296,7 +296,7 @@
         <receiver
             android:name=".glance.DayEnglishWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Day · English">
+            android:label="Hafizh Hub · Day · English">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -308,7 +308,7 @@
         <receiver
             android:name=".glance.PrayerProgressWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Prayer Progress">
+            android:label="Hafizh Hub · Prayer Progress">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -320,7 +320,7 @@
         <receiver
             android:name=".glance.PrayerTableWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Prayer Table">
+            android:label="Hafizh Hub · Prayer Table">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -332,7 +332,7 @@
         <receiver
             android:name=".glance.NextPrayerWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Next Prayer">
+            android:label="Hafizh Hub · Next Prayer">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -344,7 +344,7 @@
         <receiver
             android:name=".glance.HijriDateWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Hijri Date">
+            android:label="Hafizh Hub · Hijri Date">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -356,7 +356,7 @@
         <receiver
             android:name=".glance.HijriMonthWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Hijri Month">
+            android:label="Hafizh Hub · Hijri Month">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -368,7 +368,7 @@
         <receiver
             android:name=".glance.AyahWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Ayah of the Day">
+            android:label="Hafizh Hub · Ayah of the Day">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -380,7 +380,7 @@
         <receiver
             android:name=".glance.ClockWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Clock">
+            android:label="Hafizh Hub · Clock">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -392,7 +392,7 @@
         <receiver
             android:name=".glance.OccasionWidgetReceiver"
             android:exported="true"
-            android:label="Emran · Next Occasion">
+            android:label="Hafizh Hub · Next Occasion">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
