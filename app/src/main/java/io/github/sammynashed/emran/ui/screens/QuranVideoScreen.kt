@@ -865,8 +865,9 @@ private fun ClipTile(
                 .border(BorderStroke(if (selected) 2.5.dp else 1.dp, sky.ink.copy(alpha = if (selected) 0.95f else 0.18f)), shape)
                 .clickable(onClick = onClick),
         ) {
-            if (thumb != null) {
-                Image(thumb.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            val shownThumb = thumb
+            if (shownThumb != null) {
+                Image(shownThumb.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {
                 Box(
                     Modifier.fillMaxSize().background(
