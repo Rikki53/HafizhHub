@@ -1,7 +1,5 @@
 package io.github.sammynashed.emran.ui.screens
 
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.CubicBezierEasing
@@ -122,9 +120,8 @@ private val KisahNavEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
  * dibaca ibu-ibu. Di atas ada kartu "Populer hari ini" (berganti tiap hari) dengan
  * sampul yang digambar sendiri — gradasi dan ornamen, tanpa wajah nabi dan tanpa
  * gambar dari aplikasi lain — lalu grid Para Nabi bersampul mini berbeda warna.
- * Detailnya punya tombol "Dengarkan" yang membacakan kisah dengan suara bahasa
- * Indonesia HP sendiri (Android TextToSpeech, id-ID). Tanpa akun, tanpa internet:
- * teksnya sudah ada di dalam aplikasi.
+ * Detailnya teks saja, tanpa suara AI/TTS (keputusan Riki 28 Des 2026).
+ * Tanpa akun, tanpa internet: teksnya sudah ada di dalam aplikasi.
  */
 @Composable
 fun KisahNabiScreen(onBack: () -> Unit) {
@@ -470,60 +467,6 @@ private fun KisahNabiDetail(nabi: KisahNabi, onBack: () -> Unit) {
     val context = LocalContext.current
     val sky = LocalSky.current
 
-    // The phone's own voice, in Indonesian. If the phone has no Indonesian voice installed,
-    // say so plainly instead of reading Indonesian words with a foreign accent.
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    var ttsReady by remember { mutableStateOf(false) }
-    var ttsNoIndonesian by remember { mutableStateOf(false) }
-    var speaking by remember { mutableStateOf(false) }
-
-    DisposableEffect(nabi.id) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context.applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                val result = engine?.setLanguage(Locale("id", "ID"))
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    ttsNoIndonesian = true
-                } else {
-                    engine?.setSpeechRate(0.92f)
-                    engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) { speaking = true }
-                        override fun onDone(utteranceId: String?) {
-                            if (utteranceId == "kisah-terakhir") speaking = false
-                        }
-                        @Deprecated("Deprecated in Java")
-                        override fun onError(utteranceId: String?) { speaking = false }
-                        override fun onError(utteranceId: String?, errorCode: Int) { speaking = false }
-                    })
-                    ttsReady = true
-                }
-            } else {
-                ttsNoIndonesian = true
-            }
-        }
-        tts = engine
-        onDispose {
-            engine?.stop()
-            engine?.shutdown()
-            speaking = false
-        }
-    }
-
-    fun dengarkan() {
-        val engine = tts ?: return
-        speaking = true
-        val bagian = listOf(nabi.nama + ". " + nabi.judul + ".") + nabi.paragraf +
-            listOf("Hikmahnya: " + nabi.hikmah)
-        bagian.forEachIndexed { i, teks ->
-            engine.speak(
-                teks,
-                if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
-                null,
-                if (i == bagian.lastIndex) "kisah-terakhir" else "kisah-$i",
-            )
-        }
-    }
-
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = nabi.nama,
@@ -538,39 +481,6 @@ private fun KisahNabiDetail(nabi: KisahNabi, onBack: () -> Unit) {
                 .padding(horizontal = Space.screen)
                 .padding(bottom = 120.dp),
         ) {
-            // Listen / stop: big, clear buttons for older readers.
-            if (ttsNoIndonesian) {
-                GlassPanel(Modifier.fillMaxWidth(), cornerRadius = Radius.row) {
-                    Text(
-                        "Suara bahasa Indonesia belum ada di HP ini, jadi kisah belum bisa dibacakan. " +
-                            "Bisa diaktifkan di Pengaturan HP, bagian Bahasa dan masukan, lalu keluaran teks ke ucapan.",
-                        color = sky.ink,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                    )
-                }
-                Spacer(Modifier.height(Space.lg))
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlassButton(
-                        label = if (speaking) "Sedang dibacakan…" else "Dengarkan",
-                        onClick = { if (ttsReady && !speaking) dengarkan() },
-                        filled = true,
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                    )
-                    if (speaking) {
-                        GlassButton(
-                            label = "Berhenti",
-                            onClick = { tts?.stop(); speaking = false },
-                            filled = false,
-                            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(Space.lg))
-            }
-
             nabi.paragraf.forEachIndexed { i, teks ->
                 Text(
                     teks,

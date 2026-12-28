@@ -318,7 +318,7 @@ fun PlaylistDetailScreen(
     val (top, bottom) = coverColors(playlist.id, sky)
     LazyColumn(
         modifier.fillMaxSize().navigationBarsPadding(),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = 132.dp),
     ) {
         item {
             // Sampul gradasi dengan tombol kembali kaca di atasnya.

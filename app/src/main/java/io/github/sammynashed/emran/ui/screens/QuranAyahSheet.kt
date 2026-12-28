@@ -129,10 +129,23 @@ fun AyahMeaningSheet(
                             fontFamily = if (ar) SurahNameFontFamily else null,
                         )
                         Text(
-                            if (ar) "الآية $ayah" else "Ayah $surah:$ayah",
+                            if (ar) "الآية $ayah" else if (lang == "id") "Ayat $surah:$ayah" else "Ayah $surah:$ayah",
                             color = ink.copy(alpha = 0.6f), fontSize = 13.sp,
                         )
                     }
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(ink.copy(alpha = 0.07f))
+                            .clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleBookmark() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (bookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
+                            when { ar -> "علامة"; lang == "id" -> "Penanda ayat"; else -> "Bookmark ayah" },
+                            tint = if (bookmarked) theme.ornament else ink.copy(alpha = 0.75f),
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
                     Box(
                         Modifier.size(40.dp).clip(CircleShape).background(ink.copy(alpha = 0.07f))
                             .clickable(onClick = onDismiss),
@@ -202,11 +215,11 @@ fun AyahMeaningSheet(
                     ) {
                         Icon(androidx.compose.material.icons.Icons.Outlined.Movie, null, tint = ink.copy(alpha = 0.85f), modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(if (ar) "اصنع فيديو من هذه الآية" else "Make a video from this ayah", color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(if (ar) "اصنع فيديو من هذه الآية" else if (lang == "id") "Buat video dari ayat ini" else "Make a video from this ayah", color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     }
                 }
 
-                // Bookmarking lives on the top-bar bookmark (tap it, then the ayah), so the meaning stays just that.
+                // Penanda ayat ada di dekat X, sama seperti penanda mushaf.
             }
         }
     }

@@ -100,7 +100,7 @@ private fun aboutLang(ar: Boolean): String =
 
 /** Versi yang ditampilkan ke pengguna: build beta tidak memakai nomor warisan Emran. */
 private fun shownVersion(lang: String): String =
-    if (BuildConfig.DEBUG) tr(lang, "beta", "beta", "تجريبي") else "v${BuildConfig.VERSION_NAME}"
+    if (BuildConfig.VERSION_NAME.startsWith("beta.")) BuildConfig.VERSION_NAME else "v${BuildConfig.VERSION_NAME}"
 
 private fun tr(lang: String, id: String, en: String, ar: String): String = when (lang) {
     "ar" -> ar

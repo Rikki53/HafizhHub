@@ -1416,7 +1416,6 @@ fun QuranScreen(
                                         startAyah = visibleVerses.firstOrNull { it.chapterId == state.chapter.id }?.id ?: 1,
                                         theme = currentTheme,
                                         lang = lang,
-                                        onChangeReciter = onOpenReciters,
                                     )
                                 }
 

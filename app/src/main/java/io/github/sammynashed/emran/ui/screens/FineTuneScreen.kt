@@ -117,7 +117,7 @@ fun FineTuneScreen(
         else -> id
     }
     // Build beta tidak menampilkan nomor versi warisan Emran sebagai identitasnya.
-    val shownVersion = if (BuildConfig.DEBUG) tr("beta", "beta", "تجريبي") else "v${BuildConfig.VERSION_NAME}"
+    val shownVersion = if (BuildConfig.VERSION_NAME.startsWith("beta.")) BuildConfig.VERSION_NAME else "v${BuildConfig.VERSION_NAME}"
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
 
@@ -503,7 +503,7 @@ fun FineTuneScreen(
                 else -> SettingsSubPage(
                     title = tr("Bantuan & tentang", "Help & about", "المساعدة وحول"),
                     subtitle = tr(
-                        "Hubungi kami, perbarui aplikasi, dan kenali Hafizh Hub",
+                        "Hubungi kami dan kenali Hafizh Hub",
                         "Reach us, update the app, and meet Hafizh Hub",
                         "راسلنا، حدّث التطبيق، وتعرّف على Hafizh Hub",
                     ),
@@ -522,18 +522,6 @@ fun FineTuneScreen(
                                 icon = Icons.Outlined.Lightbulb, minHeight = 50.dp,
                                 title = tr("Usulkan fitur", "Suggest a feature", "اقترح ميزة"),
                                 onClick = { waMessage(tr("Assalamu'alaikum, saya ingin mengusulkan fitur untuk Hafizh Hub: ", "Assalamu Alaikum, I would like to suggest a feature for Hafizh Hub: ", "السلام عليكم، أود اقتراح ميزة لتطبيق Hafizh Hub: ")) },
-                            )
-                            GlassDivider()
-                        }
-                        // Beta/debug dan build self-update memeriksa rilis GitHub Hafizh Hub
-                        // (termasuk pre-release beta, bukan rilis resmi). Rilis F-Droid
-                        // diperbarui F-Droid sendiri, jadi baris ini tidak tampil di sana.
-                        if (BuildConfig.SELF_UPDATE || BuildConfig.DEBUG) {
-                            SettingsRow(
-                                icon = Icons.Outlined.SystemUpdate, minHeight = 50.dp,
-                                title = tr("Pembaruan aplikasi", "App update", "تحديث التطبيق"),
-                                value = if (updateChecking) tr("Memeriksa…", "Checking…", "تحقق…") else updateValue,
-                                onClick = { showUpdateChoice = true },
                             )
                             GlassDivider()
                         }

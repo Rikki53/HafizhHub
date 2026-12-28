@@ -29,6 +29,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +53,9 @@ import io.github.sammynashed.emran.data.audio.Reciters
 import kotlinx.coroutines.launch
 
 /**
- * Listening, in the reader's tool panel: one big button that does the next sensible thing
- * (download this surah, showing its size first, or play it from the page you are on), and while it
- * plays, the usual previous / pause / next / stop. The voice is the one chosen on the Reciters page.
+ * Listen mushaf asli Emran: dengarkan sambil membaca, per ayat, dari panel
+ * mushaf. Suaranya qari bawaan per-ayat Emran dan dipilih di tempat ini juga;
+ * tidak masuk halaman Qari (Qari untuk mendengarkan saja di pemutar).
  */
 @Composable
 fun QuranListenRow(
@@ -60,14 +67,21 @@ fun QuranListenRow(
     startAyah: Int,
     theme: QuranThemeMode,
     lang: String,
-    onChangeReciter: () -> Unit,
 ) {
     val ar = lang == "ar"
     val id = lang == "id"
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val changes by AudioStore.changes.collectAsState()
-    val reciter = remember(changes) { Reciters.chosen(context) }
+    var voiceTick by remember { mutableStateOf(0) }
+    var choosingVoice by remember { mutableStateOf(false) }
+    val reciter = remember(changes, voiceTick) {
+        val saved = context.getSharedPreferences("emran_settings", android.content.Context.MODE_PRIVATE)
+            .getString("listen_reciter", null)
+        Reciters.ALL.firstOrNull { it.id == saved && !it.wholeSurah }
+            ?: Reciters.chosen(context).takeIf { !it.wholeSurah }
+            ?: Reciters.ALL.first()
+    }
     val installed = remember(changes, reciter, surah) { AudioStore.isInstalled(context, reciter.id, surah) }
     val progressFlow = remember(reciter) { AudioDownloadWorker.progress(context, reciter) }
     val progress by progressFlow.collectAsState(initial = null)
@@ -83,8 +97,40 @@ fun QuranListenRow(
                 color = ink.copy(alpha = 0.85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f), maxLines = 1,
             )
-            TextButton(onClick = onChangeReciter) {
-                Text(when { ar -> "تغيير القارئ"; id -> "Ganti qari"; else -> "Change voice" }, color = ink.copy(alpha = 0.75f), fontSize = 13.sp)
+            TextButton(onClick = { choosingVoice = !choosingVoice }) {
+                Text(when { ar -> "تغيير القارئ"; id -> "Ganti suara"; else -> "Change voice" }, color = ink.copy(alpha = 0.75f), fontSize = 13.sp)
+            }
+        }
+
+        if (choosingVoice) {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 240.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Reciters.ALL.filter { !it.wholeSurah }.forEach { voice ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable {
+                                context.getSharedPreferences(
+                                    "emran_settings", android.content.Context.MODE_PRIVATE,
+                                ).edit().putString("listen_reciter", voice.id).apply()
+                                choosingVoice = false
+                                voiceTick++
+                            }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            if (ar) voice.ar else voice.en,
+                            color = ink, fontSize = 15.sp,
+                            fontWeight = if (voice.id == reciter.id) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f), maxLines = 1,
+                        )
+                        if (voice.id == reciter.id) {
+                            Icon(Icons.Filled.Check, null, tint = ink, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
             }
         }
 
@@ -166,31 +212,6 @@ fun QuranListenRow(
             }
             else -> {
                 val mb = (AudioStore.surahBytes(reciter, surahWords) / 1_000_000.0).let { if (it < 1) 1 else Math.round(it).toInt() }
-                if (reciter.wholeSurah) {
-                    // Qari katalog MP3Quran: dengar langsung tanpa menunggu unduhan,
-                    // atau unduh surah ini untuk didengar tanpa internet.
-                    Button(
-                        onClick = { scope.launch { runCatching { QuranAudio.play(context, reciter, surah, surahName) } } },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = theme.backgroundColor),
-                    ) {
-                        Icon(Icons.Filled.PlayArrow, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            when { ar -> "استمع الآن (بثّ)"; id -> "Dengarkan sekarang (streaming)"; else -> "Listen now (streaming)" },
-                            fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                    Text(
-                        when {
-                            ar -> "البثّ يستخدم الإنترنت. نزّل السورة لتسمعها بلا إنترنت."
-                            id -> "Streaming memakai internet. Unduh surahnya agar bisa didengar tanpa internet."
-                            else -> "Streaming uses the internet. Download the surah to listen offline."
-                        },
-                        color = ink.copy(alpha = 0.75f), fontSize = 12.5.sp, lineHeight = 17.sp,
-                    )
-                }
                 Button(
                     onClick = { AudioDownloadWorker.enqueue(context, reciter, listOf(surah)) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),

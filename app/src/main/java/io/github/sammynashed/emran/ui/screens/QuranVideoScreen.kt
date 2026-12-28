@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -657,7 +658,7 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                             .heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 9.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(c.name(ar), color = if (on) Color(0xFF14161F) else sky.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(c.name(lang), color = if (on) Color(0xFF14161F) else sky.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -673,7 +674,11 @@ fun QuranVideoScreen(lang: String, startSurah: Int?, startAyah: Int?, onBack: ()
                             c.downloadable -> if (lang == "id") "Ketuk untuk unduh" else "Tap to download"
                             else -> if (lang == "id") "Paket latar" else "Background pack"
                         }
-                        ClipTile(c, customClip == null && c.id == clip.id, ar, Modifier.weight(1f), status = status, lang = lang) {
+                        ClipTile(
+                            c, customClip == null && c.id == clip.id, ar, Modifier.weight(1f),
+                            status = status, lang = lang,
+                            progress = if (downloadingId == c.id) downloadProgress else null,
+                        ) {
                             if (!busy) {
                                 chooseClip(c)
                                 if (c.isReady(context) || c.downloadable) showBackground = false
@@ -844,6 +849,7 @@ private fun ClipTile(
     modifier: Modifier,
     status: String? = null,
     lang: String = "en",
+    progress: Float? = null,
     onClick: () -> Unit,
 ) {
     val sky = LocalSky.current
@@ -859,7 +865,40 @@ private fun ClipTile(
                 .border(BorderStroke(if (selected) 2.5.dp else 1.dp, sky.ink.copy(alpha = if (selected) 0.95f else 0.18f)), shape)
                 .clickable(onClick = onClick),
         ) {
-            thumb?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            if (thumb != null) {
+                Image(thumb.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(sky.accent.copy(alpha = 0.28f), sky.ground.copy(alpha = 0.72f)),
+                        ),
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.PlayArrow, null,
+                        tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(34.dp),
+                    )
+                }
+            }
+            if (progress != null) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.42f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                            .background(Color.White.copy(alpha = 0.24f)),
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)).background(sky.accent),
+                        )
+                    }
+                }
+            }
             if (selected) Icon(
                 Icons.Default.CheckCircle, null, tint = Color.White,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp),

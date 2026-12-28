@@ -21,11 +21,11 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "io.github.sammynashed.emran"
+    applicationId = "com.hafizhub"
     minSdk = 24
     targetSdk = 36
-    versionCode = 20
-    versionName = "2.4.0"
+    versionCode = 21
+    versionName = "beta.2.4.1"
     buildConfigField("boolean", "BRIDGE", bridge.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

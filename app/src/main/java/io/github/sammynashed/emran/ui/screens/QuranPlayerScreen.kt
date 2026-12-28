@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -358,16 +359,22 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     // Video latar sesuai suara terpilih; unduh saat dipilih, Canvas menanti.
     val clip = clipForNature(natureSelected?.id)
     var videoTick by remember { mutableIntStateOf(0) }
+    var videoDownloadId by remember { mutableStateOf<String?>(null) }
+    var videoDownloadProgress by remember { mutableStateOf(0f) }
     val clipReady = remember(clip.id, videoTick) { clip.isReady(context) }
     LaunchedEffect(clip.id) {
         if (!clip.isReady(context)) {
             // Diunduh saat dipilih; sekali coba ulang bila jaringan tersendat,
             // selama itu latar Canvas yang tampil (tanpa teks teknis).
-            var ok = VideoBackgrounds.download(context, clip) { }
+            videoDownloadId = clip.id
+            videoDownloadProgress = 0f
+            var ok = VideoBackgrounds.download(context, clip) { videoDownloadProgress = it }
             if (!ok) {
                 delay(4000)
-                ok = VideoBackgrounds.download(context, clip) { }
+                videoDownloadProgress = 0f
+                ok = VideoBackgrounds.download(context, clip) { videoDownloadProgress = it }
             }
+            videoDownloadId = null
             videoTick++
         }
     }
@@ -494,7 +501,7 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 enter = fadeIn(tween(320)) + slideInVertically(tween(320)) { -it / 3 },
                 exit = fadeOut(tween(260)) + slideOutVertically(tween(260)) { -it / 3 },
             ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().offset(y = (-14).dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.clip(RoundedCornerShape(999.dp))
                         .background(Color.White.copy(alpha = 0.18f))
@@ -832,6 +839,8 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (showNature) {
             NatureSheet(
                 videoTick = videoTick,
+                downloadingClipId = videoDownloadId,
+                downloadProgress = videoDownloadProgress,
                 galleryActive = galleryBg != null,
                 onGallery = { uri, isVideo ->
                     galleryBg = uri; galleryIsVideo = isVideo
@@ -1318,7 +1327,7 @@ private fun SheetHeader(title: String, onClose: () -> Unit) {
  * Memilih langsung mengganti suara + video latar; sinkron play/pause tetap.
  */
 @Composable
-private fun NatureSheet(videoTick: Int, galleryActive: Boolean, onGallery: (String, Boolean) -> Unit, onClearGallery: () -> Unit, onDismiss: () -> Unit) {
+private fun NatureSheet(videoTick: Int, downloadingClipId: String?, downloadProgress: Float, galleryActive: Boolean, onGallery: (String, Boolean) -> Unit, onClearGallery: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val pal = playerPalette()
@@ -1493,12 +1502,37 @@ private fun NatureSheet(videoTick: Int, galleryActive: Boolean, onGallery: (Stri
                                 Modifier.fillMaxWidth().height(36.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    sound?.nameId ?: "Tidak ada", color = pal.ink, fontSize = 13.sp,
-                                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                                    fontFamily = ReadexFontFamily,
-                                    textAlign = TextAlign.Center, lineHeight = 16.sp, maxLines = 2,
-                                )
+                                val downloading = downloadingClipId != null &&
+                                    clipForNature(sound?.id).id == downloadingClipId
+                                if (downloading) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            "Mengunduh ${(downloadProgress * 100).toInt()}%",
+                                            color = pal.ink, fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = ReadexFontFamily, maxLines = 1,
+                                        )
+                                        Spacer(Modifier.height(5.dp))
+                                        Box(
+                                            Modifier.fillMaxWidth(0.82f).height(5.dp)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(Color.White.copy(alpha = 0.18f)),
+                                        ) {
+                                            Box(
+                                                Modifier.fillMaxWidth(downloadProgress.coerceIn(0f, 1f))
+                                                    .height(5.dp).clip(RoundedCornerShape(3.dp))
+                                                    .background(pal.accent),
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        sound?.nameId ?: "Tidak ada", color = pal.ink, fontSize = 13.sp,
+                                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                                        fontFamily = ReadexFontFamily,
+                                        textAlign = TextAlign.Center, lineHeight = 16.sp, maxLines = 2,
+                                    )
+                                }
                             }
                         }
                     }

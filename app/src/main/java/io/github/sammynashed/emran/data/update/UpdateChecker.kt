@@ -156,7 +156,11 @@ object UpdateChecker {
                     .filter { !it.optBoolean("draft", false) }
                     .mapNotNull { release ->
                         val tag = release.optString("tag_name").trim()
-                        if (tag.isBlank()) return@mapNotNull null
+                        // Hanya tag versi resmi/beta: beta.x.y.z atau v x.y.z.
+                        // Tag debug lama (hafizhhub-debug-20261228-r6) bukan versi.
+                        val versionTag = tag.lowercase().startsWith("beta.") ||
+                            Regex("^v?\\d+\\.\\d+\\.\\d+.*").matches(tag)
+                        if (!versionTag) return@mapNotNull null
                         val publishedAt = release.optString("published_at").ifBlank { null }
                         Candidate(
                             tag = tag,
@@ -207,26 +211,9 @@ object UpdateChecker {
             }
         }
 
-    /**
-     * Lebih baru dari yang terpasang? Utamanya perbandingan tag vs
-     * [BuildConfig.VERSION_NAME]. Dua pengecualian jujur untuk build beta/debug
-     * yang versionName-nya tidak selalu naik:
-     *  - tag yang sama persis dengan yang terakhir diunduh dari sini bukan update;
-     *  - rilis pre-release berversi sama tetapi diterbitkan setelah aplikasi ini
-     *    terakhir diperbarui di HP dianggap build baru (setelah dipasang,
-     *    lastUpdateTime melewati waktu terbitnya, jadi tidak berputar selamanya).
-     */
-    private fun isNewer(context: Context, candidate: Candidate): Boolean {
-        val downloadedTag = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_DOWNLOADED_TAG, null)
-        val cmp = compareVersions(candidate.tag, BuildConfig.VERSION_NAME)
-        if (cmp > 0) return candidate.tag != downloadedTag || candidate.publishedMs > lastUpdateMs(context)
-        if (cmp < 0) return false
-        if (candidate.tag == downloadedTag) return false
-        if (!candidate.prerelease && !isDebugLike(candidate.tag)) return false
-        val updated = lastUpdateMs(context)
-        return updated > 0L && candidate.publishedMs > updated + 5 * 60_000L
-    }
+    /** Lebih baru hanya bila nomor versinya di atas yang terpasang. Versi sama bukan pembaruan. */
+    private fun isNewer(context: Context, candidate: Candidate): Boolean =
+        compareVersions(candidate.tag, BuildConfig.VERSION_NAME) > 0
 
     /** Waktu terbit GitHub ("2026-12-28T01:02:03Z") ke epoch ms, tanpa java.time (minSdk 24). */
     private fun parseIsoMs(value: String): Long = try {
@@ -292,7 +279,7 @@ object UpdateChecker {
 
     // ---- Perbandingan versi tag vs BuildConfig ---------------------------------
 
-    private class ParsedVersion(val core: List<Long>, val suffix: List<Any>)
+    private class ParsedVersion(val core: List<Long>, val suffix: List<Any>, val betaPrefix: Boolean = false)
 
     /**
      * "v2.4.0-beta.2" -> inti [2,4,0], akhiran [beta, 2]. Tag seperti "debug-19"
@@ -309,7 +296,7 @@ object UpdateChecker {
             .split('.', '-', '_', '+')
             .filter { it.isNotBlank() }
             .map { token -> token.toLongOrNull() ?: token.lowercase() }
-        return ParsedVersion(core, suffix)
+        return ParsedVersion(core, suffix, trimmed.lowercase().startsWith("beta."))
     }
 
     /**
@@ -326,6 +313,7 @@ object UpdateChecker {
             val y = pb.core.getOrElse(i) { 0L }
             if (x != y) return x.compareTo(y)
         }
+        if (pa.betaPrefix != pb.betaPrefix) return if (pa.betaPrefix) -1 else 1
         if (pa.suffix.isEmpty() && pb.suffix.isEmpty()) return 0
         if (pa.suffix.isEmpty()) return 1
         if (pb.suffix.isEmpty()) return -1

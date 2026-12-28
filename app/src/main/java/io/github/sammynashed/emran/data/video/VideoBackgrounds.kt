@@ -57,16 +57,17 @@ object VideoBackgrounds {
         fun isReady(context: Context): Boolean = file(context).let { it.exists() && it.length() > 0 }
     }
 
-    class Category(val id: String, val ar: String, val en: String) {
+    class Category(val id: String, val ar: String, val en: String, val idName: String = en) {
         fun name(ar: Boolean) = if (ar) this.ar else en
+        fun name(lang: String) = when (lang) { "ar" -> ar; "id" -> idName; else -> en }
     }
 
     val CATEGORIES = listOf(
-        Category("all", "الكل", "All"),
-        Category("alam", "طبيعة", "Nature"),
-        Category("sun", "شروق وغروب", "Sunrise & sunset"),
-        Category("water", "ماء وشلالات", "Water"),
-        Category("sky", "سماء وغيوم", "Sky & clouds"),
+        Category("all", "الكل", "All", "Semua"),
+        Category("alam", "طبيعة", "Nature", "Alam"),
+        Category("sun", "شروق وغروب", "Sunrise & sunset", "Terbit & terbenam"),
+        Category("water", "ماء وشلالات", "Water", "Air & air terjun"),
+        Category("sky", "سماء وغيوم", "Sky & clouds", "Langit & awan"),
     )
 
     /**
@@ -124,12 +125,12 @@ object VideoBackgrounds {
     )
 
     val ALL = NATURE + listOf(
-        Clip("desert-sunset", "غروب الصحراء", "Desert sunset", "sun"),
-        Clip("cloud-sea-sunrise", "شروق فوق الغيوم", "Sunrise over the clouds", "sun"),
-        Clip("misty-lake", "بحيرة الضباب", "Misty lake", "water"),
-        Clip("jungle-waterfall", "شلال الغابة", "Forest waterfall", "water"),
-        Clip("beach-waves", "موج الشاطئ", "Beach waves", "water"),
-        Clip("drifting-clouds", "غيوم عابرة", "Drifting clouds", "sky"),
+        Clip("desert-sunset", "غروب الصحراء", "Senja gurun", "sun"),
+        Clip("cloud-sea-sunrise", "شروق فوق الغيوم", "Terbit di atas awan", "sun"),
+        Clip("misty-lake", "بحيرة الضباب", "Danau berkabut", "water"),
+        Clip("jungle-waterfall", "شلال الغابة", "Air terjun hutan", "water"),
+        Clip("beach-waves", "موج الشاطئ", "Ombak pantai", "water"),
+        Clip("drifting-clouds", "غيوم عابرة", "Awan berarak", "sky"),
     )
 
     /**
@@ -183,6 +184,33 @@ object VideoBackgrounds {
         }.getOrNull()
         val f = File(context.cacheDir, "video_bg_thumbs/${clip.id}-${clip.file(context).name.hashCode().toUInt().toString(16)}.jpg")
         if (f.exists()) BitmapFactory.decodeFile(f.path)?.let { return it }
+        if (!clip.isReady(context)) {
+            val poster = clip.downloadUrl?.let { url ->
+                val marker = "/transcoded/"
+                val start = url.indexOf(marker)
+                if (start < 0) null else {
+                    val rest = url.substring(start + marker.length)
+                    val file = rest.substringAfterLast('/')
+                    val original = file.substringBefore(".1080p.vp9.webm")
+                    val dir = rest.substringBeforeLast('/')
+                    "https://thumb.wikimedia.org/wikipedia/commons/thumb/$dir/960px-$original.jpg"
+                }
+            }
+            if (poster != null) runCatching {
+                val conn = java.net.URL(poster).openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 15_000; conn.readTimeout = 15_000
+                conn.setRequestProperty("User-Agent", "HafizhHub/1.0 (Android; nature background)")
+                conn.inputStream.use { input ->
+                    val full = BitmapFactory.decodeStream(input) ?: error("poster")
+                    val w = 360
+                    val small = Bitmap.createScaledBitmap(full, w, (full.height * w / full.width.coerceAtLeast(1)).coerceAtLeast(1), true)
+                    f.parentFile?.mkdirs()
+                    f.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 86, it) }
+                    return small
+                }
+            }
+            return null
+        }
         return runCatching {
             val r = MediaMetadataRetriever()
             r.setDataSource(clip.file(context).path)

@@ -143,14 +143,14 @@ import kotlinx.coroutines.launch
 private val QariNavEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 // Palet gelap patokan di atas wallpaper Sky/Valley (latar halaman tidak dicat opak).
-private val QariBg = Color(0xFF000000)
-private val QariCard = Color(0xFF161616)
-private val QariCardSoft = Color(0xFF1E1E1E)
-private val QariSearch = Color(0xFF141E3D)
+private val QariBg = Color.Transparent
+private val QariCard = Color.White.copy(alpha = 0.08f)
+private val QariCardSoft = Color.White.copy(alpha = 0.12f)
+private val QariSearch = Color.White.copy(alpha = 0.08f)
 private val QariInk = Color.White
 private val QariInkSoft = Color.White.copy(alpha = 0.62f)
-private val QariBlue = Color(0xFF5B9BFF)
-private val QariGreen = Color(0xFF17A34A)
+private val QariBlue = Color(0xFFFFD9A8)
+private val QariGreen = Color(0xFF8FD6A4)
 private val QariYellow = Color(0xFFFFD34D)
 
 /**
@@ -345,13 +345,7 @@ fun RecitersScreen(
 
     // Latar gradasi gelap di atas wallpaper host: halaman tidak pernah blank
     // hitam kosong selagi katalog/foto dimuat, teks putih selalu terbaca.
-    Box(
-        modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                listOf(Color(0xFF101A33), Color(0xFF0A0F1E), QariBg),
-            ),
-        ),
-    ) {
+    Box(modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize().statusBarsPadding()
                 .padding(horizontal = Space.screen),
@@ -366,7 +360,7 @@ fun RecitersScreen(
                 ) {
                     Text(
                         t("القرّاء", "Reciters", "Qari"),
-                        color = QariInk, fontSize = 40.sp, fontWeight = FontWeight.Bold,
+                        color = QariInk, fontSize = 30.sp, fontWeight = FontWeight.Normal,
                     )
                 }
                 // Pill pencarian, persis patokan: gelap kebiruan, membulat penuh.
@@ -389,7 +383,7 @@ fun RecitersScreen(
                         }
                         BasicTextField(
                             value = query, onValueChange = { query = it }, singleLine = true,
-                            textStyle = TextStyle(color = QariInk, fontSize = 17.sp),
+                            textStyle = TextStyle(color = QariInk, fontSize = 17.sp, fontFamily = io.github.sammynashed.emran.ui.theme.ReadexFontFamily),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(QariInk),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -471,7 +465,7 @@ subtitle = "",
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     t("قرّاء مختارون", "Chosen reciters", "Qari pilihan"),
-                                    color = QariInk, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                                    color = QariInk, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
                                     t(
@@ -508,7 +502,7 @@ subtitle = "",
                         Column(Modifier.weight(1f)) {
                             Text(
                                 t("قارئ عشوائي", "Random reciter", "Qari acak"),
-                                color = QariInk, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+                                color = QariInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                             )
                             Text(
                                 t("اكتشف قارئًا جديدًا", "Discover a new reciter", "Temukan qari baru"),
@@ -542,7 +536,7 @@ subtitle = "",
                         Spacer(Modifier.width(10.dp))
                         Text(
                             t("المفضلة لديك", "Your favourites", "Favorit Anda"),
-                            color = QariInk, fontSize = 27.sp, fontWeight = FontWeight.Bold,
+                            color = QariInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                         )
                         if (favorites.size > 6) {
@@ -580,7 +574,7 @@ subtitle = "",
                 item(key = "builtin-head") {
                     Text(
                         t("قرّاء التطبيق", "Built-in reciters", "Qari bawaan"),
-                        color = QariInk, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                        color = QariInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.glassEntrance(5).padding(top = 16.dp, bottom = 4.dp),
                     )
                     Text(
@@ -673,7 +667,7 @@ subtitle = "",
                         onWhole = { confirmWhole = it },
                         onDelete = { confirmDelete = it },
                         onOpenDetail = { detail = QariTarget.Catalog(it) },
-                        dark = true,
+                        dark = false,
                     )
                 }
             }
@@ -893,8 +887,13 @@ private fun QariDetail(
             QuranRepository(context.applicationContext).getChapters()
         }.getOrDefault(emptyList())
     }
-    fun surahName(s: Int) = chapters.firstOrNull { it.id == s }?.transliteration ?: "Surah $s"
-    fun surahArabic(s: Int) = chapters.firstOrNull { it.id == s }?.name.orEmpty()
+    val chaptersById = remember(chapters) { chapters.associateBy { it.id } }
+    fun surahName(s: Int) = chaptersById[s]?.transliteration ?: "Surah $s"
+    fun surahArabic(s: Int) = chaptersById[s]?.name.orEmpty()
+    val installedSurahs = remember(audioChanges, reciter?.id) {
+        reciter?.let { AudioStore.installedSurahs(context, it.id).toSet() }.orEmpty()
+    }
+    var menuSurah by remember(target) { mutableStateOf<Int?>(null) }
 
     /**
      * Rekaman yang bisa diputar SEKARANG untuk [surah] tanpa menunggu unduhan:
@@ -942,33 +941,7 @@ private fun QariDetail(
         }
     }
 
-    // Masuk detail: slide+fade 320ms kurva navigasi Emran (seperti NavHost),
-    // karena detail menggantikan daftar di layar yang sama, bukan rute baru.
-    val enter = remember(target) { Animatable(0f) }
-    LaunchedEffect(target) { enter.animateTo(1f, tween(320, easing = QariNavEase)) }
-
-    // Latar detail: wallpaper dinamis Sky/Valley seperti beranda (adegan Today,
-    // cahaya mengikuti waktu salat), BUKAN foto qari. Lapisan gelap tipis di
-    // bawah menjaga teks putih tetap terbaca di langit siang.
-    SkyStage(
-        target = LocalOpenSky.current,
-        modifier = modifier.fillMaxSize().graphicsLayer {
-            // Alpha tidak pernah 0: detail tidak pernah blank hitam saat masuk.
-            alpha = 0.35f + 0.65f * enter.value
-            translationX = (1f - enter.value) * 72.dp.toPx()
-        },
-        scene = ValleyScene.Today,
-    ) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.42f to QariBg.copy(alpha = 0.38f),
-                    0.72f to QariBg.copy(alpha = 0.78f),
-                    1f to QariBg.copy(alpha = 0.92f),
-                ),
-            ),
-        )
+    Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 124.dp)) {
             item(key = "hero") {
                 Column(Modifier.fillMaxWidth()) {
@@ -1016,8 +989,8 @@ private fun QariDetail(
                         Spacer(Modifier.height(18.dp))
                         Text(
                             if (ar) target.nameAr else target.nameLatin,
-                            color = QariInk, fontSize = 34.sp, lineHeight = 40.sp,
-                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                            color = QariInk, fontSize = 28.sp, lineHeight = 34.sp,
+                            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                             modifier = Modifier.glassEntrance(2).clickable { showBio = true },
                         )
                         val country = when {
@@ -1192,7 +1165,7 @@ private fun QariDetail(
                                 "${surahs.size} surah tersedia",
                             )
                         },
-                        color = QariInk, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                        color = QariInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                     )
                     if (reciter != null) {
@@ -1218,39 +1191,33 @@ private fun QariDetail(
                 }
             }
 
-            // Daftar surah dalam satu kartu gelap membulat, seperti patokan.
-            item(key = "surahs") {
-                Column(
-                    Modifier.glassEntrance(6).padding(horizontal = Space.screen)
-                        .clip(RoundedCornerShape(28.dp)).background(QariCard)
-                        .padding(vertical = 8.dp),
-                ) {
-                    if (reciter == null && target is QariTarget.Catalog && recitations == null) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(24.dp),
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            CircularProgressIndicator(color = QariInk, modifier = Modifier.size(26.dp))
-                        }
+            if (reciter == null && target is QariTarget.Catalog && recitations == null) {
+                item(key = "surahs-loading") {
+                    Row(
+                        Modifier.fillMaxWidth().padding(24.dp),
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        CircularProgressIndicator(color = QariInk, modifier = Modifier.size(26.dp))
                     }
-                    surahs.forEach { surah ->
-                        val installed = remember(audioChanges, reciter?.id, surah) {
-                            reciter?.let { AudioStore.isInstalled(context, it.id, surah) } == true
-                        }
-                        var menu by remember(surah) { mutableStateOf(false) }
+                }
+            }
+            items(surahs, key = { it }) { surah ->
+                        val installed = surah in installedSurahs
+                        val menu = menuSurah == surah
                         Row(
-                            Modifier.fillMaxWidth()
+                            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = 4.dp)
+                                .clip(RoundedCornerShape(18.dp)).background(QariCard)
                                 .clickable { play(surah) }
-                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                                .padding(horizontal = 18.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
-                                Modifier.size(62.dp).clip(RoundedCornerShape(16.dp))
+                                Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
                                     .background(QariCardSoft),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    "$surah", color = QariInk, fontSize = 21.sp,
+                                    "$surah", color = QariInk, fontSize = 18.sp, fontFamily = io.github.sammynashed.emran.ui.theme.InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }
@@ -1266,7 +1233,7 @@ private fun QariDetail(
                                             }
                                         }
                                     },
-                                    color = QariInk, fontSize = 20.sp,
+                                    color = QariInk, fontSize = 18.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
@@ -1298,24 +1265,24 @@ private fun QariDetail(
                                     Icons.Filled.MoreHoriz,
                                     t("المزيد", "More", "Lainnya"),
                                     tint = QariInk,
-                                    modifier = Modifier.size(27.dp).clickable { menu = true },
+                                    modifier = Modifier.size(27.dp).clickable { menuSurah = surah },
                                 )
-                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (menu) DropdownMenu(expanded = true, onDismissRequest = { menuSurah = null }) {
                                     DropdownMenuItem(
                                         text = { Text(t("تشغيل", "Play", "Putar")) },
-                                        onClick = { menu = false; play(surah) },
+                                        onClick = { menuSurah = null; play(surah) },
                                     )
                                     DropdownMenuItem(
                                         text = { Text(t("تنزيل", "Download", "Unduh surah ini")) },
                                         onClick = {
-                                            menu = false
+                                            menuSurah = null
                                             reciter?.let { AudioDownloadWorker.enqueue(context, it, listOf(surah)) }
                                         },
                                     )
                                     DropdownMenuItem(
                                         text = { Text(t("إضافة إلى القائمة", "Add to queue", "Tambah ke antrean")) },
                                         onClick = {
-                                            menu = false
+                                            menuSurah = null
                                             val r = reciter
                                             if (r != null) {
                                                 // Antrean juga streaming dulu, bukan unduh dulu.
@@ -1344,9 +1311,8 @@ private fun QariDetail(
                                 }
                             }
                         }
-                    }
-                }
-                // Kredit foto di bawah daftar, kecil.
+            }
+            item(key = "photo-credit") {
                 info?.creditLine?.let { credit ->
                     Text(
                         credit, color = QariInkSoft.copy(alpha = 0.7f), fontSize = 11.sp,
@@ -1396,7 +1362,7 @@ private fun QariBioSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color(0xFF141414),
+        containerColor = LocalSky.current.sheet,
         contentColor = QariInk,
     ) {
         Column(

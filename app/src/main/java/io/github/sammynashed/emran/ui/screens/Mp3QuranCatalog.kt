@@ -93,7 +93,7 @@ fun Mp3QuranCatalog(
     var errorNote by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
-    var limit by remember { mutableIntStateOf(50) }
+    var limit by remember { mutableIntStateOf(20) }
     var busyCode by remember { mutableStateOf<String?>(null) }
     var pickFor by remember { mutableStateOf<Pair<Mp3Reciter, List<Mp3Recitation>>?>(null) }
     var playing by remember { mutableStateOf<String?>(null) }
@@ -152,7 +152,7 @@ fun Mp3QuranCatalog(
         }
     }
 
-    Column(Modifier.fillMaxWidth().glassEntrance(7)) {
+    Column(Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.12f)))
         Spacer(Modifier.height(14.dp))
@@ -210,7 +210,7 @@ fun Mp3QuranCatalog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
-                            Modifier.size(44.dp)
+                            Modifier.size(52.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(ink.copy(alpha = 0.14f)),
                         )
@@ -273,8 +273,7 @@ fun Mp3QuranCatalog(
                     val isChosen = chosenMp3 != null &&
                         chosenId.startsWith("mp3quran_" + reciter.code.replace('-', '_') + "_")
                     Row(
-                        Modifier.glassEntrance(rowIndex.coerceAtMost(8))
-                            .fillMaxWidth().heightIn(min = 64.dp)
+                        Modifier.fillMaxWidth().heightIn(min = 72.dp)
                             .clickable { if (onOpenDetail != null) onOpenDetail(reciter) else pick(reciter, preview = false) }
                             .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -293,17 +292,17 @@ fun Mp3QuranCatalog(
                         }
                         Spacer(Modifier.width(8.dp))
                         Box(
-                            Modifier.size(44.dp)
+                            Modifier.size(52.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            io.github.sammynashed.emran.ui.design.QariAvatar(reciter.nameLatin, 44.dp)
+                            io.github.sammynashed.emran.ui.design.QariAvatar(reciter.nameLatin, 52.dp)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 if (ar) reciter.nameAr else reciter.nameLatin,
-                                color = ink, fontSize = 17.sp, lineHeight = 23.sp,
+                                color = ink, fontSize = 18.sp, lineHeight = 24.sp,
                                 fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium,
                             )
                         }
@@ -312,7 +311,7 @@ fun Mp3QuranCatalog(
                     Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.12f)))
                 }
                 if (shown.size > limit) {
-                    TextButton(onClick = { limit += 50 }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { limit += 20 }, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             t("عرض المزيد", "Show more", "Tampilkan lebih banyak"),
                             color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
