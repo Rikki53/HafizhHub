@@ -48,7 +48,7 @@ object VideoBackgrounds {
                 // Nama cache memuat hash URL: klip yang diganti katalognya (atau
                 // varian 480p/1080p) tidak pernah tertukar dengan unduhan lama.
                 val tag = effectiveUrl(context).hashCode().toUInt().toString(16)
-                File(context.cacheDir, "nature-bg/$id-$tag.webm")
+                File(context.cacheDir, "nature-bg/$id-$tag." + if (downloadUrl.endsWith(".mp4")) "mp4" else "webm")
             } else File(context.filesDir, "packs/video-bg/$id.mp4")
 
         fun uri(context: Context): String = android.net.Uri.fromFile(file(context)).toString()
@@ -88,7 +88,11 @@ object VideoBackgrounds {
     val NATURE = listOf(
         Clip(
             "alam-hujan", "مطر", "Hujan", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/67/20240616_Raindrops_roof_basilica_Panewniki.webm/20240616_Raindrops_roof_basilica_Panewniki.webm.1080p.vp9.webm",
+            "https://github.com/Rikki53/HafizhHub/releases/download/latar-qari-v1/hujan-9x16.mp4",
+        ),
+        Clip(
+            "alam-hujan-badai", "مطر وعاصفة", "Hujan badai", "alam",
+            "https://github.com/Rikki53/HafizhHub/releases/download/latar-qari-v1/hujan-badai-9x16.mp4",
         ),
         Clip(
             "alam-laut", "بحر", "Laut", "alam",
@@ -108,11 +112,11 @@ object VideoBackgrounds {
         ),
         Clip(
             "alam-api", "نار", "Api", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/71/Fire_%D8%A2%D8%AA%D8%B4_10.ogv/Fire_%D8%A2%D8%AA%D8%B4_10.ogv.1080p.vp9.webm",
+            "https://github.com/Rikki53/HafizhHub/releases/download/latar-qari-v1/api-9x16.mp4",
         ),
         Clip(
-            "alam-angin", "ريح", "Angin pantai", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2d/Strandsandblasen_%28Wangerooge%29_i.webm/Strandsandblasen_%28Wangerooge%29_i.webm.1080p.vp9.webm",
+            "alam-angin", "ريح", "Angin", "alam",
+            "https://github.com/Rikki53/HafizhHub/releases/download/latar-qari-v1/angin-9x16.mp4",
         ),
         Clip(
             "alam-salju", "ثلج", "Hutan bersalju", "alam",

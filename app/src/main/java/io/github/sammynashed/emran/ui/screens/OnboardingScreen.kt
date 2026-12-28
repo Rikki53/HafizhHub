@@ -178,7 +178,8 @@ private val LANGUAGE_CHOICES = listOf(
  */
 private fun clipForNature(soundId: String?): VideoBackgrounds.Clip? {
     val clipId = when (soundId) {
-        "rain", "thunder" -> "alam-hujan"
+        "rain" -> "alam-hujan"
+        "thunder" -> "alam-hujan-badai"
         "waves" -> "alam-laut"
         "forest" -> "alam-hutan"
         "river" -> "alam-sungai"

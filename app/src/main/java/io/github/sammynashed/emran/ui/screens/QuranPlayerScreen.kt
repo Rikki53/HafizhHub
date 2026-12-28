@@ -198,7 +198,8 @@ private data class VerseLine(
 /** Pasangan suara latar -> klip video alam CC0 (hujan/laut/hutan/langit). */
 private fun clipForNature(natureId: String?): VideoBackgrounds.Clip {
     val id = when (natureId) {
-        "rain", "thunder" -> "alam-hujan"
+        "rain" -> "alam-hujan"
+        "thunder" -> "alam-hujan-badai"
         "waves" -> "alam-laut"
         "forest" -> "alam-hutan"
         "river" -> "alam-sungai"
