@@ -1215,7 +1215,7 @@ private fun QariDetail(
             }
 
             item(key = "count") {
-                Column(Modifier.padding(horizontal = Space.screen, top = 22.dp)) { DashedDivider() }
+                Column(Modifier.padding(start = Space.screen, end = Space.screen, top = 22.dp)) { DashedDivider() }
                 Row(
                     Modifier.glassEntrance(5).fillMaxWidth()
                         .padding(start = Space.screen, end = Space.screen, top = 26.dp, bottom = 14.dp),
