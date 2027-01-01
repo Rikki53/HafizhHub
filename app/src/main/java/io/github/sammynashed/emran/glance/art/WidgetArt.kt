@@ -34,7 +34,7 @@ import java.util.Locale
 object WidgetArt {
 
     enum class Kind { DAY_ARABIC, DAY_ENGLISH, PRAYER_PROGRESS, PRAYER_TABLE, NEXT_PRAYER, HIJRI_DATE, HIJRI_MONTH, AYAH, CLOCK, OCCASION,
-        PRAYER_ROW, MONTH_CALLIGRAPHY, MONTH_ELEGANT, DATE_COMPACT, DATE_BANNER, DUAL_BANNER, DATE_CLOCK, CALENDAR, YEAR_DOTS, CLOCK_ARABIC }
+        PRAYER_ROW, MONTH_CALLIGRAPHY, MONTH_ELEGANT, DATE_COMPACT, DATE_BANNER, DUAL_BANNER, DATE_CLOCK, CALENDAR, YEAR_DOTS, CLOCK_ARABIC, STREAK }
 
     private const val WHITE = Color.WHITE
     private val SOFT = Color.argb(178, 255, 255, 255)
@@ -123,6 +123,7 @@ object WidgetArt {
             Kind.CALENDAR -> calendar(context, c, state, w, h, d, ar)
             Kind.YEAR_DOTS -> yearDots(context, c, state, w, h, d, ar)
             Kind.CLOCK_ARABIC -> Unit // only the ground: the live digits are a view on top
+            Kind.STREAK -> streak(context, c, w, h, d, ar)
         }
         return bmp
     }
@@ -606,6 +607,53 @@ object WidgetArt {
         val p = if (ar) displayPaint(h * 0.34f).apply { textAlign = Paint.Align.CENTER }
         else paint(bodoni(ctx), minOf(h * 0.28f, 40f * d), WHITE, Paint.Align.CENTER).apply { letterSpacing = 0.22f }
         c.text(name, w / 2f, h * 0.64f, p.fit(name, w - 36 * d))
+    }
+
+    /**
+     * Widget streak dengar ngaji: rentetan hari target tercapai, progres menit
+     * hari ini terhadap target onboarding (daily_goal_minutes), dan titik
+     * Senin–Minggu. Datanya dari ListenInsights yang sama dengan kartu Wawasan.
+     */
+    private fun streak(ctx: Context, c: Canvas, w: Int, h: Int, d: Float, ar: Boolean) {
+        val insights = io.github.sammynashed.emran.data.ListenInsights
+        val days = insights.streakDays(ctx)
+        val goal = insights.goalMinutes(ctx)
+        val todayMin = insights.todaySeconds(ctx) / 60
+        val reached = todayMin >= goal
+        val pad = 20 * d
+        val title = if (ar) "سلسلة الاستماع" else "STREAK DENGAR NGAJI"
+        c.text(title, pad, 26 * d, paint(inter(ctx, 600), 10.5f * d, SOFT).apply { letterSpacing = if (ar) 0f else 0.12f }.fit(title, w - 2 * pad))
+        val big = days.toString()
+        c.text(big, pad, h * 0.52f, paint(inter(ctx, 600), minOf(h * 0.42f, 54f * d), WHITE))
+        val bigW = paint(inter(ctx, 600), minOf(h * 0.42f, 54f * d), WHITE).measureText(big)
+        val unit = if (ar) "يوم" else if (days == 1) "hari" else "hari berturut-turut"
+        c.text(unit, pad + bigW + 10 * d, h * 0.52f, paint(inter(ctx, 500), 14f * d, SOFT).fit(unit, w - pad - bigW - 10 * d))
+        // Bilah progres target hari ini.
+        val barY = h - 42 * d
+        val barW = w - 2 * pad
+        val frac = (todayMin.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f)
+        c.drawRoundRect(RectF(pad, barY, pad + barW, barY + 7 * d), 4 * d, 4 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(70, 255, 255, 255) })
+        if (frac > 0f) c.drawRoundRect(RectF(pad, barY, pad + barW * frac, barY + 7 * d), 4 * d, 4 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (reached) Color.rgb(242, 211, 138) else WHITE })
+        val line = when {
+            ar -> "اليوم $todayMin من $goal دقيقة"
+            reached -> "Target hari ini tercapai · $todayMin dari $goal menit"
+            else -> "Hari ini $todayMin dari $goal menit"
+        }
+        c.text(line, pad, h - 18 * d, paint(inter(ctx, 500), 11.5f * d, SOFT).fit(line, barW))
+        // Titik Senin–Minggu di kanan atas.
+        val week = insights.weekStatus(ctx)
+        val dotR = 5 * d
+        val gap = 17 * d
+        var dx = w - pad - gap * 6
+        for (day in week) {
+            val col = when {
+                day.goalReached -> Color.rgb(242, 211, 138)
+                day.isToday -> WHITE
+                else -> Color.argb(80, 255, 255, 255)
+            }
+            c.drawCircle(dx, 26 * d, if (day.isToday) dotR + 1.5f * d else dotR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col })
+            dx += gap
+        }
     }
 
     private fun dateCompact(ctx: Context, c: Canvas, s: EmranWidgetState, w: Int, h: Int, d: Float, ar: Boolean) {

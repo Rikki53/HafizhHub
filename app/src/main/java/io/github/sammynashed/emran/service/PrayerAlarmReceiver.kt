@@ -116,9 +116,25 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             }
             return
         }
+        // Anti-dobel dari dalam aplikasi sendiri: alarm yang sama bisa tertembak dua kali
+        // (jadwal lama + jadwal baru, worker jalan bersamaan). Satu salat hanya boleh
+        // berbunyi sekali dalam jendela 10 menit; tembakan kedua diabaikan. Notifikasi
+        // aplikasi lain (mis. Emran lama) tidak bisa dimatikan dari sini.
+        val isTest = intent.getBooleanExtra("TEST", false)
+        if (!isTest && !intent.getBooleanExtra("COUNTDOWN", false)) {
+            val prefs = context.getSharedPreferences("emran_settings", Context.MODE_PRIVATE)
+            val nowMs = System.currentTimeMillis()
+            val lastPrayer = prefs.getString("last_adhan_prayer", null)
+            val lastAt = prefs.getLong("last_adhan_at", 0L)
+            if (lastPrayer == prayerName && nowMs - lastAt in 0 until 10 * 60_000L) {
+                android.util.Log.d("PrayerAlarmReceiver", "$prayerName sudah berbunyi ${nowMs - lastAt}ms lalu; tembakan dobel diabaikan.")
+                return
+            }
+            prefs.edit().putString("last_adhan_prayer", prayerName).putLong("last_adhan_at", nowMs).apply()
+        }
         // The bell is checked again HERE, at the moment the alarm fires, not only when it was scheduled:
         // an alarm armed before the user switched a prayer off (or by an older build) must stay silent.
-        if (intent.getBooleanExtra("TEST", false) || isAdhanEnabled(context, prayerName)) {
+        if (isTest || isAdhanEnabled(context, prayerName)) {
             showNotification(context, prayerName)
         } else {
             android.util.Log.d("PrayerAlarmReceiver", "$prayerName adhan is switched off; staying silent.")
@@ -166,7 +182,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
             val channel = NotificationChannel(
                 channelId,
-                if (wake) "Emran Fajr wake-up" else "Emran Prayer Alerts",
+                if (wake) "Hafizh Hub · Bangun Subuh" else "Hafizh Hub · Azan",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = if (wake) "Fajr adhan that wakes you, even on silent" else "Notification alerts for daily salah times"

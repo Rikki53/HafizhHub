@@ -357,27 +357,31 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 
-    // Video latar sesuai suara terpilih; unduh saat dipilih, Canvas menanti.
+    // Video latar sesuai suara terpilih. Aturan Riki: saat latar sedang diunduh
+    // JANGAN diputar. Ketuk suara yang videonya belum ada = unduh saja (suara
+    // tidak berbunyi, video tidak jalan); setelah unduhan selesai, ketuk lagi
+    // untuk memutar. Tidak ada unduh-otomatis saat layar dibuka.
     val clip = clipForNature(natureSelected?.id)
     var videoTick by remember { mutableIntStateOf(0) }
     var videoDownloadId by remember { mutableStateOf<String?>(null) }
     var videoDownloadProgress by remember { mutableStateOf(0f) }
+    var downloadRequest by remember { mutableStateOf<VideoBackgrounds.Clip?>(null) }
     val clipReady = remember(clip.id, videoTick) { clip.isReady(context) }
-    LaunchedEffect(clip.id) {
-        if (!clip.isReady(context)) {
-            // Diunduh saat dipilih; sekali coba ulang bila jaringan tersendat,
-            // selama itu latar Canvas yang tampil (tanpa teks teknis).
-            videoDownloadId = clip.id
+    LaunchedEffect(downloadRequest?.id) {
+        val target = downloadRequest ?: return@LaunchedEffect
+        if (!target.isReady(context)) {
+            videoDownloadId = target.id
             videoDownloadProgress = 0f
-            var ok = VideoBackgrounds.download(context, clip) { videoDownloadProgress = it }
+            var ok = VideoBackgrounds.download(context, target) { videoDownloadProgress = it }
             if (!ok) {
                 delay(4000)
                 videoDownloadProgress = 0f
-                ok = VideoBackgrounds.download(context, clip) { videoDownloadProgress = it }
+                ok = VideoBackgrounds.download(context, target) { videoDownloadProgress = it }
             }
             videoDownloadId = null
             videoTick++
         }
+        downloadRequest = null
     }
 
     // Favorit surah (kunci fav_surahs yang sama dengan daftar putar Favorit).
@@ -479,16 +483,23 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
     }
     Box(modifier.fillMaxSize().background(Color(0xFF0C211C))) {
-        VideoBackdrop(
-            clip = clip,
-            clipReady = clipReady,
-            natureId = natureSelected?.id,
-            playing = if (now != null) now!!.playing else naturePlaying,
-            blurred = ayatVisible,
-            galleryUri = galleryBg,
-            galleryIsVideo = galleryIsVideo,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (natureSelected == null && galleryBg == null) {
+            // Pilihan latar "Tidak ada": wallpaper dinamis khas Hafizh Hub
+            // (langit hidup satu tema Emran), bukan kosong/hitam dan bukan
+            // klip malam yang harus diunduh.
+            HafizhWallpaper(blurred = ayatVisible, modifier = Modifier.fillMaxSize())
+        } else {
+            VideoBackdrop(
+                clip = clip,
+                clipReady = clipReady,
+                natureId = natureSelected?.id,
+                playing = if (now != null) now!!.playing else naturePlaying,
+                blurred = ayatVisible,
+                galleryUri = galleryBg,
+                galleryIsVideo = galleryIsVideo,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
@@ -842,6 +853,7 @@ fun QuranPlayerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 videoTick = videoTick,
                 downloadingClipId = videoDownloadId,
                 downloadProgress = videoDownloadProgress,
+                onRequestDownload = { downloadRequest = it },
                 galleryActive = galleryBg != null,
                 onGallery = { uri, isVideo ->
                     galleryBg = uri; galleryIsVideo = isVideo
@@ -1328,7 +1340,7 @@ private fun SheetHeader(title: String, onClose: () -> Unit) {
  * Memilih langsung mengganti suara + video latar; sinkron play/pause tetap.
  */
 @Composable
-private fun NatureSheet(videoTick: Int, downloadingClipId: String?, downloadProgress: Float, galleryActive: Boolean, onGallery: (String, Boolean) -> Unit, onClearGallery: () -> Unit, onDismiss: () -> Unit) {
+private fun NatureSheet(videoTick: Int, downloadingClipId: String?, downloadProgress: Float, onRequestDownload: (VideoBackgrounds.Clip) -> Unit, galleryActive: Boolean, onGallery: (String, Boolean) -> Unit, onClearGallery: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val pal = playerPalette()
@@ -1466,8 +1478,13 @@ private fun NatureSheet(videoTick: Int, downloadingClipId: String?, downloadProg
                                 )
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    if (sound == null) NatureSounds.stop()
-                                    else NatureSounds.play(context, sound)
+                                    when {
+                                        sound == null -> NatureSounds.stop()
+                                        // Video latar belum terunduh: unduh saja, jangan
+                                        // diputar. Selesai unduh, ketuk lagi untuk bunyi.
+                                        !videoReady -> onRequestDownload(clipForNature(sound.id))
+                                        else -> NatureSounds.play(context, sound)
+                                    }
                                 }
                                 .padding(horizontal = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -2343,6 +2360,101 @@ private fun attachVideoCropped(player: ExoPlayer, view: TextureView) {
         override fun onVideoSizeChanged(videoSize: VideoSize) = apply(videoSize)
     })
     view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> apply(player.videoSize) }
+}
+
+/**
+ * Wallpaper dinamis Hafizh Hub untuk pilihan latar "Tidak ada": langit hidup
+ * satu tema Emran — gradasi hijau zamrud yang bernapas pelan mengikuti jam,
+ * bintang berkelip, bulan sabit, awan melayang, dan siluet perbukitan dua
+ * lapis. Selalu bergerak sangat halus (tidak menunggu murotal), tanpa unduhan.
+ */
+@Composable
+private fun HafizhWallpaper(blurred: Boolean, modifier: Modifier = Modifier) {
+    var t by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        var last = 0L
+        while (true) withFrameNanos { n ->
+            if (last != 0L) t += (n - last) / 1e9f
+            last = n
+        }
+    }
+    val dim by animateFloatAsState(if (blurred) 0.42f else 0.08f, tween(450), label = "wallpaperDim")
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        // Langit bernapas: campuran dua gradasi zamrud bergeser sangat pelan.
+        val breathe = 0.5f + 0.5f * sin(t * 0.05f)
+        fun mix(a: Color, b: Color) = Color(
+            red = a.red + (b.red - a.red) * breathe,
+            green = a.green + (b.green - a.green) * breathe,
+            blue = a.blue + (b.blue - a.blue) * breathe,
+        )
+        drawRect(
+            Brush.verticalGradient(
+                listOf(
+                    mix(Color(0xFF0A2420), Color(0xFF0D2E33)),
+                    mix(Color(0xFF175144), Color(0xFF1B5A52)),
+                    mix(Color(0xFF0C211C), Color(0xFF10281F)),
+                ),
+            ),
+        )
+        // Cahaya lembut di ufuk, berdenyut pelan.
+        val glow = 0.10f + 0.03f * sin(t * 0.11f)
+        drawCircle(
+            Brush.radialGradient(
+                listOf(Color(0xFFF2D38A).copy(alpha = glow), Color.Transparent),
+                center = Offset(w * 0.5f, h * 0.72f), radius = w * 0.85f,
+            ),
+            radius = w * 0.85f, center = Offset(w * 0.5f, h * 0.72f),
+        )
+        // Bintang berkelip.
+        for (i in 0 until 90) {
+            val x = ((i * 137.5f) % 100f) / 100f * w
+            val y = ((i * 89.3f) % 58f) / 100f * h
+            val tw = 0.30f + 0.40f * (0.5f + 0.5f * sin(t * 0.8f + i * 1.7f))
+            drawCircle(Color.White.copy(alpha = tw.coerceIn(0.08f, 0.75f)), 1.7f, Offset(x, y))
+        }
+        // Bulan sabit khas Hafizh Hub, melayang sangat pelan.
+        val moonX = w * 0.78f + 6f * sin(t * 0.07f)
+        val moonY = h * 0.15f + 4f * sin(t * 0.05f + 1f)
+        drawCircle(Color(0xFFF7EFD2), w * 0.052f, Offset(moonX, moonY))
+        drawCircle(mix(Color(0xFF0A2420), Color(0xFF0D2E33)).copy(alpha = 0.92f), w * 0.046f, Offset(moonX + w * 0.024f, moonY - w * 0.012f))
+        // Awan melayang.
+        for (i in 0 until 5) {
+            val speed = 3f + i * 1.4f
+            val cx = ((i * 0.27f * w + t * speed) % (w * 1.3f)) - w * 0.15f
+            val cy = h * (0.12f + i * 0.06f)
+            val cw = w * (0.36f + (i % 3) * 0.10f)
+            val cloud = Color.White.copy(alpha = 0.07f)
+            drawOval(cloud, Offset(cx, cy), Size(cw, cw * 0.28f))
+            drawOval(cloud, Offset(cx + cw * 0.22f, cy - cw * 0.09f), Size(cw * 0.55f, cw * 0.28f))
+        }
+        // Siluet perbukitan dua lapis, bergeser berlawanan sangat pelan.
+        fun ridge(baseY: Float, amp: Float, color: Color, phase: Float) {
+            val path = Path()
+            path.moveTo(0f, h)
+            var x = 0f
+            while (x <= w) {
+                val y = baseY - amp * (0.5f + 0.5f * sin(x / w * 5.2f + phase)) -
+                    amp * 0.35f * sin(x / w * 11f + phase * 2f)
+                path.lineTo(x, y)
+                x += w / 40f
+            }
+            path.lineTo(w, h)
+            path.close()
+            drawPath(path, color)
+        }
+        ridge(h * 0.76f, h * 0.15f, Color.Black.copy(alpha = 0.20f), 0.6f + t * 0.004f)
+        ridge(h * 0.89f, h * 0.12f, Color.Black.copy(alpha = 0.36f), 2.4f - t * 0.003f)
+        // Peredup saat ayat tampil + gradasi bawah untuk kontrol.
+        drawRect(Color.Black.copy(alpha = dim))
+        drawRect(
+            Brush.verticalGradient(
+                listOf(Color.Transparent, Color.Black.copy(alpha = 0.48f)),
+                startY = h * 0.52f, endY = h,
+            ),
+        )
+    }
 }
 
 /**

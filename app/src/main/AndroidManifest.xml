@@ -285,6 +285,18 @@
         </receiver>
 
         <receiver
+            android:name=".glance.StreakWidgetReceiver"
+            android:exported="true"
+            android:label="Hafizh Hub · Streak Dengar Ngaji">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_streak_info" />
+        </receiver>
+
+        <receiver
             android:name=".glance.DayArabicWidgetReceiver"
             android:exported="true"
             android:label="Hafizh Hub · Day · Arabic">

@@ -64,6 +64,7 @@ class CalendarWidgetReceiver : ArtWidgetReceiver(WidgetArt.Kind.CALENDAR)
 class YearDotsWidgetReceiver : ArtWidgetReceiver(WidgetArt.Kind.YEAR_DOTS)
 class DateClockWidgetReceiver : ArtWidgetReceiver(WidgetArt.Kind.DATE_CLOCK)
 class ClockArabicWidgetReceiver : ArtWidgetReceiver(WidgetArt.Kind.CLOCK_ARABIC)
+class StreakWidgetReceiver : ArtWidgetReceiver(WidgetArt.Kind.STREAK)
 
 /** Draws Emran widgets directly, without Glance or WorkManager. */
 object DirectWidgets {
@@ -90,6 +91,7 @@ object DirectWidgets {
         YearDotsWidgetReceiver::class.java to WidgetArt.Kind.YEAR_DOTS,
         DateClockWidgetReceiver::class.java to WidgetArt.Kind.DATE_CLOCK,
         ClockArabicWidgetReceiver::class.java to WidgetArt.Kind.CLOCK_ARABIC,
+        StreakWidgetReceiver::class.java to WidgetArt.Kind.STREAK,
     )
 
     /** Pictures that change between prayers (a ring, a bar): they also want the half-hourly refresh. */

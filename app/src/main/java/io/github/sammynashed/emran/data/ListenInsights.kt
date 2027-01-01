@@ -55,6 +55,8 @@ object ListenInsights {
     fun setGoalMinutes(context: Context, minutes: Int) {
         prefs(context).edit().putInt(KEY_GOAL, minutes.coerceIn(1, 24 * 60)).apply()
         _changes.value += 1
+        // Widget streak menampilkan target ini; segarkan segera.
+        io.github.sammynashed.emran.glance.WidgetUpdater.requestRefresh(context.applicationContext)
     }
 
     /**
@@ -68,8 +70,16 @@ object ListenInsights {
         if (add == 0) return
         val p = prefs(context)
         val k = key(LocalDate.now())
-        p.edit().putInt(k, p.getInt(k, 0) + add).apply()
+        val before = p.getInt(k, 0)
+        val after = before + add
+        p.edit().putInt(k, after).apply()
         _changes.value += 1
+        // Widget streak hanya perlu digambar ulang saat angka menitnya berubah
+        // atau target baru tercapai, bukan tiap detak 5 detik.
+        val goalSec = goalMinutes(context) * 60
+        if (before / 60 != after / 60 || (before < goalSec && after >= goalSec)) {
+            io.github.sammynashed.emran.glance.WidgetUpdater.requestRefresh(context.applicationContext)
+        }
     }
 
     /**

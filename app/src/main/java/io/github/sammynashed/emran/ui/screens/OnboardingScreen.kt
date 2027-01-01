@@ -75,6 +75,7 @@ import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -282,7 +283,8 @@ fun OnboardingScreen(
     }
     fun saveGoal(minutes: Int) {
         goalMinutes = minutes.coerceIn(1, 120)
-        prefs.edit().putInt("daily_goal_minutes", goalMinutes).apply()
+        // Lewat ListenInsights supaya streak + widget ikut segar.
+        io.github.sammynashed.emran.data.ListenInsights.setGoalMinutes(context, goalMinutes)
     }
     fun saveReminder(on: Boolean) {
         reminder = on
@@ -1050,6 +1052,7 @@ private fun NatureStep(
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val naturePlaying by NatureSounds.playing.collectAsState()
     // Contoh bunyi berhenti saat meninggalkan langkah ini; pilihannya tetap tersimpan.
     DisposableEffect(Unit) { onDispose { NatureSounds.stop() } }
 
@@ -1076,12 +1079,29 @@ private fun NatureStep(
                                 // Latar gagal diunduh: ketuk lagi ikon yang sama
                                 // untuk mencoba unduh lagi, bukan mematikan suara.
                                 on && downloadFailed -> onRetryDownload()
+                                // Sudah dipilih tapi belum berbunyi (baru selesai
+                                // diunduh): ketuk untuk memutar contohnya.
+                                on && !naturePlaying && !downloading -> {
+                                    val clip = clipForNature(sound.id)
+                                    if (clip == null || clip.isReady(context)) {
+                                        NatureSounds.play(context, sound)
+                                    }
+                                }
                                 on -> {
                                     NatureSounds.stop()
                                     onPick(null)
                                 }
                                 else -> {
-                                    NatureSounds.play(context, sound)
+                                    // Aturan Riki: latar sedang diunduh jangan diputar.
+                                    // Bila videonya belum ada, pilihan dicatat dan
+                                    // unduhan jalan, tapi suara belum berbunyi;
+                                    // ketuk lagi setelah selesai untuk mendengar.
+                                    val clip = clipForNature(sound.id)
+                                    if (clip == null || clip.isReady(context)) {
+                                        NatureSounds.play(context, sound)
+                                    } else {
+                                        NatureSounds.stop()
+                                    }
                                     onPick(sound.id)
                                 }
                             }
@@ -1117,9 +1137,9 @@ private fun NatureStep(
         Text(
             when {
                 chosen != null && downloading ->
-                    "Mengunduh latar ${chosen.nameId}… ${(downloadProgress * 100).toInt().coerceIn(0, 100)}%"
+                    "Mengunduh latar ${chosen.nameId}… ${(downloadProgress * 100).toInt().coerceIn(0, 100)}%. Belum diputar; ketuk lagi ikonnya setelah selesai."
                 chosen != null && downloadFailed ->
-                    "Latar ${chosen.nameId} belum bisa diunduh. Periksa internet, lalu ketuk lagi ikonnya. Suaranya tetap berbunyi."
+                    "Latar ${chosen.nameId} belum bisa diunduh. Periksa internet, lalu ketuk lagi ikonnya untuk mencoba lagi."
                 chosen != null -> "Pilihan Anda: ${chosen.nameId}. Akan berbunyi bersama murotal."
                 else -> "Belum ada suara latar yang dipilih."
             },
