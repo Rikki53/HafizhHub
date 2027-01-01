@@ -1,12 +1,12 @@
 Suara alam Hafizh Hub (assets/nature/*.mp3)
 ===========================================
 
-Semua suara berlisensi CC0 1.0 Universal (domain publik,
-https://creativecommons.org/publicdomain/zero/1.0/), diverifikasi dari halaman
-sumbernya di Freesound pada 27 Desember 2026. Berkas yang dibundel adalah pratinjau
-Freesound yang dipotong, disambung melingkar (crossfade) agar bisa berputar terus,
-diseragamkan volumenya (loudnorm), dan dikompres menjadi MP3 80 kbps. Atribusi tidak
-diwajibkan CC0, tetapi dicantumkan di sini sebagai terima kasih.
+Semua suara berlisensi CC0 1.0 Universal / domain publik
+(https://creativecommons.org/publicdomain/zero/1.0/), diverifikasi dari halaman
+sumbernya di Freesound (27 Desember 2026) dan Wikimedia Commons (2 Januari 2027
+untuk thunder.mp3). Berkas yang dibundel dipotong, disambung melingkar (crossfade)
+agar bisa berputar terus, diseragamkan volumenya, dan dikompres menjadi MP3 80 kbps.
+Atribusi tidak diwajibkan, tetapi dicantumkan di sini sebagai terima kasih.
 
 1. rain.mp3 — Hujan
    "Soft Rain Ambience" oleh visionear
@@ -18,12 +18,16 @@ diwajibkan CC0, tetapi dicantumkan di sini sebagai terima kasih.
    (Usulan awal lextrack/272417 sudah dihapus di Freesound, diganti berkas ini.)
 
 3. waves.mp3 — Ombak laut
-   "Zen Ocean Waves, Ocean Waves Ambience" oleh INNORECORDS
-   https://freesound.org/people/INNORECORDS/sounds/456899/ — CC0
+   "waves beach medium1 close" oleh kyles
+   https://freesound.org/people/kyles/sounds/362066/ — CC0
+   (Diganti 2 Januari 2027 atas pilihan Riki; sebelumnya INNORECORDS/456899
+   terdengar seperti hujan.)
 
 4. thunder.mp3 — Petir & badai
-   "Rainstorm and Thunder" oleh Durkhelek
-   https://freesound.org/people/Durkhelek/sounds/275346/ — CC0
+   "Thunderstorm after hot Summer Day, 17 minutes, 01 of 04" oleh stephan
+   Wikimedia Commons (pdsounds) — domain publik
+   (Diganti 2 Januari 2027 atas pilihan Riki; sebelumnya Durkhelek/275346
+   hanya terdengar hujan.)
 
 5. fire.mp3 — Api perapian
    "fire crackles" oleh florianreichelt

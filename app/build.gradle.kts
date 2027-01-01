@@ -24,8 +24,8 @@ android {
     applicationId = "com.hafizhub"
     minSdk = 24
     targetSdk = 36
-    versionCode = 23
-    versionName = "beta.2.4.3"
+    versionCode = 24
+    versionName = "beta.2.4.4"
     buildConfigField("boolean", "BRIDGE", bridge.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
