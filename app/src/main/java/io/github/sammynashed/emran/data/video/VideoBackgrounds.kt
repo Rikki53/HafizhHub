@@ -95,16 +95,16 @@ object VideoBackgrounds {
             "https://github.com/Rikki53/HafizhHub/releases/download/latar-qari-v1/hujan-badai-9x16.mp4",
         ),
         Clip(
-            "alam-laut", "بحر", "Laut", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5d/Ocean_in_Sommaroy.webm/Ocean_in_Sommaroy.webm.1080p.vp9.webm",
+            "alam-laut", "أمواج البحر", "Ombak laut", "alam",
+            "https://github.com/Rikki53/HafizhHub/releases/download/latar-qari-v1/ombak-9x16.mp4",
         ),
         Clip(
-            "alam-hutan", "غابة وشلال", "Hutan & air terjun", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/Guide_Falls.webm/Guide_Falls.webm.1080p.vp9.webm",
+            "alam-hutan", "غابة", "Hutan", "alam",
+            "https://github.com/Rikki53/HafizhHub/releases/download/latar-qari-v1/hutan-9x16.mp4",
         ),
         Clip(
-            "alam-langit", "قمر", "Bulan malam", "alam",
-            "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e6/Video-ofthemoon-from-japan-hd-jan14-2014.ogv/Video-ofthemoon-from-japan-hd-jan14-2014.ogv.1080p.vp9.webm",
+            "alam-langit", "ليل", "Malam", "alam",
+            "https://github.com/Rikki53/HafizhHub/releases/download/latar-qari-v1/malam-9x16.mp4",
         ),
         Clip(
             "alam-sungai", "نهر", "Sungai berkabut", "alam",
