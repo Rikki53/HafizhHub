@@ -146,7 +146,8 @@ private val QariNavEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val QariBg = Color.Transparent
 private val QariCard = Color.White.copy(alpha = 0.08f)
 private val QariCardSoft = Color.White.copy(alpha = 0.12f)
-private val QariSearch = Color.White.copy(alpha = 0.08f)
+private val QariSearch = Color(0xFF1E2633)
+private val QariSheet = Color(0xFF070D18)
 private val QariInk = Color.White
 private val QariInkSoft = Color.White.copy(alpha = 0.62f)
 private val QariBlue = Color(0xFFFFD9A8)
@@ -215,6 +216,38 @@ private sealed interface QariTarget {
         override val nameAr get() = reciter.nameAr
         override val favKey get() = reciter.code
         override val fromCatalog get() = true
+    }
+}
+
+/** Tanggal Hijriah hari ini dalam Bahasa Indonesia, untuk kanan atas hero Qari. */
+private fun hijriTodayId(): String {
+    val months = listOf(
+        "Muharam", "Safar", "Rabiulawal", "Rabiulakhir", "Jumadilawal", "Jumadilakhir",
+        "Rajab", "Syakban", "Ramadan", "Syawal", "Zulkaidah", "Zulhijah",
+    )
+    val h = java.time.chrono.HijrahDate.now()
+    val day = h.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
+    val month = h.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
+    val year = h.get(java.time.temporal.ChronoField.YEAR)
+    return "$day ${months.getOrElse(month - 1) { "" }} $year H"
+}
+
+/** Garis putus-putus pemisah, pola halaman Al-Qur'an. */
+@Composable
+private fun DashedDivider() {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(1.dp)) {
+        val dash = 8.dp.toPx()
+        val gap = 7.dp.toPx()
+        var x = 0f
+        while (x < size.width) {
+            drawLine(
+                Color.White.copy(alpha = 0.16f),
+                androidx.compose.ui.geometry.Offset(x, 0f),
+                androidx.compose.ui.geometry.Offset(minOf(x + dash, size.width), 0f),
+                strokeWidth = 1.dp.toPx(),
+            )
+            x += dash + gap
+        }
     }
 }
 
@@ -346,28 +379,60 @@ fun RecitersScreen(
     // Latar gradasi gelap di atas wallpaper host: halaman tidak pernah blank
     // hitam kosong selagi katalog/foto dimuat, teks putih selalu terbaca.
     Box(modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        // Hero wallpaper malam host (sama beranda/Al-Qur'an): kembali, tanggal
+        // Hijriah kanan atas, judul besar tipis, subjudul, pill putih Putar acak.
+        Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+                        .clickable { onBack() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, t("رجوع", "Back", "Kembali"), tint = QariInk, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                Text(hijriTodayId(), color = QariInkSoft, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+            Text(
+                t("القرّاء", "Reciters", "Qari"),
+                color = QariInk, fontSize = 52.sp, fontWeight = FontWeight.Light,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Text(
+                t("استمع إلى قرّائك المفضلين", "Listen to your favourite reciters", "Dengarkan murottal dari qari pilihan Anda"),
+                color = QariInkSoft, fontSize = 15.sp,
+            )
+            Row(
+                Modifier.padding(top = 14.dp, bottom = 16.dp).clip(RoundedCornerShape(50))
+                    .background(Color.White)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val pool = allTargets.ifEmpty { builtIns }
+                        detail = pool.random()
+                    }
+                    .padding(horizontal = 22.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Shuffle, null, tint = Color.Black, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(9.dp))
+                Text(t("تشغيل عشوائي", "Play random", "Putar acak"), color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        // Lembar gelap polos di bawah hero (bukan kartu kaca bertumpuk).
         LazyColumn(
-            Modifier.fillMaxSize().statusBarsPadding()
+            Modifier.weight(1f).fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(QariSheet)
                 .padding(horizontal = Space.screen),
             contentPadding = PaddingValues(bottom = 124.dp),
         ) {
             item(key = "title") {
-                // Judul tampil segera tanpa animasi masuk (alpha 0 = layar kosong);
-                // tombol kembali adalah overlay tetap di bawah LazyColumn ini.
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 14.dp, start = 62.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        t("القرّاء", "Reciters", "Qari"),
-                        color = QariInk, fontSize = 30.sp, fontWeight = FontWeight.Normal,
-                    )
-                }
-                // Pill pencarian, persis patokan: gelap kebiruan, membulat penuh.
+                // Satu pill pencarian saja di lembar gelap.
                 Row(
                     Modifier.fillMaxWidth().padding(top = 18.dp).height(56.dp)
                         .clip(RoundedCornerShape(28.dp))
-                        .background(QariSearch.copy(alpha = 0.85f))
+                        .background(QariSearch)
                         .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(28.dp))
                         .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -377,7 +442,7 @@ fun RecitersScreen(
                     Box(Modifier.weight(1f)) {
                         if (query.isEmpty()) {
                             Text(
-                                t("ابحث عن قارئ", "Search reciters", "Cari qari"),
+                                t("ابحث عن اسم القارئ", "Search reciter name", "Cari nama qari"),
                                 color = QariInkSoft, fontSize = 17.sp,
                             )
                         }
@@ -425,10 +490,21 @@ subtitle = "",
                 // Kartu Qari pilihan: 3 lingkaran seragam sama besar.
                 if (picks.size == 3) item(key = "picks") {
                     Column(
-                        Modifier.glassEntrance(2).fillMaxWidth().padding(top = 16.dp)
-                            .clip(RoundedCornerShape(24.dp)).background(QariCard)
-                            .padding(horizontal = 20.dp, vertical = 22.dp),
+                        Modifier.glassEntrance(2).fillMaxWidth().padding(top = 22.dp),
                     ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                t("قرّاء مختارون", "Chosen reciters", "Qari pilihan"),
+                                color = QariInk, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                t("عرض الكل", "See all", "Lihat semua"),
+                                color = QariBlue, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                                modifier = Modifier.clickable { query = " " }.padding(vertical = 8.dp, horizontal = 4.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
                         // Tiga lingkaran SERAGAM sama besar (tengah tidak lebih
                         // besar, tidak oval inisial): ukuran dibatasi lebar kolom
                         // sepertiga kartu dikurangi padding, jadi selalu persegi
@@ -451,6 +527,13 @@ subtitle = "",
                                             Spacer(Modifier.height(8.dp))
                                             Text(
                                                 if (ar) target.nameAr else target.nameLatin,
+                                                color = QariInk, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                            Text(
+                                                QariPhotos.forName(target.nameLatin)?.let { if (ar) it.countryEn else it.countryId } ?: "",
                                                 color = QariInkSoft, fontSize = 12.sp,
                                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                                                 textAlign = TextAlign.Center,
@@ -460,69 +543,8 @@ subtitle = "",
                                     }
                             }
                         }
-                        Spacer(Modifier.height(18.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    t("قرّاء مختارون", "Chosen reciters", "Qari pilihan"),
-                                    color = QariInk, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    t(
-                                        "قارئك ومفضلتك",
-                                        "Your reciter and your favourites",
-                                        "Qari Anda dan favorit Anda",
-                                    ),
-                                    color = QariInkSoft, fontSize = 15.sp,
-                                )
-                            }
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
-                                tint = QariInk, modifier = Modifier.size(26.dp),
-                            )
-                        }
-                    }
-                }
-
-                // Qari acak: temukan qari baru, tombol Coba.
-                item(key = "random") {
-                    Row(
-                        Modifier.glassEntrance(3).fillMaxWidth().padding(top = 14.dp)
-                            .clip(RoundedCornerShape(24.dp)).background(QariCard)
-                            .padding(horizontal = 20.dp, vertical = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier.size(52.dp).clip(CircleShape).background(QariCardSoft),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Filled.Shuffle, null, tint = QariInk, modifier = Modifier.size(24.dp))
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                t("قارئ عشوائي", "Random reciter", "Qari acak"),
-                                color = QariInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                t("اكتشف قارئًا جديدًا", "Discover a new reciter", "Temukan qari baru"),
-                                color = QariInkSoft, fontSize = 14.sp,
-                            )
-                        }
-                        Box(
-                            Modifier.clip(RoundedCornerShape(50)).background(Color.White)
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    val pool = allTargets.ifEmpty { builtIns }
-                                    detail = pool.random()
-                                }
-                                .padding(horizontal = 22.dp, vertical = 11.dp),
-                        ) {
-                            Text(
-                                t("جرّب", "Try", "Coba"),
-                                color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                            )
-                        }
+                        Spacer(Modifier.height(20.dp))
+                        DashedDivider()
                     }
                 }
 
@@ -570,8 +592,13 @@ subtitle = "",
                     }
                 }
 
-                // Qari bawaan aplikasi.
+                // Semua qari: bawaan + katalog MP3Quran di bawahnya.
                 item(key = "builtin-head") {
+                    Text(
+                        t("كل القرّاء", "All reciters", "Semua qari") + if (catalog.isNotEmpty()) " · ${builtIns.size + catalog.size}" else "",
+                        color = QariInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.glassEntrance(5).padding(top = 16.dp, bottom = 4.dp),
+                    )
                     Text(
                         t("قرّاء التطبيق", "Built-in reciters", "Qari bawaan"),
                         color = QariInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
@@ -667,11 +694,12 @@ subtitle = "",
                         onWhole = { confirmWhole = it },
                         onDelete = { confirmDelete = it },
                         onOpenDetail = { detail = QariTarget.Catalog(it) },
-                        dark = false,
+                        dark = true,
                     )
                 }
             }
         }
+      }
     }
 
     QariConfirmDialogs(
@@ -999,7 +1027,7 @@ private fun QariDetail(
                             else -> t("قارئ مدمج", "Built-in reciter", "Qari bawaan aplikasi")
                         }
                         Text(
-                            country,
+                            country + if (surahs.isNotEmpty()) " · ${surahs.size} " + t("سورة", "surahs", "surah") else "",
                             color = QariInk.copy(alpha = 0.85f), fontSize = 17.sp,
                             modifier = Modifier.padding(top = 4.dp),
                         )
@@ -1060,6 +1088,43 @@ private fun QariDetail(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            item(key = "chips") {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 18.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    val whole = reciter?.wholeSurah == true
+                    Box(
+                        Modifier.height(40.dp).clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            if (whole) t("تلاوة كاملة", "Whole surahs", "Murottal utuh")
+                            else t("آية آية", "Per ayah", "Per ayat"),
+                            color = QariInk, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Row(
+                        Modifier.height(40.dp).clip(RoundedCornerShape(50))
+                            .background(if (isFavorite) QariYellow.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.14f))
+                            .clickable { onToggleFavorite() }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                            null, tint = if (isFavorite) QariYellow else QariInk,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(t("المفضلة", "Favourite", "Favorit"), color = QariInk, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -1150,6 +1215,7 @@ private fun QariDetail(
             }
 
             item(key = "count") {
+                Column(Modifier.padding(horizontal = Space.screen, top = 22.dp)) { DashedDivider() }
                 Row(
                     Modifier.glassEntrance(5).fillMaxWidth()
                         .padding(start = Space.screen, end = Space.screen, top = 26.dp, bottom = 14.dp),
@@ -1158,7 +1224,7 @@ private fun QariDetail(
                     Text(
                         when {
                             reciter == null -> t("جارٍ التحميل…", "Loading…", "Memuat daftar surah…")
-                            surahs.size == 114 -> t("114 سورة مسجلة", "114 surahs recorded", "114 surah direkam")
+                            surahs.size == 114 -> t("السورة · 114", "Surahs · 114", "Surah · 114")
                             else -> t(
                                 "${surahs.size} سورة متاحة",
                                 "${surahs.size} surahs available",
@@ -1169,13 +1235,22 @@ private fun QariDetail(
                         modifier = Modifier.weight(1f),
                     )
                     if (reciter != null) {
-                        Icon(
-                            Icons.Filled.CloudDownload,
-                            t("تنزيل الكل", "Download all", "Unduh semua surah"),
-                            tint = QariBlue,
-                            modifier = Modifier.size(30.dp)
-                                .clickable { reciter?.let { onWhole(it) } },
-                        )
+                        Row(
+                            Modifier.heightIn(min = 48.dp).clickable { reciter?.let { onWhole(it) } }
+                                .padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Filled.CloudDownload,
+                                t("تنزيل الكل", "Download all", "Unduh semua"),
+                                tint = QariBlue, modifier = Modifier.size(24.dp),
+                            )
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                t("تنزيل الكل", "Download all", "Unduh semua"),
+                                color = QariBlue, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                            )
+                        }
                     }
                 }
                 if (target is QariTarget.Catalog && recitations != null && recitations!!.isEmpty()) {
