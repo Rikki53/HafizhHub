@@ -1,10 +1,12 @@
 package io.github.sammynashed.emran.data
 
 /**
- * Foto qari terkenal dari Wikimedia Commons (lisensi bebas), diverifikasi satu per satu
- * lewat Commons API pada 27 Des 2026: judul berkas, lisensi, dan atribusi di bawah ini
- * persis seperti metadata berkasnya. Qari yang tidak ada di sini (atau fotonya tidak
- * ketemu di Commons, mis. Idris Abkar) tetap tampil dengan avatar inisial.
+ * Foto qari dari Wikimedia Commons (lisensi bebas), diverifikasi satu per satu
+ * lewat Commons API (27 Des 2026, ditambah 11 qari katalog pada 2 Jan 2027 dari
+ * 188 qari yang belum berfoto; sisanya tidak ada foto bebas terverifikasi
+ * identitasnya di Commons/Wikidata): judul berkas, lisensi, dan atribusi di
+ * bawah ini persis seperti metadata berkasnya. Total 48 qari berfoto. Qari yang
+ * tidak ada di sini tetap tampil dengan avatar inisial.
  *
  * Hanya qari berfoto di sini yang ditampilkan di halaman Qari dan katalog
  * tampilan (keputusan Riki 28 Des 2026): qari avatar generik/inisial tidak
@@ -426,6 +428,118 @@ object QariPhotos {
             countryId = "Arab Saudi", countryEn = "Saudi Arabia",
             bioId = "Saleh Al-Talib adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
             firstNames = setOf("saleh"), surnames = setOf("talib"),
+        ),
+        // Tambahan 2 Jan 2027: 11 qari katalog lagi berfoto bebas terverifikasi
+        // identitas + lisensi per berkas (Wikidata/Commons). Total 48 berfoto.
+        QariPhoto(
+            name = "Abdullah Albuajan",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Abdullah_Al-Baijan.jpg/500px-Abdullah_Al-Baijan.jpg",
+            commonsFile = "File:Abdullah Al-Baijan.jpg",
+            attribution = "ثورة صرمان 2025 (Wikimedia Commons)",
+            license = "CC0",
+            countryId = "Arab Saudi", countryEn = "Saudi Arabia",
+            bioId = "Abdullah Albuajan adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("abdullah"), surnames = setOf("buajan"),
+        ),
+        QariPhoto(
+            name = "Abdulrasheed Soufi",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Abdul-Rachid_Soufi.png/500px-Abdul-Rachid_Soufi.png",
+            commonsFile = "File:Abdul-Rachid Soufi.png",
+            attribution = "Abdul Rachid Soufi (Wikimedia Commons)",
+            license = "Public domain",
+            countryId = "Somalia", countryEn = "Somalia",
+            bioId = "Abdulrasheed Soufi adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("abdulrasheed"), surnames = setOf("soufi"),
+        ),
+        QariPhoto(
+            name = "Adel Ryyan",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%B9%D8%A7%D8%AF%D9%84_%D8%B1%D9%8A%D8%A7%D9%86_2013-11-02_16-56.jpg/500px-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%B9%D8%A7%D8%AF%D9%84_%D8%B1%D9%8A%D8%A7%D9%86_2013-11-02_16-56.jpg",
+            commonsFile = "File:الشيخ عادل ريان 2013-11-02 16-56.jpg",
+            attribution = "أبو عبيد الحضرمي (Wikimedia Commons)",
+            license = "CC BY-SA 3.0",
+            countryId = "Arab Saudi", countryEn = "Saudi Arabia",
+            bioId = "Adel Ryyan adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("adel"), surnames = setOf("ryyan"),
+        ),
+        QariPhoto(
+            name = "Ahmad Shaheen",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%A3%D8%AD%D9%85%D8%AF_%D8%AE%D9%84%D9%8A%D9%84_%D8%B4%D8%A7%D9%87%D9%8A%D9%86.jpg/500px-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%A3%D8%AD%D9%85%D8%AF_%D8%AE%D9%84%D9%8A%D9%84_%D8%B4%D8%A7%D9%87%D9%8A%D9%86.jpg",
+            commonsFile = "File:الشيخ أحمد خليل شاهين.jpg",
+            attribution = "Ahmed khalil shahin",
+            license = "CC BY-SA 4.0",
+            countryId = "", countryEn = "",
+            bioId = "Ahmad Shaheen adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("ahmad"), surnames = setOf("shaheen"),
+        ),
+        QariPhoto(
+            name = "Alzain Mohammad Ahmad",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/%D8%A7%D9%84%D8%B2%D9%8A%D9%86_%D9%85%D8%AD%D9%85%D8%AF_%D8%A3%D8%AD%D9%85%D8%AF.png/500px-%D8%A7%D9%84%D8%B2%D9%8A%D9%86_%D9%85%D8%AD%D9%85%D8%AF_%D8%A3%D8%AD%D9%85%D8%AF.png",
+            commonsFile = "File:الزين محمد أحمد.png",
+            attribution = "Hammam haom",
+            license = "CC BY-SA 4.0",
+            countryId = "Sudan", countryEn = "Sudan",
+            bioId = "Alzain Mohammad Ahmad adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("zain"), surnames = setOf("ahmad"),
+        ),
+        QariPhoto(
+            name = "Bader Alturki",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Photo_of_badr_al-turki_in_2023.jpg/500px-Photo_of_badr_al-turki_in_2023.jpg",
+            commonsFile = "File:Photo of badr al-turki in 2023.jpg",
+            attribution = "Abo.ibrahim0",
+            license = "CC0",
+            countryId = "Arab Saudi", countryEn = "Saudi Arabia",
+            bioId = "Bader Alturki adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("bader"), surnames = setOf("turki"),
+        ),
+        QariPhoto(
+            name = "Khalid Algamdi",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%AE%D8%A7%D9%84%D8%AF_%D8%A7%D9%84%D8%BA%D8%A7%D9%85%D8%AF%D9%8A.jpg/500px-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%AE%D8%A7%D9%84%D8%AF_%D8%A7%D9%84%D8%BA%D8%A7%D9%85%D8%AF%D9%8A.jpg",
+            commonsFile = "File:الشيخ خالد الغامدي.jpg",
+            attribution = "الشيخ هيثم الدخين",
+            license = "CC BY-SA 4.0",
+            countryId = "Arab Saudi", countryEn = "Saudi Arabia",
+            bioId = "Khalid Algamdi adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("khalid"), surnames = setOf("gamdi"),
+        ),
+        QariPhoto(
+            name = "Mohammad AlMonshed",
+            photoUrl = "https://upload.wikimedia.org/wikipedia/commons/f/f0/%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%85%D8%AD%D9%85%D8%AF_%D8%A7%D9%84%D9%85%D9%86%D8%B4%D8%AF.webp",
+            commonsFile = "File:الشيخ محمد المنشد.webp",
+            attribution = "Ibn hesham",
+            license = "CC BY-SA 4.0",
+            countryId = "Mesir", countryEn = "Egypt",
+            bioId = "Mohammad AlMonshed adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("mohammad"), surnames = setOf("monshed"),
+        ),
+        QariPhoto(
+            name = "Mukhtar Al-Haj",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/%D8%A7%D9%84%D9%82%D8%A7%D8%B1%D8%A6_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%85%D8%AE%D8%AA%D8%A7%D8%B1_%D8%A7%D9%84%D8%AD%D8%A7%D8%AC.jpg/500px-%D8%A7%D9%84%D9%82%D8%A7%D8%B1%D8%A6_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%85%D8%AE%D8%AA%D8%A7%D8%B1_%D8%A7%D9%84%D8%AD%D8%A7%D8%AC.jpg",
+            commonsFile = "File:القارئ الشيخ مختار الحاج.jpg",
+            attribution = "Mukhtar-alhaaj",
+            license = "CC BY-SA 4.0",
+            countryId = "", countryEn = "",
+            bioId = "Mukhtar Al-Haj adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("mukhtar"), surnames = setOf("haj"),
+        ),
+        QariPhoto(
+            name = "Shirazad Taher",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%A7%D9%84%D9%85%D9%82%D8%B1%D8%A6_%D8%B4%D9%8A%D8%B1%D8%B2%D8%A7%D8%AF_%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86_%D8%B7%D8%A7%D9%87%D8%B1_%D8%A7%D9%84%D8%A3%D9%85%D9%8A%D9%86_%D8%A7%D9%84%D8%B9%D8%A7%D9%85_%D9%84%D9%85%D8%AC%D9%85%D8%B9_%D8%A7%D9%84%D9%82%D8%B1%D8%A7%D9%86_%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85_%D8%A8%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D9%82%D8%A9.jpg/500px-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%A7%D9%84%D9%85%D9%82%D8%B1%D8%A6_%D8%B4%D9%8A%D8%B1%D8%B2%D8%A7%D8%AF_%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86_%D8%B7%D8%A7%D9%87%D8%B1_%D8%A7%D9%84%D8%A3%D9%85%D9%8A%D9%86_%D8%A7%D9%84%D8%B9%D8%A7%D9%85_%D9%84%D9%85%D8%AC%D9%85%D8%B9_%D8%A7%D9%84%D9%82%D8%B1%D8%A7%D9%86_%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85_%D8%A8%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D9%82%D8%A9.jpg",
+            commonsFile = "File:الشيخ المقرئ شيرزاد عبدالرحمن طاهر الأمين العام لمجمع القران الكريم بالشارقة.jpg",
+            attribution = "Sherzaad1 (Wikimedia Commons)",
+            license = "CC BY-SA 4.0",
+            countryId = "", countryEn = "",
+            bioId = "Shirazad Taher adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("shirazad"), surnames = setOf("taher"),
+        ),
+        QariPhoto(
+            name = "Yahya Hawwa",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/%D9%8A%D8%AD%D9%8A%D9%89_%D8%AD%D9%88%D9%89.jpg/500px-%D9%8A%D8%AD%D9%8A%D9%89_%D8%AD%D9%88%D9%89.jpg",
+            commonsFile = "File:يحيى حوى.jpg",
+            attribution = "Kouider bounama",
+            license = "CC BY-SA 4.0",
+            countryId = "Suriah", countryEn = "Syria",
+            bioId = "Yahya Hawwa adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("yahya"), surnames = setOf("hawwa"),
         ),
         // Foto bebasnya tidak ketemu di Wikimedia Commons (dicek 27 Des 2026): tetap inisial.
         QariPhoto(
