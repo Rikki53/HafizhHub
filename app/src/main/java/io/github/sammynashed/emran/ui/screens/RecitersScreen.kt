@@ -150,8 +150,10 @@ private val QariNavEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val QariBg = Color.Transparent
 private val QariCard = Color.White.copy(alpha = 0.08f)
 private val QariCardSoft = Color.White.copy(alpha = 0.12f)
-private val QariSearch = Color(0xFF1E2633)
-private val QariSheet = Color(0xFF070D18)
+// Lembar Qari mengikuti halaman Al-Qur'an: tanpa cat hitam pekat, isi duduk
+// langsung di atas lukisan lembah zamrud host (SkyHost/InnerPage). Permukaan
+// pencarian kaca hijau transparan seperti QuranSearchField.
+private val QariSearch = Color.White.copy(alpha = 0.10f)
 private val QariInk = Color.White
 private val QariInkSoft = Color.White.copy(alpha = 0.62f)
 private val QariBlue = Color(0xFFFFD9A8)
@@ -255,11 +257,12 @@ private fun DashedDivider() {
     }
 }
 
-/** Lembar gelap polos satu item daftar Qari: latar menyatu antar-item. */
+/** Satu item daftar Qari di atas lembah zamrud host, pola halaman Al-Qur'an:
+ * tanpa lembar hitam pekat, wallpaper memudar menyatu di belakang isi. */
 @Composable
 private fun SheetBox(content: @Composable () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().background(QariSheet)
+        Modifier.fillMaxWidth()
             .padding(horizontal = Space.screen),
     ) { content() }
 }
@@ -459,16 +462,16 @@ fun RecitersScreen(
                             if (low) RoundedCornerShape(0.dp)
                             else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                         )
-                        .background(QariSheet)
+                        .background(LocalSky.current.ground.copy(alpha = 0.96f))
                         .then(if (low) Modifier.statusBarsPadding() else Modifier)
                         .padding(horizontal = Space.screen),
                 ) {
                 // Satu pill pencarian saja di lembar gelap.
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp).height(56.dp)
-                        .clip(RoundedCornerShape(28.dp))
+                    Modifier.fillMaxWidth().padding(top = if (low) 6.dp else 10.dp, bottom = 10.dp).height(54.dp)
+                        .clip(RoundedCornerShape(27.dp))
                         .background(QariSearch)
-                        .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(28.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(27.dp))
                         .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -630,7 +633,7 @@ subtitle = "",
                 }
                 val shownFavs = if (showAllFavs) favorites else favorites.take(6)
                 items(shownFavs.chunked(3), key = { row -> row.joinToString { it.favKey } }) { row ->
-                    Row(Modifier.glassEntrance(4).fillMaxWidth().background(QariSheet).padding(horizontal = Space.screen).padding(bottom = 20.dp)) {
+                    Row(Modifier.glassEntrance(4).fillMaxWidth().padding(horizontal = Space.screen).padding(bottom = 20.dp)) {
                         row.forEach { target ->
                             QariGridCell(target, ar, Modifier.weight(1f)) { detail = target }
                         }
@@ -670,7 +673,7 @@ subtitle = "",
                     val surahsHere = remember(changes, r) { AudioStore.installedSurahs(context, r.id).size }
                     val progressFlow = remember(r) { AudioDownloadWorker.progress(context, r) }
                     val progress by progressFlow.collectAsState(initial = null)
-                    Column(Modifier.fillMaxWidth().background(QariSheet).padding(horizontal = Space.screen)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen)) {
                         Row(
                             Modifier.glassEntrance(6).fillMaxWidth().heightIn(min = 72.dp)
                                 .clickable { detail = target }
@@ -751,7 +754,7 @@ subtitle = "",
                 }
             }
             item(key = "sheet-bottom") {
-                Box(Modifier.fillMaxWidth().height(140.dp).background(QariSheet))
+                Box(Modifier.fillMaxWidth().height(140.dp))
             }
         }
     }
@@ -772,7 +775,7 @@ private fun QariRow(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.glassEntrance(2).fillMaxWidth().background(QariSheet)
+        Modifier.glassEntrance(2).fillMaxWidth()
             .padding(horizontal = Space.screen).heightIn(min = 72.dp)
             .clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1206,6 +1209,15 @@ private fun QariDetail(
                             color = QariBlue, fontSize = 15.sp, fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(top = 18.dp)
                                 .clickable { showBio = true },
+                        )
+                    }
+                    // Kredit sumber foto (perintah Riki 2 Jan 2027): rapi di
+                    // bawah biodata, sumber + fotografer/pemilik + lisensi.
+                    info?.creditLine?.let { credit ->
+                        Text(
+                            credit, color = QariInkSoft.copy(alpha = 0.75f),
+                            fontSize = 12.sp, lineHeight = 17.sp,
+                            modifier = Modifier.padding(top = 10.dp),
                         )
                     }
                     note?.let {

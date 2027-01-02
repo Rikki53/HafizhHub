@@ -5,7 +5,7 @@ package io.github.sammynashed.emran.data
  * lewat Commons API (27 Des 2026, ditambah 11 qari katalog pada 2 Jan 2027 dari
  * 188 qari yang belum berfoto; sisanya tidak ada foto bebas terverifikasi
  * identitasnya di Commons/Wikidata): judul berkas, lisensi, dan atribusi di
- * bawah ini persis seperti metadata berkasnya. Total 48 qari berfoto. Qari yang
+ * bawah ini persis seperti metadata berkasnya. Total 53 entri berfoto (52 dari katalog 248). Qari yang
  * tidak ada di sini tetap tampil dengan avatar inisial.
  *
  * Hanya qari berfoto di sini yang ditampilkan di halaman Qari dan katalog
@@ -29,6 +29,8 @@ data class QariPhoto(
     val attribution: String?,
     /** Lisensi, mis. "CC BY-SA 4.0". */
     val license: String?,
+    /** Sumber foto yang ditampilkan di detail qari. */
+    val source: String = "Wikimedia Commons",
     val countryId: String,
     val countryEn: String,
     /** Biografi singkat bahasa Indonesia, tulisan sendiri. */
@@ -42,7 +44,7 @@ data class QariPhoto(
 ) {
     val creditLine: String?
         get() = if (photoUrl != null && attribution != null && license != null)
-            "Foto: $attribution, $license, Wikimedia Commons" else null
+            "Foto: $attribution · $license · $source" else null
 }
 
 object QariPhotos {
@@ -540,6 +542,56 @@ object QariPhotos {
             countryId = "Suriah", countryEn = "Syria",
             bioId = "Yahya Hawwa adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
             firstNames = setOf("yahya"), surnames = setOf("hawwa"),
+        ),
+        QariPhoto(
+            name = "Emad Hafez",
+            photoUrl = "https://upload.wikimedia.org/wikipedia/commons/7/7d/%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%B9%D9%85%D8%A7%D8%AF_%D8%B2%D9%87%D9%8A%D8%B1_%D8%AD%D8%A7%D9%81%D8%B8.jpg",
+            commonsFile = "File:الشيخ عماد زهير حافظ.jpg",
+            attribution = "ESABOM",
+            license = "CC BY-SA 4.0",
+            countryId = "Arab Saudi", countryEn = "Saudi Arabia",
+            bioId = "Emad Hafez adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("emad", "imad"), surnames = setOf("hafez"),
+        ),
+        QariPhoto(
+            name = "Mohammed Ayyub",
+            photoUrl = "https://upload.wikimedia.org/wikipedia/commons/7/79/Jinazah%28Funeral%29_of_Ali_Abdullah_Jaber_led_by_Muhammad_Ayyub_%28cropped%29.jpg",
+            commonsFile = "File:Jinazah(Funeral) of Ali Abdullah Jaber led by Muhammad Ayyub (cropped).jpg",
+            attribution = "Unknown author (via alijaber.net)",
+            license = "CC BY-SA 3.0",
+            countryId = "Arab Saudi", countryEn = "Saudi Arabia",
+            bioId = "Mohammed Ayyub adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("mohammed", "muhammad"), surnames = setOf("ayyub"),
+        ),
+        QariPhoto(
+            name = "Muhammad Burhaji",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Muhammad_Barhaji.png/500px-Muhammad_Barhaji.png",
+            commonsFile = "File:Muhammad Barhaji.png",
+            attribution = "Lectures from Al-Masjid Al-Haram",
+            license = "CC BY 4.0",
+            countryId = "Arab Saudi", countryEn = "Saudi Arabia",
+            bioId = "Muhammad Burhaji adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("muhammad"), surnames = setOf("burhaji", "barhaji"),
+        ),
+        QariPhoto(
+            name = "Abdullah Alqarafi",
+            photoUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Abdullah_Al-Qarafi_2026.png/500px-Abdullah_Al-Qarafi_2026.png",
+            commonsFile = "File:Abdullah Al-Qarafi 2026.png",
+            attribution = "Lectures from Al-Masjid Al-Haram",
+            license = "CC BY 4.0",
+            countryId = "Arab Saudi", countryEn = "Saudi Arabia",
+            bioId = "Abdullah Alqarafi adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("abdullah"), surnames = setOf("qarafi"),
+        ),
+        QariPhoto(
+            name = "Alijon Qori",
+            photoUrl = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Alijon_qori.png",
+            commonsFile = "File:Alijon qori.png",
+            attribution = "Ulugbek tiu",
+            license = "CC BY-SA 4.0",
+            countryId = "", countryEn = "",
+            bioId = "Alijon Qori adalah qari yang rekaman murotalnya tersedia di katalog MP3Quran Hafizh Hub. Dengarkan bacaannya lewat tombol putar di halaman ini.",
+            firstNames = setOf("alijon"), surnames = setOf("qori"),
         ),
         // Foto bebasnya tidak ketemu di Wikimedia Commons (dicek 27 Des 2026): tetap inisial.
         QariPhoto(
